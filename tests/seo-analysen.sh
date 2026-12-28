@@ -1,0 +1,51 @@
+S="${WSMB_LAUF:?Bitte mit tests/alle.sh starten}"; T="$S/test18"; mkdir -p "$T"
+D="${WSMB_PHP:?}"
+export WSMB_DATEN="$T/daten"; P=("$D/php.exe" -d extension_dir="$D/ext" -d extension=pdo_sqlite -d extension=mbstring -d extension=exif -d extension=gd)
+"${P[@]}" -r 'require "public/app/bootstrap.php"; $h=password_hash("langes-passwort-1",PASSWORD_DEFAULT); foreach([["chef@example.com","admin","GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"],["rita@example.com","redakteur",null]] as [$m,$r,$t]) abfrage("INSERT INTO benutzer(email,name,passwort_hash,erstellt_am,rolle,totp_geheimnis) VALUES(?,?,?,?,?,?)",[$m,$m,$h,time(),$r,$t]); einstellungen_speichern(["firmenname"=>"Pizzeria Roma"]);
+$f=$argv[1]; $b=imagecreatetruecolor(1200,800); imagefill($b,0,0,imagecolorallocate($b,200,90,40)); imagejpeg($b,"$f/foto.jpg");' -- "$T"
+"${P[@]}" -d error_log="$T/php.log" -d display_errors=0 -S 127.0.0.1:8021 -t public "$WSMB_ROUTER" >"$T/server.log" 2>&1 & SV=$!
+trap 'kill $SV' EXIT; sleep 1.5; B=http://127.0.0.1:8021
+ok(){ if [ "$2" = "$3" ]; then echo "OK   $1"; else echo "FEHL $1: erwartet '$3', war '$2'"; fi; }
+req(){ local j=$1 p=$2; shift 2; curl -s -D "$T/h" -o "$T/out" -w '%{http_code} %{redirect_url}' -b "$T/$j" -c "$T/$j" "$@" "$B$p" | sed "s#$B##"; }
+tok(){ curl -s -b "$T/$1" -c "$T/$1" "$B$2" | grep -o 'name="csrf" value="[^"]*"' | head -1 | cut -d'"' -f4; }
+hat(){ LC_ALL=C grep -qF -- "$1" "$T/out" && echo ja || echo nein; }
+sql(){ "${P[@]}" -r '$d=new PDO("sqlite:".getenv("WSMB_DATEN")."/website.sqlite"); $d->exec("PRAGMA foreign_keys=ON"); echo implode(",",$d->query($argv[1])->fetchAll(PDO::FETCH_COLUMN));' -- "$1"; }
+t=$(tok r /admin/anmelden.php); req r /admin/anmelden.php -d "csrf=$t&email=rita@example.com&passwort=langes-passwort-1" >/dev/null
+t=$(tok a /admin/anmelden.php); req a /admin/anmelden.php -d "csrf=$t&email=chef@example.com&passwort=langes-passwort-1" >/dev/null; t=$(tok a /admin/bestaetigen.php); C=$("$D/php.exe" -r 'require "public/app/zwei_faktor.php"; echo totp_code("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", intdiv(time(),30));'); req a /admin/bestaetigen.php -d "csrf=$t&code=$C" >/dev/null; a=$(tok a /admin/konto.php)
+IP='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E'; PC='Mozilla/5.0 (Windows NT 10.0) Chrome/140'; TB='Mozilla/5.0 (Linux; Android 14; SM-X200) Safari/537'; AN='Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari/537'
+b(){ curl -s -o /dev/null -w '%{http_code} ' -A "$1" "${@:3}" "$B$2"; }; k(){ sql "select wert||':'||anzahl from kennzahlen where art='$1' order by wert"; }
+b "$IP" /kontakt -e 'https://www.google.de/search?q=geheim' >/dev/null; b "$IP" / -e "$B/kontakt" >/dev/null; b "$IP" / >/dev/null
+b "$PC" / -e 'https://www.Blog.example/artikel?x=1' >/dev/null; b "$TB" / >/dev/null; b "$AN" / -e 'https://l.instagram.com/' >/dev/null; b 'Googlebot/2.1' / >/dev/null
+ok "Besucher pro Tag einmal" "$(k besucher)" ":4"
+ok "Herkunft ohne Suchwort" "$(k herkunft)" "Direkt oder unbekannt:1,Google:1,Instagram:1,blog.example:1"
+ok "Geraete" "$(k geraet)" "Computer:1,Handy:2,Tablet:1"; ok "Einstieg" "$(k einstieg)" "kontakt:1,startseite:3"
+ok "404 merken, Angriffe nicht" "$(b "$PC" /alt/Pizza.html)$(b "$PC" /alt/pizza.html)$(b "$PC" /wp-login.php)$(b "$PC" /.env)$(b "$PC" '/a%3Cb%3E')$(b "$PC" /wp-admin/x)$(b 'curl/8' /alt/y)$(b "$PC" /%C3%BCber)$(k fehlt)" "404 404 404 404 404 404 404 404 alt/pizza.html:2,über:1"
+"${P[@]}" -r 'require "public/app/bootstrap.php"; require "public/app/besuche.php"; for($i=0;$i<70;$i++) kennzahl_zaehlen("probe","w$i"); echo count(kennzahl_werte("probe",date("Y-m-d"),date("Y-m-d"))),"/",kennzahl_werte("probe",date("Y-m-d"),date("Y-m-d"))["Andere"];' > "$T/o"; ok "Obergrenze" "$(cat "$T/o")" "51/20"
+W=/admin/weiterleitungen.php
+ok "Rechte" "$(req r $W)$(req r /admin/suchmaschinen.php)$(req r /admin/analysen.php)$(req x /admin/analysen.php)$(req x /admin/analyse-pdf.php)$(req x $W)" "403 403 200 303 /admin/anmelden.php303 /admin/anmelden.php303 /admin/anmelden.php"
+ok "SEO-Seite" "$(req a /admin/suchmaschinen.php)$(hat 'tote Adressen')$(hat 'Titel: Über uns')$(hat 'So sehen die Seiten')$(hat 'Titel: Impressum')$(hat sitemap.xml)" "200 jajajaneinnein"
+ok "Weiterleitungsseite zeigt tote Adressen" "$(req a "$W?alt=%2Falt%2Fpizza.html")$(hat 'value="/alt/pizza.html"')$(hat '2-mal')" "200 jaja"
+w(){ req a $W --data-urlencode "alt=$1" -d "csrf=$a&aktion=anlegen&ziel=%C3%9Cber+uns+%28%2Fueber-uns%29"; }
+export MSYS2_ARG_CONV_EXCL='*'; ok "anlegen" "$(w 'https://alt.example/Alt/Pizza.html/?a=1')$(sql 'select alt||ziel from weiterleitungen')" "303 ${W}alt/pizza.htmlueber-uns"
+ok "leitet weiter" "$(req x /alt/pizza.html)|$(req x /Alt/Pizza.html/)|$(req x /anders)" "301 /ueber-uns|301 /ueber-uns|404 "
+ok "falsche Angaben" "$(w /)$(hat 'Startseite lässt sich nicht')$(w /kontakt)$(hat 'schon eine Seite')$(w /admin/x)$(hat 'braucht das Backend')$(req a $W -d "csrf=$a&aktion=anlegen&alt=x&ziel=quatsch")$(hat 'Bitte etwas ausw')$(req a $W -d 'aktion=anlegen&alt=x')" "200 ja200 ja200 ja200 ja403 "
+ok "loeschen" "$(req a $W -d "csrf=$a&aktion=loeschen&alt=alt%2Fpizza.html")$(req x /alt/pizza.html)" "303 ${W}404 "; unset MSYS2_ARG_CONV_EXCL
+ok "robots gesperrt" "$(req x /robots.txt)$(hat Sitemap)$(hat 'User-agent: *')" "200 neinja"
+t=$(tok a /admin/medien.php); BILD=$("${P[@]}" -r 'require "public/app/bootstrap.php"; $n=bin2hex(random_bytes(12)); $b=imagecreatetruecolor(1000,900); imagefill($b,0,0,imagecolorallocate($b,20,90,200)); foreach(["gross","klein"] as $g){ $p=bild_pfad($n,$g); @mkdir(dirname($p),0700,true); imagewebp($b,$p);} $s=db()->query("PRAGMA table_info(medien)")->fetchAll(); $v=["datei"=>$n,"breite"=>1000,"hoehe"=>900,"alt"=>"Blau"]; $c=[];$w=[]; foreach($s as $z){ if($z["name"]==="id") continue; if(isset($v[$z["name"]])||$z["notnull"]&&$z["dflt_value"]===null){ $c[]=$z["name"]; $w[]=$v[$z["name"]]??($z["type"]==="INTEGER"?1:"x"); } } abfrage("INSERT INTO medien(".implode(",",$c).") VALUES(".implode(",",array_fill(0,count($c),"?")).")",$w); echo db()->lastInsertId();')
+ok "SEO speichern" "$(req a /admin/suchmaschinen.php -d "csrf=$a&indexierbar=1&seo_beschreibung=Pizza+%22frisch%22+%3Cb%3E&seo_branche=Restaurant&teilen_bild=$BILD&google_bestaetigung=abcdefghijklmnopqrstuvwxyz_12")" "303 /admin/suchmaschinen.php"
+ok "falscher Code" "$(req a /admin/suchmaschinen.php --data-urlencode 'google_bestaetigung=<meta content="x">' -d "csrf=$a")$(hat 'Bitte nur den Code')" "200 ja"
+sql "insert into einstellungen values('ort','Köln </script>'),('telefon','0221 1')" >/dev/null
+req x / >/dev/null; ok "Kopf der Startseite" "$(hat 'property="og:title"')$(hat 'google-site-verification" content="abcdefghijklmnopqrstuvwxyz_12"')$(hat '"@type":"Restaurant"')$(hat 'Köln </script>')$(hat 'summary_large_image')$(hat 'msvalidate')$(grep -c '</script>' "$T/out")" jajajaneinjanein1
+"${P[@]}" -r 'preg_match("~ld\+json\">(.*?)</script>~s",file_get_contents($argv[1]),$m); echo json_decode($m[1],true)["address"]["addressLocality"];' -- "$T/out" > "$T/o"; ok "Firmenangaben lesbar" "$(cat "$T/o")" 'Köln </script>'
+ok "Unterseite ohne Bestaetigung" "$(req x /kontakt)$(hat google-site)$(hat ld+json)$(hat 'og:url')" "200 neinneinja"
+U=$(grep -o 'og:image" content="[^"]*' "$T/out" | cut -d'"' -f3 | sed "s#$B##; s/&amp;/\&/g"); curl -s -o "$T/t.jpg" -w '%{content_type}' "$B$U" > "$T/o"; ok "Bild zum Teilen" "$(cat "$T/o")$("${P[@]}" -r 'echo implode("x",array_slice(getimagesize($argv[1]),0,2));' -- "$T/t.jpg")" image/jpeg1200x630
+ok "robots frei" "$(req x /robots.txt)$(hat "Sitemap: https\?")$(hat '/sitemap.xml')" "200 neinja"
+# Anfrage zaehlt auch nach dem Loeschen
+"${P[@]}" -r 'require "public/app/bootstrap.php"; require "public/app/besuche.php"; kennzahl_zaehlen("anfrage","Kontaktformular"); for($i=1;$i<400;$i++){ $t=date("Y-m-d",strtotime("-$i days")); $n=20+($i*7)%23-intdiv($i,20); if($n<1)$n=1; foreach([["besucher",""],["einstieg","startseite"],["herkunft",["Google","Direkt oder unbekannt","blog.example"][$i%3]],["geraet",["Handy","Handy","Computer"][$i%3]]] as [$k,$w]) abfrage("INSERT INTO kennzahlen VALUES(?,?,?,?)",[$t,$k,$w,$n]); foreach(["startseite"=>$n,"kontakt"=>intdiv($n,2),"weg"=>1] as $s=>$m) abfrage("INSERT INTO besuche VALUES(?,?,?,?)",[$s,$t,$m,$m*2]); if($i%9==0) abfrage("INSERT INTO kennzahlen VALUES(?,?,?,?)",[$t,"anfrage","Kontaktformular",1]); }'
+S7=$(sql "select sum(anzahl) from kennzahlen where art='besucher' and tag>date('now','localtime','-7 days')"); req r '/admin/analysen.php?zeitraum=7' >/dev/null
+ok "Summe 7 Tage" "$(grep -o '<dt>Besucher</dt><dd>[0-9.]*' "$T/out" | grep -o '[0-9.]*$')$(hat 'zu vorher')$(hat 'weg (gelöscht)')$(hat 'style=')$(hat 'SEO öffnen')" "${S7}jajaneinnein"
+req r "/admin/analysen.php?zeitraum=jahr" >/dev/null; ok "kein Vergleich mit halb gezaehltem Jahr" "$(hat "zu vorher")$(hat "gleich langen Zeitraum")" neinnein
+for z in 7 30 90 jahr quatsch; do ok "Analyse $z" "$(req a "/admin/analysen.php?zeitraum=$z")$(req a "/admin/analyse-pdf.php?zeitraum=$z")$(head -c5 "$T/out")$(tail -c6 "$T/out" | tr -d '\n')$(grep -ci 'content-type: application/pdf\|attachment; filename="Website-Analyse' "$T/h")" "200 200 %PDF-%%EOF2"; cp "$T/out" "$T/$z.pdf"; done
+"${P[@]}" -r '$s=file_get_contents($argv[1]); preg_match("~startxref\n(\d+)~",$s,$m); $x=substr($s,(int)$m[1]); preg_match_all("~^(\d{10}) 00000 n~m",$x,$o); $f=0; foreach($o[1] as $i=>$p) if(!str_starts_with(substr($s,(int)$p),($i+1)." 0 obj")) $f++; echo str_starts_with($x,"xref")?"xref":"","/",$f;' -- "$T/jahr.pdf" > "$T/o"; ok "PDF-Verzeichnis stimmt" "$(cat "$T/o")" xref/0
+"${P[@]}" -r 'require "public/app/bootstrap.php"; require "public/app/pdf.php"; $p=new Pdf("x"); $max=0; foreach([[0,"arial"],[1,"arialbd"]] as [$f,$n]) foreach(mb_str_split("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ÄÖÜäöüß„“…–%().,:/+-") as $c){ $q=imagettfbbox(750,0,"C:/Windows/Fonts/$n.ttf",str_repeat($c."|",20)); $r=imagettfbbox(750,0,"C:/Windows/Fonts/$n.ttf",str_repeat("|",20)); $ist=(($q[2]-$r[2])/20); if(abs($ist-$p->textbreite($c,1000,(bool)$f))>12) echo "$c$f:",round($ist),"/",$p->textbreite($c,1000,(bool)$f)," "; }' > "$T/o" 2>&1; ok "Zeichenbreiten" "$(cat "$T/o")" ""
+echo "--- PHP-Fehler:"; grep -v '^\(Stack\|#\|  thrown\)' "$T/php.log" 2>/dev/null | head; echo fertig
