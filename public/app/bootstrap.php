@@ -1,0 +1,70 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/voraussetzungen.php';
+
+const PRODUKT = 'WSMB-Digital';
+const VERSION = '0.0.1';
+
+date_default_timezone_set('Europe/Berlin');
+mb_internal_encoding('UTF-8');
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
+set_exception_handler(function (Throwable $fehler): void {
+    error_log((string) $fehler);
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: text/html; charset=utf-8');
+    }
+    echo '<!doctype html><html lang="de"><meta charset="utf-8"><title>Fehler</title>'
+        . '<p>Es ist ein Fehler aufgetreten. Bitte versuche es später noch einmal.</p></html>';
+});
+
+require __DIR__ . '/datenbank.php';
+require __DIR__ . '/sicherung.php';
+require __DIR__ . '/aufgaben.php';
+require __DIR__ . '/felder.php';
+require __DIR__ . '/einstellungen.php';
+require __DIR__ . '/medien.php';
+require __DIR__ . '/seiten.php';
+require __DIR__ . '/formulare.php';
+require __DIR__ . '/anfragen.php';
+require __DIR__ . '/mail.php';
+require __DIR__ . '/seo.php';
+require __DIR__ . '/dienste.php';
+require __DIR__ . '/rechtliches.php';
+
+/** Text sicher in HTML ausgeben. */
+function e(string|int|null $text): string
+{
+    return htmlspecialchars((string) $text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+/** true nur beim lokalen Vorschau-Server auf dem eigenen PC. */
+function ist_lokal(): bool
+{
+    return PHP_SAPI === 'cli-server';
+}
+
+/** Adresse dieser Website, z. B. https://example.com. Ergibt sich aus dem Aufruf, nach einem Domainumzug ist nichts zu ändern. */
+function basis_adresse(): string
+{
+    $host = strtolower($_SERVER['HTTP_HOST'] ?? '');
+    if (!preg_match('/^[a-z0-9.-]+(:\d+)?$/D', $host)) {
+        throw new RuntimeException('Ungültiger Hostname.');
+    }
+    return (ist_lokal() ? 'http://' : 'https://') . $host;
+}
+
+/** true auf den vorläufigen Adressen von Hostinger. */
+function ist_testadresse(): bool
+{
+    return str_ends_with(strtolower($_SERVER['HTTP_HOST'] ?? ''), '.hostingersite.com');
+}
+
+/** Suchmaschinen dürfen erst nach ausdrücklicher Freigabe rein und nie auf einer Testadresse. */
+function darf_zu_google(): bool
+{
+    return einstellung('indexierbar') === '1' && !ist_testadresse();
+}

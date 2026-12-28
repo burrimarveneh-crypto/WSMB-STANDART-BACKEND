@@ -1,0 +1,64 @@
+<?php
+declare(strict_types=1);
+
+// Gehört zum Kern: findet zu jeder Adresse die passende Seite. Seiten und Aussehen stehen in design/.
+require __DIR__ . '/app/voraussetzungen.php';
+require __DIR__ . '/app/bootstrap.php';
+require __DIR__ . '/app/frontend.php';
+require __DIR__ . '/app/besuche.php';
+
+$pfad = rawurldecode((string) strtok($_SERVER['REQUEST_URI'], '?'));
+$adresse = strtolower(trim($pfad, '/'));
+
+if ($adresse === 'sitemap.xml') {
+    sitemap_ausgeben();
+    exit;
+}
+if ($adresse === 'robots.txt') {
+    robots_ausgeben();
+    exit;
+}
+if ($adresse === 'cookie-wahl') {
+    cookie_wahl_annehmen();
+}
+if ($adresse === 'blockiert') {
+    blockiert_melden();
+}
+$seite = seite_nach_adresse($adresse === 'index.php' ? '' : $adresse);
+
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+// Änderungen sollen sofort sichtbar sein und jeder Besuch gezählt werden.
+header('Cache-Control: no-cache, private');
+csp_senden();
+if (!$seite && ($neu = weiterleitung_finden($adresse)) !== null) {
+    header('Location: ' . $neu, true, 301);
+    exit;
+}
+if (!$seite) {
+    fehlaufruf_zaehlen($adresse);
+    http_response_code(404);
+    header('X-Robots-Tag: noindex');
+    require __DIR__ . '/design/nicht-gefunden.php';
+    exit;
+}
+// Jede Seite hat genau eine Adresse: /Kontakt/ führt auf /kontakt.
+if ($pfad !== '/' . $seite['adresse']) {
+    header('Location: /' . $seite['adresse'], true, 301);
+    exit;
+}
+if (!$seite['google'] || !darf_zu_google()) {
+    header('X-Robots-Tag: noindex, nofollow');
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    formular_annehmen($seite);
+}
+seite_ausgeben($seite);
+// Die Seite nach dem Absenden eines Formulars oder einer Cookie-Auswahl ist kein neuer Besuch.
+if (!isset($_GET['gesendet']) && !isset($_GET['cookies'])) {
+    besuch_zaehlen($seite['schluessel']);
+}
+if (aufgaben_faellig()) {
+    verbindung_beenden();
+    taegliche_aufgaben();
+}

@@ -1,0 +1,96 @@
+<?php
+declare(strict_types=1);
+require __DIR__ . '/../app/admin.php';
+require __DIR__ . '/../app/besuche.php';
+admin_starten();
+$benutzer = anmeldung_verlangen();
+
+if (ist_admin() && !ist_eingerichtet()) {
+    weiterleiten('/admin/willkommen.php');
+}
+
+taegliche_aufgaben();
+
+$wichtig = ['inhaber', 'email', 'telefon', 'strasse', 'plz', 'ort', 'land'];
+$felder = array_merge(...array_values(einstellungs_gruppen()['firmendaten']));
+$offen = array_filter($wichtig, fn (string $schluessel): bool => einstellung($schluessel) === '');
+$fertig = count($wichtig) - count($offen);
+$neu = neue_anfragen();
+[$google, $google_text] = match (true) {
+    darf_zu_google() => ['Freigegeben', 'Die Website darf bei Google erscheinen.'],
+    ist_testadresse() => ['Gesperrt', 'Die Website läuft auf einer Testadresse und ist dort immer für Google gesperrt.'],
+    default => ['Gesperrt', 'Die Website erscheint noch nicht bei Google.'],
+};
+
+admin_kopf('Hallo ' . $benutzer['name'] . '!');
+?>
+<?php if (ist_admin() && sicherung_fehlt()): ?>
+<div class="tipp">
+    <p><strong>Es gibt keine aktuelle Sicherung</strong><br>Die automatische Sicherung hat nicht geklappt. Vielleicht ist der Speicherplatz voll.</p>
+    <a class="knopf klein zweitrangig" href="/admin/system.php">Ansehen</a>
+</div>
+<?php endif; ?>
+<?php if (ist_admin() && !($php = php_zustand())['gut']): ?>
+<div class="tipp">
+    <p><strong>PHP-Version prüfen</strong><br><?= e($php['text']) ?></p>
+    <a class="knopf klein zweitrangig" href="/admin/system.php">Ansehen</a>
+</div>
+<?php endif; ?>
+<?php if (!array_filter(array_keys(BEREICHE), darf(...))): ?>
+<p>Für dich ist noch kein Bereich freigegeben. Ein Administrator kann das ändern.</p>
+<?php endif; ?>
+<div class="kacheln">
+<?php if (darf('anfragen')): ?>
+<section class="karte">
+    <h2><?= symbol('anfragen') ?>Anfragen</h2>
+    <p class="grosse-zahl"><?= zahl($neu) ?></p>
+    <p><?= $neu === 1 ? 'neue Anfrage' : 'neue Anfragen' ?></p>
+    <a class="knopf<?= $neu ? '' : ' zweitrangig' ?>" href="/admin/anfragen.php"><?= $neu ? 'Jetzt lesen' : 'Alle Anfragen' ?></a>
+</section>
+<?php endif; ?>
+<?php if (darf('analysen')): ?>
+<section class="karte">
+    <h2><?= symbol('analysen') ?>Besucher</h2>
+    <p class="grosse-zahl"><?= zahl(kennzahl_summe('besucher', ...array_slice(zeitraum_grenzen('30'), 0, 2))) ?></p>
+    <p>in den letzten 30 Tagen</p>
+    <a class="knopf zweitrangig" href="/admin/analysen.php">Analysen öffnen</a>
+</section>
+<?php endif; ?>
+<?php if (darf('suchmaschinen')): ?>
+<section class="karte">
+    <h2><?= symbol('suche') ?>Google<span class="marker<?= darf_zu_google() ? ' gut' : '' ?>"><?= $google ?></span></h2>
+    <p><?= $google_text ?></p>
+<?php if (einstellung('seo_beschreibung') === ''): ?>
+    <p>Die allgemeine Beschreibung fehlt noch.</p>
+<?php endif; ?>
+    <a class="knopf zweitrangig" href="/admin/suchmaschinen.php">SEO öffnen</a>
+</section>
+<?php endif; ?>
+</div>
+<?php if (darf('firmendaten')): ?>
+<section class="karte">
+    <h2><?= symbol('firmendaten') ?>Firmendaten<?= $offen ? '' : '<span class="marker gut">Vollständig</span>' ?></h2>
+<?php if ($offen): ?>
+    <p><strong><?= $fertig ?> von <?= count($wichtig) ?></strong> wichtigen Angaben sind ausgefüllt.</p>
+    <progress value="<?= $fertig ?>" max="<?= count($wichtig) ?>" aria-label="Ausgefüllte Firmendaten"></progress>
+    <p class="hilfe">Es fehlen noch: <?= e(implode(', ', array_map(fn (string $schluessel): string => $felder[$schluessel][0], $offen))) ?></p>
+    <a class="knopf" href="/admin/firmendaten.php#<?= e(reset($offen)) ?>">Angaben ergänzen</a>
+<?php else: ?>
+    <p>Alle wichtigen Angaben sind ausgefüllt.</p>
+    <a class="knopf zweitrangig" href="/admin/firmendaten.php">Firmendaten öffnen</a>
+<?php endif; ?>
+</section>
+<?php endif; ?>
+<?php if (darf('rechtliches')): ?>
+<section class="karte">
+    <h2><?= symbol('rechtliches') ?>Rechtliches</h2>
+    <dl class="zustaende">
+<?php foreach (rechtstexte() as $art => $name): ?>
+        <div><dt><?= $name ?></dt><dd><?= rechtstext_marker(rechtstext_zustand($art)) ?></dd></div>
+<?php endforeach; ?>
+        <div><dt>Cookies und Dienste</dt><dd><?= rechtstext_marker(dienste_zustand()) ?></dd></div>
+    </dl>
+    <a class="knopf zweitrangig" href="/admin/rechtliches.php">Rechtliches öffnen</a>
+</section>
+<?php endif;
+admin_fuss();

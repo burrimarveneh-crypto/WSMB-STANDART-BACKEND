@@ -1,0 +1,166 @@
+<?php
+declare(strict_types=1);
+
+const DARSTELLUNGEN = ['hell' => 'Hell', 'dunkel' => 'Dunkel'];
+const MENUESYMBOLE = [
+    '/admin/' => 'uebersicht',
+    '/admin/anfragen.php' => 'anfragen',
+    '/admin/seiten.php' => 'seiten',
+    '/admin/firmendaten.php' => 'firmendaten',
+    '/admin/rechtliches.php' => 'rechtliches',
+    '/admin/medien.php' => 'medien',
+    '/admin/design.php' => 'design',
+    '/admin/suchmaschinen.php' => 'suche',
+    '/admin/analysen.php' => 'analysen',
+    '/admin/einstellungen.php' => 'einstellungen',
+];
+
+/** Links: alles, was die Website betrifft und der Benutzer sehen darf. */
+function website_menue(): array
+{
+    $menue = ['/admin/' => 'Übersicht'];
+    foreach (array_filter(BEREICHE, darf(...), ARRAY_FILTER_USE_KEY) as $bereich => [$name]) {
+        $menue['/admin/' . $bereich . '.php'] = $name;
+    }
+    return $menue;
+}
+
+/** Aufklappmenü oben rechts: eigenes Konto, Zugänge und System. */
+function konto_menue(): array
+{
+    $menue = ['/admin/konto.php' => 'Mein Konto'];
+    if (ist_admin()) {
+        $menue['/admin/benutzer.php'] = 'Benutzer';
+        $menue['/admin/protokoll.php'] = 'Protokoll';
+        $menue['/admin/system.php'] = 'System';
+    }
+    return $menue;
+}
+
+function menue_links(array $menue): void
+{
+    $aktuell = match ($_SERVER['SCRIPT_NAME']) {
+        '/admin/index.php' => '/admin/',
+        '/admin/benutzer-bearbeiten.php' => '/admin/benutzer.php',
+        '/admin/zwei-faktor.php' => '/admin/konto.php',
+        '/admin/bild.php' => '/admin/medien.php',
+        '/admin/anfrage.php' => '/admin/anfragen.php',
+        '/admin/seite.php' => '/admin/seiten.php',
+        '/admin/weiterleitungen.php' => '/admin/suchmaschinen.php',
+        '/admin/rechtstext.php', '/admin/dienste.php' => '/admin/rechtliches.php',
+        default => $_SERVER['SCRIPT_NAME'],
+    };
+    $neu = darf('anfragen') ? neue_anfragen() : 0;
+    foreach ($menue as $pfad => $text) {
+        echo '<a href="' . e($pfad) . '"' . ($pfad === $aktuell ? ' aria-current="page"' : '') . '>'
+            . (isset(MENUESYMBOLE[$pfad]) ? symbol(MENUESYMBOLE[$pfad]) : '') . '<span>' . e($text) . '</span>'
+            . ($pfad === '/admin/anfragen.php' && $neu ? '<span class="anzahl">' . $neu . '<span class="unsichtbar"> neu</span></span>' : '')
+            . "</a>\n";
+    }
+}
+
+/** 'hell' oder 'dunkel'. Vor der Anmeldung gilt die letzte Wahl auf diesem Gerät. */
+function darstellung(): string
+{
+    $wert = benutzer()['darstellung'] ?? $_COOKIE['darstellung'] ?? '';
+    return is_string($wert) && isset(DARSTELLUNGEN[$wert]) ? $wert : 'hell';
+}
+
+/** $zurueck: [Adresse, Text] für den Pfeil vor der Überschrift. $aktion: fertiges HTML rechts neben der Überschrift. */
+function admin_kopf(string $titel, bool $mit_menue = true, ?array $zurueck = null, string $aktion = ''): void
+{
+    ?>
+<!doctype html>
+<html lang="de" data-darstellung="<?= darstellung() ?>">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?= e($titel) ?> – <?= PRODUKT ?></title>
+    <link rel="icon" type="image/png" href="/assets/admin/symbol.png">
+    <link rel="stylesheet" href="/assets/admin/admin.css?v=<?= VERSION ?>">
+    <script src="/assets/admin/admin.js?v=<?= VERSION ?>" defer></script>
+    <script src="/assets/admin/entwurf.js?v=<?= VERSION ?>" defer></script>
+    <script src="/assets/admin/bildauswahl.js?v=<?= VERSION ?>" defer></script>
+</head>
+<body class="<?= $mit_menue ? 'mit-menue' : 'ohne-menue' ?>"<?= $mit_menue ? ' data-benutzer="' . benutzer()['id'] . '"' : '' ?>>
+<?php if ($mit_menue): ?>
+<header class="leiste">
+    <button class="menueknopf" type="button" popovertarget="menue" aria-label="Menü öffnen">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <div class="marke">
+        <?php logo_ausgeben() ?>
+        <details class="kontomenue">
+            <summary aria-label="Konto und Verwaltung" title="Konto und Verwaltung">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5"/>
+                </svg>
+            </summary>
+            <div class="klappe">
+                <p><strong><?= e(benutzer()['name']) ?></strong><br><?= e(ROLLEN[benutzer()['rolle']]) ?></p>
+                <?php menue_links(konto_menue()) ?>
+                <form method="post" action="/admin/abmelden.php">
+                    <?= csrf_feld() ?>
+                    <button>Abmelden</button>
+                </form>
+            </div>
+        </details>
+    </div>
+    <!-- Bei wenig Platz eingeklappt (Popover), sonst per CSS immer sichtbar. -->
+    <div class="menue" id="menue" popover>
+        <button class="menueknopf" type="button" popovertarget="menue" popovertargetaction="hide" aria-label="Menü schließen">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <p class="kunde"><?= e(einstellung('firmenname')) ?></p>
+        <nav aria-label="Website">
+            <?php menue_links(website_menue()) ?>
+        </nav>
+        <nav class="backend" aria-label="Backend">
+            <?php menue_links(['/admin/einstellungen.php' => 'Einstellungen']) ?>
+        </nav>
+        <a class="knopf zweitrangig ansehen" href="/" target="_blank" rel="noopener">Website ansehen<?= symbol('extern') ?></a>
+    </div>
+</header>
+<?php endif; ?>
+<main>
+<?php if (!$mit_menue) { logo_ausgeben(); } ?>
+    <div class="seitenkopf">
+<?php if ($zurueck): ?>
+        <a class="rundknopf" href="<?= e($zurueck[0]) ?>" aria-label="<?= e($zurueck[1]) ?>" title="<?= e($zurueck[1]) ?>"><?= symbol('zurueck') ?></a>
+<?php endif; ?>
+        <h1><?= e($titel) ?></h1>
+        <?= $aktion ?>
+    </div>
+<?php if ($hinweis = hinweis_holen()): ?>
+    <p class="meldung erfolg" role="status"><?= e($hinweis) ?></p>
+<?php endif;
+}
+
+function logo_ausgeben(): void
+{
+    $datei = darstellung() === 'dunkel' ? 'logo-dunkel' : 'logo';
+    echo '<img class="produktlogo" src="/assets/admin/' . $datei . '.webp" alt="' . PRODUKT . '" width="600" height="171">' . "\n";
+}
+
+function admin_fuss(): void
+{
+    echo "</main>\n</body>\n</html>\n";
+}
+
+/** Kleines Schild zum Ergebnis von rechtstext_zustand(). */
+function rechtstext_marker(string $zustand): string
+{
+    return '<span class="marker' . ($zustand === 'aktuell' ? ' gut' : '') . '">' . [
+        'unvollstaendig' => 'Angaben fehlen',
+        'offen' => 'Bitte prüfen',
+        'veraltet' => 'Veraltet',
+        'aktuell' => 'Aktuell',
+    ][$zustand] . '</span>';
+}
+
+function fehlermeldung(?string $text): void
+{
+    if ($text !== null) {
+        echo '<p class="meldung fehler" role="alert">' . e($text) . '</p>';
+    }
+}

@@ -1,0 +1,110 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Alle Einstellungen der Website (nicht des Backends). Ein neues Feld braucht nur einen Eintrag hier.
+ * Oberste Ebene ist die Adminseite (firmendaten.php usw.), darunter die Gruppen.
+ * Die Feldtypen stehen in felder.php.
+ */
+function einstellungs_gruppen(): array
+{
+    return [
+        'firmendaten' => [
+            'Firma' => [
+                'firmenname' => ['Firmenname', 'text', 'standard' => 'Neue Website', 'pflicht' => true],
+                'slogan' => ['Slogan', 'text'],
+                'inhaber' => ['Inhaber', 'text', 'hilfe' => 'Wird zum Beispiel im Impressum verwendet.'],
+            ],
+            'Kontakt' => [
+                'email' => ['E-Mail', 'email'],
+                'telefon' => ['Telefon', 'telefon'],
+                'strasse' => ['Straße und Hausnummer', 'text'],
+                'plz' => ['Postleitzahl', 'text'],
+                'ort' => ['Ort', 'text'],
+                'land' => ['Land', 'text'],
+                'oeffnungszeiten' => ['Öffnungszeiten', 'mehrzeilig', 'hilfe' => 'Eine Zeile pro Eintrag, z. B. Mo–Fr 9–17 Uhr.'],
+            ],
+            'Social Media' => [
+                'instagram' => ['Instagram', 'url'],
+                'facebook' => ['Facebook', 'url'],
+                'linkedin' => ['LinkedIn', 'url'],
+            ],
+        ],
+        'rechtliches' => rechtliche_felder(),
+        'suchmaschinen' => [
+            'Google' => [
+                'indexierbar' => ['Website für Google freigeben', 'schalter', 'standard' => '0',
+                    'hilfe' => 'Erst einschalten, wenn die Website fertig ist. Auf einer Testadresse von Hostinger bleibt sie immer gesperrt.'],
+                'seo_beschreibung' => ['Allgemeine Beschreibung', 'mehrzeilig', 'max' => 300,
+                    'hilfe' => 'Für alle Seiten ohne eigene Beschreibung. Am besten höchstens 155 Zeichen.'],
+                'seo_branche' => ['Branche', 'auswahl', 'optionen' => array_keys(BRANCHEN),
+                    'hilfe' => 'Damit erhält Google die Firmendaten in lesbarer Form und kann die Firma besser einordnen.'],
+            ],
+            'Vorschau beim Teilen' => [
+                'teilen_bild' => ['Bild beim Teilen', 'bild',
+                    'hilfe' => 'Erscheint, wenn jemand die Website z. B. in WhatsApp oder Facebook teilt. Am besten 1200 × 630 Pixel, sonst wird es zugeschnitten.'],
+            ],
+            'Bestätigung bei Suchmaschinen' => [
+                'google_bestaetigung' => ['Google Search Console', 'text', 'muster' => ['/^[\w-]{20,100}$/D', 'Bitte nur den Code eingeben, der im HTML-Tag bei content steht.'],
+                    'hilfe' => 'Unter search.google.com/search-console die Bestätigung „HTML-Tag“ wählen und nur den Code bei content eintragen.'],
+                'bing_bestaetigung' => ['Bing Webmaster Tools', 'text', 'muster' => ['/^[A-Fa-f0-9]{32}$/D', 'Bitte nur den Code mit 32 Zeichen eingeben.'],
+                    'hilfe' => 'Nur nötig, wenn du auch Bing auswerten möchtest.'],
+            ],
+        ],
+        'design' => [
+            'Logo' => [
+                'logo' => ['Logo auf der Website', 'bild', 'hilfe' => 'Am besten ein PNG mit durchsichtigem Hintergrund.'],
+            ],
+            'Browser-Tab' => [
+                'symbol' => ['Symbol im Browser-Tab', 'bild',
+                    'hilfe' => 'Das kleine Bild neben dem Seitentitel. Am besten quadratisch, mindestens 192 × 192 Pixel und ohne kleine Schrift.'],
+            ],
+        ],
+    ];
+}
+
+function einstellungs_felder(): array
+{
+    return array_merge(...array_map(
+        fn (array $gruppen): array => array_merge(...array_values($gruppen)),
+        array_values(einstellungs_gruppen())
+    ));
+}
+
+function einstellung(string $schluessel): string
+{
+    return alle_einstellungen()[$schluessel]
+        ?? throw new InvalidArgumentException('Unbekannte Einstellung: ' . $schluessel);
+}
+
+function alle_einstellungen(bool $neu_laden = false): array
+{
+    static $werte = null;
+    if ($werte === null || $neu_laden) {
+        $felder = einstellungs_felder();
+        $gespeichert = abfrage('SELECT schluessel, wert FROM einstellungen')->fetchAll(PDO::FETCH_KEY_PAIR);
+        $werte = array_intersect_key($gespeichert, $felder)
+            + array_map(fn (array $feld): string => $feld['standard'] ?? '', $felder);
+    }
+    return $werte;
+}
+
+/** true, sobald der Einrichtungsassistent einmal abgeschlossen wurde. */
+function ist_eingerichtet(): bool
+{
+    return (bool) abfrage("SELECT 1 FROM einstellungen WHERE schluessel = 'firmenname'")->fetchColumn();
+}
+
+function einstellungen_speichern(array $werte): void
+{
+    transaktion(db(), function () use ($werte): void {
+        foreach (array_intersect_key($werte, einstellungs_felder()) as $schluessel => $wert) {
+            abfrage(
+                'INSERT INTO einstellungen (schluessel, wert) VALUES (?, ?)
+                 ON CONFLICT (schluessel) DO UPDATE SET wert = excluded.wert',
+                [$schluessel, $wert]
+            );
+        }
+    });
+    alle_einstellungen(true);
+}

@@ -1,0 +1,25 @@
+# Zugangsdaten
+.env
+.env.*
+config.local.php
+*.key
+*.pem
+
+# Backups und Exporte
+*.sql
+!/public/app/migrationen/*.sql
+*.zip
+*.log
+
+# System und Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/settings.local.json
+
+# Datenbank und Uploads (Inhalte, kein Code)
+/daten/
+
+# Rohmaterial wie Logos und Fotos
+/material/

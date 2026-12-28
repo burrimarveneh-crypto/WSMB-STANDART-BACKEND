@@ -1,0 +1,164 @@
+<?php
+declare(strict_types=1);
+
+/** Packt Datenbank und Bilder in eine ZIP-Datei im Datenordner und gibt den Pfad zurück. */
+function sicherung_erstellen(): string
+{
+    $basis = daten_pfad('sicherung-' . bin2hex(random_bytes(8)));
+    $kopie = $basis . '.sqlite';
+    $zip = $basis . '.zip';
+    // Räumt auch auf, wenn der Download abbricht.
+    register_shutdown_function(function () use ($kopie, $zip): void {
+        foreach ([$kopie, $zip] as $datei) {
+            if (is_file($datei)) {
+                unlink($datei);
+            }
+        }
+    });
+
+    // VACUUM INTO liefert auch bei gleichzeitigen Änderungen einen sauberen Stand.
+    abfrage('VACUUM INTO ?', [$kopie]);
+    $archiv = new ZipArchive();
+    if ($archiv->open($zip, ZipArchive::CREATE | ZipArchive::EXCL) !== true) {
+        throw new RuntimeException('Sicherung kann nicht angelegt werden.');
+    }
+    $archiv->addFile($kopie, 'website.sqlite');
+    foreach (glob(daten_pfad('medien') . '/*.webp') ?: [] as $bild) {
+        $archiv->addFile($bild, 'medien/' . basename($bild));
+        $archiv->setCompressionName('medien/' . basename($bild), ZipArchive::CM_STORE);
+    }
+    if (!$archiv->close()) {
+        throw new RuntimeException('Sicherung kann nicht geschrieben werden.');
+    }
+    return $zip;
+}
+
+function sicherung_senden(string $zip): never
+{
+    // Die Sitzung freigeben, sonst blockiert ein langer Download den Adminbereich.
+    session_write_close();
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    $name = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($_SERVER['HTTP_HOST'] ?? '')), '-');
+    header('Content-Type: application/zip');
+    header('Content-Disposition: attachment; filename="sicherung-' . $name . '-' . date('Y-m-d-Hi') . '.zip"');
+    header('Content-Length: ' . filesize($zip));
+    readfile($zip);
+    exit;
+}
+
+/* ---------- Automatische Sicherungen der Datenbank ---------- */
+
+const SICHERUNG_TAGE = 14;
+const SICHERUNG_ARTEN = ['taeglich' => 'täglich', 'update' => 'vor einem Update', 'zurueck' => 'vor dem Zurückspielen'];
+
+function sicherungen_ordner(): string
+{
+    $ordner = daten_pfad('sicherungen');
+    if (!is_dir($ordner) && !mkdir($ordner, 0700) && !is_dir($ordner)) {
+        throw new RuntimeException('Ordner für Sicherungen kann nicht angelegt werden.');
+    }
+    return $ordner;
+}
+
+function sicherung_anlegen(PDO $db, string $art): void
+{
+    $ziel = sicherungen_ordner() . '/' . date('Y-m-d-His') . '-' . $art . '.sqlite';
+    $neu = $ziel . '.' . bin2hex(random_bytes(4)) . '.neu';
+    try {
+        $db->prepare('VACUUM INTO ?')->execute([$neu]);
+        chmod($neu, 0600);
+        if (!rename($neu, $ziel)) {
+            throw new RuntimeException('Sicherung kann nicht gespeichert werden.');
+        }
+    } finally {
+        if (is_file($neu)) {
+            unlink($neu);
+        }
+    }
+}
+
+/** Alle Sicherungen, die neueste zuerst: [Dateiname => ['zeit' => …, 'art' => …]]. */
+function sicherungen(): array
+{
+    $liste = [];
+    foreach (glob(sicherungen_ordner() . '/*.sqlite') ?: [] as $pfad) {
+        if (preg_match('/^(\d{4}-\d\d-\d\d-\d{6})-([a-z]+)\.sqlite$/D', basename($pfad), $teile) && isset(SICHERUNG_ARTEN[$teile[2]])) {
+            $liste[basename($pfad)] = [
+                'zeit' => DateTimeImmutable::createFromFormat('Y-m-d-His', $teile[1])->getTimestamp(),
+                'art' => $teile[2],
+            ];
+        }
+    }
+    krsort($liste);
+    return $liste;
+}
+
+/** true, wenn die letzte Sicherung zu alt ist. Dann stimmt etwas nicht, zum Beispiel ist der Speicher voll. */
+function sicherung_fehlt(): bool
+{
+    $neueste = current(sicherungen());
+    return !$neueste || $neueste['zeit'] < time() - 2 * 86400;
+}
+
+/** Die neueste Sicherung bleibt immer erhalten, egal wie alt sie ist. */
+function sicherungen_aufraeumen(): void
+{
+    foreach (array_slice(sicherungen(), 1, null, true) as $name => $sicherung) {
+        if ($sicherung['zeit'] < time() - SICHERUNG_TAGE * 86400) {
+            unlink(sicherungen_ordner() . '/' . $name);
+        }
+    }
+    // Reste von abgebrochenen Läufen.
+    foreach (glob(sicherungen_ordner() . '/*.neu') ?: [] as $rest) {
+        if (filemtime($rest) < time() - 86400) {
+            unlink($rest);
+        }
+    }
+}
+
+/**
+ * Ersetzt alle Inhalte durch den Stand einer Sicherung, ganz oder gar nicht. Vorher wird der jetzige Stand gesichert.
+ * Danach sind alle abgemeldet: Sonst könnten alte Sitzungen und Zugangslinks wieder gelten.
+ */
+function sicherung_zurueckspielen(string $name): void
+{
+    if (!isset(sicherungen()[$name])) {
+        throw new InvalidArgumentException('Diese Sicherung gibt es nicht.');
+    }
+    $db = db();
+    sicherung_anlegen($db, 'zurueck');
+    $db->exec('PRAGMA foreign_keys = OFF');
+    $db->prepare('ATTACH DATABASE ? AS sicherung')->execute([sicherungen_ordner() . '/' . $name]);
+    try {
+        if ($db->query('PRAGMA sicherung.integrity_check')->fetchColumn() !== 'ok') {
+            throw new RuntimeException('Die Sicherung ist beschädigt.');
+        }
+        transaktion($db, function () use ($db): void {
+            $tabellen = "type = 'table' AND name NOT LIKE 'sqlite_%'";
+            foreach ($db->query("SELECT name FROM main.sqlite_master WHERE $tabellen")->fetchAll(PDO::FETCH_COLUMN) as $tabelle) {
+                $db->exec('DROP TABLE main."' . $tabelle . '"');
+            }
+            foreach ($db->query("SELECT name, sql FROM sicherung.sqlite_master WHERE $tabellen")->fetchAll() as $tabelle) {
+                $db->exec($tabelle['sql']);
+                $db->exec('INSERT INTO main."' . $tabelle['name'] . '" SELECT * FROM sicherung."' . $tabelle['name'] . '"');
+            }
+            foreach ($db->query("SELECT sql FROM sicherung.sqlite_master WHERE type <> 'table' AND sql IS NOT NULL")->fetchAll(PDO::FETCH_COLUMN) as $sql) {
+                $db->exec($sql);
+            }
+            $db->exec('PRAGMA main.user_version = ' . (int) $db->query('PRAGMA sicherung.user_version')->fetchColumn());
+            abfrage(
+                'UPDATE benutzer SET sitzungsversion = ? + id, einladung_hash = NULL, einladung_bis = NULL',
+                [random_int(1000000, 1000000000000)]
+            );
+        });
+    } finally {
+        $db->exec('DETACH DATABASE sicherung');
+        $db->exec('PRAGMA foreign_keys = ON');
+    }
+    // Die Sicherung kann von einer älteren Version stammen.
+    migrieren($db);
+    alle_einstellungen(true);
+    bilder_zurueckholen();
+}

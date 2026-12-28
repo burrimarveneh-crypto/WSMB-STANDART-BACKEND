@@ -1,0 +1,175 @@
+# Ein Frontend für WSMB-Digital bauen
+
+Dieses Handbuch ist für alle, die das Frontend einer Kundenwebsite bauen, vor allem für Claude. Es gehört zum Kern und passt immer zur installierten Version. Was hier nicht steht, gibt es für das Design nicht.
+
+## Grundsatz
+- Das Backend liefert Daten und Funktionen. Aufbau, Texte und Aussehen stehen komplett im Design.
+- Geändert wird nur `public/design/`. **Der Kern bleibt unberührt.** Fehlt eine Funktion, dem Nutzer Bescheid geben, statt sie im Kern oder im Design nachzubauen.
+- Im Design ist jedes HTML, CSS und JavaScript erlaubt. Schriften, Skripte und Bilder liegen lokal. Von fremden Servern kommt nur, was in `dienste.php` steht, siehe „Cookies, fremde Dienste und Plugins“.
+- Kein direkter Zugriff auf Datenbank, `$_GET`, `$_POST` oder Cookies.
+
+## Ablauf
+1. `PROJEKT.md` lesen: Wer ist der Kunde, was ist besprochen?
+2. Fehlende Angaben und Texte beim Nutzer erfragen. Keine Fakten, Preise, Kundenstimmen oder rechtlichen Angaben erfinden.
+3. Seiten in `seiten.php` festlegen, Formulare in `formulare.php`, dann `kopf.php`, `fuss.php`, die Seiten und `style.css` bauen. Das mitgelieferte Beispiel wird dabei ganz ersetzt.
+4. Braucht die Website Videos, Karten, Statistik, Plugins oder Cookies: `php werkzeuge/dienste.php` ausführen und die Anleitung befolgen.
+5. `php werkzeuge/design-pruefen.php` ausführen und alle Fehler beheben. Hinweise prüfen.
+6. Im Browser ansehen: Handy und Desktop, mit und ohne Bilder, Formular mit Fehlern und nach dem Absenden.
+7. Dem Nutzer die lokale Vorschau zeigen. Veröffentlicht wird erst nach seiner Freigabe.
+
+## Dateien in `public/design/`
+| Datei | Aufgabe |
+| --- | --- |
+| `seiten.php` | Liste aller Seiten mit Adresse und Bildern |
+| `seiten/SCHLÜSSEL.php` | das komplette HTML einer Seite |
+| `formulare.php` | Formulare und ihre Felder (weglassen, wenn es keine gibt) |
+| `dienste.php` | fremde Dienste, Plugins und Cookies (weglassen, wenn es keine gibt) |
+| `nicht-gefunden.php` | Fehlerseite 404, Pflicht |
+| `style.css` | Aussehen, wird von `kopfdaten()` eingebunden, Pflicht |
+| `bilder/` | Bilder, die mit dem Design ausgeliefert werden |
+| `kopf.php`, `fuss.php` | nur Vorschlag: gemeinsame Teile, die die Seiten selbst einbinden |
+
+Weitere Ordner, z. B. `schriften/` oder `skripte/`, sind erlaubt. PHP-Dateien im Design kann niemand direkt aufrufen.
+
+## Seiten: `seiten.php`
+```php
+return [
+    'startseite' => [
+        'name' => 'Startseite',          // Name im Backend
+        'adresse' => '',                 // leer = Startseite, sonst z. B. 'ueber-uns'
+        // 'unter' => 'leistungen',      // optional: Schlüssel der übergeordneten Seite, nicht bei der Startseite
+        'titel' => 'Holzofenpizza in Musterstadt', // optional: anfänglicher Seitentitel
+        'beschreibung' => '…',           // optional: anfängliche Beschreibung für Google
+        'google' => true,                // optional: false nimmt die Seite anfangs von Google aus
+        'medien' => [                    // jedes Bild und Logo im Inhalt der Seite
+            'titelbild' => ['name' => 'Titelbild', 'datei' => 'ofen.webp', 'alt' => 'Pizza im Holzofen'],
+        ],
+    ],
+];
+```
+- Gehört eine Seite unter eine andere, `unter` eintragen. Ohne Angabe liegt sie direkt unter der Startseite. Das Backend zeigt die Seiten danach als Baum. Auf Adresse und Menü der Website hat es keinen Einfluss.
+- Adressen: nur `a-z`, `0-9` und `-`, ohne Schrägstrich. Links immer als `/adresse`.
+- **Den Schlüssel nie ändern**, wenn die Website online ist. Daran hängen Besucherzahlen, Titel und ausgetauschte Bilder. Name und Adresse dürfen sich ändern.
+- Titel, Beschreibung und Google-Schalter kann der Kunde im Backend überschreiben. Dann gilt sein Wert.
+- `impressum` und `datenschutz` mit genau diesen Adressen braucht praktisch jede Website, siehe „Rechtstexte“.
+- `titel` und `beschreibung` für jede Seite passend zum Inhalt schreiben: Titel mit Firmenname höchstens 60 Zeichen, Beschreibung 70 bis 160, beides auf jeder Seite anders. Der SEO-Check im Backend prüft das.
+- Sitemap, `robots.txt`, 404, Weiterleitungen (auch von alten Adressen) und Besucherzählung macht der Kern.
+
+## Grundgerüst einer Seite
+```php
+<!doctype html>
+<html lang="de">
+<head>
+<?php kopfdaten() ?>
+</head>
+<body>
+<?php require __DIR__ . '/../kopf.php' ?>
+<main>
+    <h1>…</h1>
+</main>
+<?php require __DIR__ . '/../fuss.php' ?>
+</body>
+</html>
+```
+`kopfdaten()` gibt Zeichensatz, Viewport, Titel, Beschreibung, Google-Sperre, Vorschau beim Teilen (`og:…`), Firmenangaben für Google (JSON-LD), Tab-Symbol und `style.css` aus. Nichts davon selbst schreiben. Weitere Angaben, z. B. ein Skript aus dem Design, danach in den `<head>` setzen. Auf der 404-Seite `kopfdaten('Seite nicht gefunden')` verwenden.
+
+## Funktionen
+| Funktion | Ergebnis |
+| --- | --- |
+| `e($text)` | Text sicher für HTML. Für **jeden** Wert aus dem Backend verwenden |
+| `einstellung('telefon')` | Angabe aus dem Backend als Text, leer wenn nicht ausgefüllt |
+| `seitenbild('titelbild', 'klasse', 'gross')` | fertiges `<img>` eines Platzes aus `seiten.php`. Klasse und Größe (`gross` bis 2000 px, `klein` bis 600 px) sind optional. Leer, wenn das Bild im Backend gelöscht wurde |
+| `menue_aktiv('kontakt')` | Attribut `aria-current="page"`, wenn diese Seite gerade offen ist |
+| `formular('kontakt')` | komplettes Formular, nach dem Absenden der Dank |
+| `rechtstext('impressum')`, `rechtstext('datenschutz')` | fertiger Rechtstext aus dem Backend, ohne `<h1>` |
+| `rechtstext('cookies')` | fertiger Text für die Cookie-Seite |
+| `cookie_banner()`, `cookie_link()` | Cookie-Banner und Link „Cookie-Einstellungen“. Beide leer, solange kein Dienst eine Zustimmung braucht |
+| `dienst_inhalt('youtube', 'https://…', 'Titel')` | Video, Karte oder anderer eingebetteter Inhalt, vor der Zustimmung ein Platzhalter |
+| `dienst_erlaubt('buchung')` | `true`, wenn ein Dienst gerade geladen werden darf |
+| `bild_finden(einstellung('logo'))` | Logo aus dem Backend oder `null` |
+| `bild_html($bild, 'klein', 'klasse')` | `<img>` für so ein Bild |
+
+### Einstellungen
+- Firma: `firmenname`, `slogan`, `inhaber`
+- Kontakt: `email`, `telefon`, `strasse`, `plz`, `ort`, `land`, `oeffnungszeiten` (mehrzeilig, mit `nl2br(e(…))` ausgeben)
+- Social Media: `instagram`, `facebook`, `linkedin` (ganze Adressen)
+
+Firmendaten nie fest ins HTML schreiben, sonst ändert der Kunde sie im Backend vergeblich. Alles kann leer sein, deshalb immer prüfen:
+```php
+<?php if (einstellung('telefon') !== ''): ?>
+<a href="tel:<?= e(preg_replace('/[^+0-9]/', '', einstellung('telefon'))) ?>"><?= e(einstellung('telefon')) ?></a>
+<?php endif; ?>
+```
+
+### Logo
+Im Kopf immer das Logo aus dem Backend zeigen, ohne Logo den Firmennamen:
+```php
+<?php $logo = bild_finden(einstellung('logo')) ?>
+<a href="/"><?= $logo ? bild_html(['alt' => einstellung('firmenname')] + $logo, 'klein', 'logo') : e(einstellung('firmenname')) ?></a>
+```
+
+### Bilder
+Der Kunde kann jedes Bild aus `seiten.php` austauschen oder löschen. Deshalb:
+- Jedes inhaltliche Bild eintragen und nur mit `seitenbild()` ausgeben, nie als eigenes `<img>`.
+- Andere Seitenverhältnisse aushalten, z. B. mit `object-fit: cover` und `aspect-ratio`.
+- Ohne Bild muss die Seite auch gut aussehen: `<?php if ($bild = seitenbild('titelbild')): ?> … <?= $bild ?> … <?php endif; ?>`
+- Reiner Schmuck darf direkt ins CSS.
+- `seitenbild()` lädt Bilder erst beim Scrollen. Bilder als WebP oder JPG in höchstens 2000 px Breite ablegen.
+
+## Formulare: `formulare.php`
+```php
+return [
+    'kontakt' => [
+        'name' => 'Kontaktformular',     // Name im Backend
+        'knopf' => 'Nachricht senden',   // optional
+        'danke' => 'Danke! Wir melden uns bald.', // optional
+        'felder' => [
+            'name' => ['Name', 'text', 'pflicht' => true, 'autocomplete' => 'name'],
+            'email' => ['E-Mail', 'email', 'pflicht' => true],
+            'tag' => ['Wunschtermin', 'datum'],
+            'personen' => ['Personen', 'auswahl', 'optionen' => ['1–2', '3–4', '5 oder mehr']],
+            'nachricht' => ['Nachricht', 'mehrzeilig', 'pflicht' => true],
+        ],
+    ],
+];
+```
+- Feldtypen: `text`, `mehrzeilig`, `email`, `telefon`, `url`, `auswahl`, `datum`, `schalter` (Häkchen).
+- Weitere Angaben je Feld: `pflicht`, `hilfe`, `max` (Zeichen), `autocomplete`, bei `auswahl` `optionen`.
+- Ausgabe in der Seite: `<?= formular('kontakt') ?>`, jedes Formular höchstens einmal pro Seite. Kein eigenes `<form>` bauen.
+- Prüfen, Spamschutz, Speichern unter „Anfragen“ und Benachrichtigen erledigt der Kern. Alles funktioniert ohne JavaScript.
+- Ein E-Mail-Feld einbauen, sonst kann der Kunde nicht per Klick antworten. Nur abfragen, was wirklich gebraucht wird.
+- Neben das Formular gehört ein Link zur Datenschutzerklärung.
+
+Klassen für das Aussehen: `.formular`, darin `.feld` (zusätzlich `.feld-text`, `.feld-schalter` usw.), `label`, `.freiwillig`, `.hilfe`, `.feldfehler`, `[aria-invalid]`, `button`. Meldung oben: `.formular-fehler`. Nach dem Absenden: `.formular-danke`.
+
+## Rechtstexte
+Impressum und Datenschutzerklärung entstehen im Backend unter „Rechtliches“. Das Design baut nur die beiden Seiten drumherum:
+```php
+<h1>Impressum</h1>
+<?= rechtstext('impressum') ?>
+```
+- **Nie selbst Rechtstexte schreiben, kürzen oder ergänzen.** Fehlt etwas, gibt es im Backend das Feld „Eigene Ergänzung“.
+- Von jeder Seite aus auf beide verlinken, üblicherweise im Fuß. Der Text der Links heißt „Impressum“ und „Datenschutz“.
+- Ausgabe: `<div class="rechtstext">` mit `<h2>`, `<p>`, `<ul>` und `<a>`. Lange Wörter umbrechen lassen (`overflow-wrap: anywhere`).
+- Vor der ersten Übernahme im Backend steht dort nur ein Platzhalter.
+
+## Cookies, fremde Dienste und Plugins
+Alles, was fremde Server einbindet oder auf dem Gerät des Besuchers etwas speichert, steht in `public/design/dienste.php`. Daraus macht der Kern Banner, Cookie-Seite, Datenschutzerklärung und die Sperre im Browser.
+
+**Vor jedem Einbau und nach jeder Änderung daran ausführen:**
+
+    php werkzeuge/dienste.php
+
+Das zeigt den aktuellen Stand, was nicht eingetragen ist, was Banner und Cookie-Seite dieser Website enthalten müssen und wie ein neuer Eintrag aussieht. Die Anleitung passt immer zum aktuellen Design und gilt zusätzlich zu diesem Handbuch.
+
+- Nicht eingetragene Server blockiert der Browser. Den Dienst dann eintragen, nie die Sperre umgehen.
+- Schickt der Nutzer eine Anleitung aus dem Backend („Cookies und Dienste“), diese verwenden. Sie enthält zusätzlich, was auf der echten Website blockiert wurde.
+- `cookie_link()` und `cookie_banner()` immer schon in den Fuß setzen, auch ohne Dienste.
+- Keine eigenen Banner oder fertigen Cookie-Plugins einbauen.
+
+## Qualität
+- Eine `<h1>` pro Seite, sinnvolle Reihenfolge der Überschriften, `<header>`, `<nav>`, `<main>`, `<footer>`.
+- Auf 360 px Breite ohne seitliches Scrollen. Menü auch per Tastatur bedienbar, Fokus sichtbar, Kontrast mindestens 4,5:1.
+- Bewegung nur mit `@media (prefers-reduced-motion: no-preference)`.
+- Die Website muss ohne JavaScript lesbar sein.
+- Cookies, Tracking, eingebettete Karten und Videos nur nach Rücksprache.

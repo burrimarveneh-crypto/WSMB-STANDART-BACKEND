@@ -1,0 +1,115 @@
+<?php
+declare(strict_types=1);
+
+/*
+ * E-Mail-Versand über ein eigenes Postfach (SMTP). Die Zugangsdaten liegen in daten/mailversand.json,
+ * also außerhalb des öffentlichen Ordners, und sind nicht Teil der Datensicherung.
+ */
+
+/** Der Text ist für Menschen gedacht und wird im Backend angezeigt. */
+final class MailFehler extends RuntimeException
+{
+}
+
+/** ['an', 'server', 'port', 'benutzer', 'passwort'] oder null, wenn der Versand nicht eingerichtet ist. */
+function mail_einstellungen(): ?array
+{
+    $datei = daten_pfad('mailversand.json');
+    return is_file($datei) ? json_decode((string) file_get_contents($datei), true, 4, JSON_THROW_ON_ERROR) : null;
+}
+
+function mail_einstellungen_speichern(?array $werte): void
+{
+    $datei = daten_pfad('mailversand.json');
+    if ($werte === null) {
+        if (is_file($datei)) {
+            unlink($datei);
+        }
+        return;
+    }
+    // Erst vollständig schreiben, dann austauschen.
+    $neu = $datei . '.neu';
+    touch($neu);
+    chmod($neu, 0600);
+    if (file_put_contents($neu, json_encode($werte, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)) === false || !rename($neu, $datei)) {
+        throw new RuntimeException('Zugangsdaten für E-Mails können nicht gespeichert werden.');
+    }
+}
+
+function mail_senden(array $einstellungen, string $betreff, string $text, string $antwort_an = ''): void
+{
+    $kopf = fn (string $wert): string => mb_encode_mimeheader((string) preg_replace('/[\x00-\x1f\x7f]+/', ' ', $wert), 'UTF-8', 'B', "\r\n");
+    $domain = substr((string) strrchr($einstellungen['benutzer'], '@'), 1);
+    $zeilen = [
+        'Date: ' . date('r'),
+        'From: ' . $kopf(einstellung('firmenname')) . ' <' . $einstellungen['benutzer'] . '>',
+        'To: <' . $einstellungen['an'] . '>',
+        'Subject: ' . $kopf($betreff),
+        'Message-ID: <' . bin2hex(random_bytes(16)) . '@' . $domain . '>',
+        'MIME-Version: 1.0',
+        'Content-Type: text/plain; charset=UTF-8',
+        'Content-Transfer-Encoding: base64',
+    ];
+    if ($antwort_an !== '' && filter_var($antwort_an, FILTER_VALIDATE_EMAIL)) {
+        $zeilen[] = 'Reply-To: <' . $antwort_an . '>';
+    }
+    smtp_uebergeben($einstellungen, $domain, implode("\r\n", $zeilen) . "\r\n\r\n" . chunk_split(base64_encode($text)));
+}
+
+/** Übergibt eine fertige Nachricht an den Mailserver. Das Passwort geht nur über eine verschlüsselte Verbindung. */
+function smtp_uebergeben(array $e, string $domain, string $nachricht): void
+{
+    // Ein Testserver auf dem eigenen PC darf ohne Verschlüsselung laufen.
+    $test = ist_lokal() && $e['server'] === '127.0.0.1';
+    if (!$test && !extension_loaded('openssl')) {
+        throw new MailFehler('Auf diesem Server fehlt die PHP-Erweiterung openssl.');
+    }
+    $sofort = !$test && (int) $e['port'] === 465;
+    $verbindung = @stream_socket_client(
+        ($sofort ? 'ssl://' : 'tcp://') . $e['server'] . ':' . (int) $e['port'],
+        $nummer,
+        $grund,
+        10,
+        STREAM_CLIENT_CONNECT,
+        stream_context_create(['ssl' => ['peer_name' => $e['server']]])
+    );
+    if (!$verbindung) {
+        throw new MailFehler('Der Mailserver ist nicht erreichbar. Bitte Server und Port prüfen.');
+    }
+    stream_set_timeout($verbindung, 10);
+
+    $befehl = function (?string $zeile, int $erwartet, string $fehlertext) use ($verbindung): void {
+        if ($zeile !== null) {
+            fwrite($verbindung, $zeile . "\r\n");
+        }
+        do {
+            $antwort = fgets($verbindung, 1024);
+        } while (is_string($antwort) && ($antwort[3] ?? '') === '-');
+        if (!is_string($antwort) || (int) $antwort !== $erwartet) {
+            throw new MailFehler($fehlertext . (is_string($antwort) ? ' (Antwort: ' . mb_scrub(trim($antwort)) . ')' : ' (keine Antwort)'));
+        }
+    };
+    try {
+        $unerwartet = 'Der Mailserver hat unerwartet geantwortet.';
+        $befehl(null, 220, $unerwartet);
+        $befehl('EHLO ' . $domain, 250, $unerwartet);
+        if (!$sofort && !$test) {
+            $befehl('STARTTLS', 220, 'Der Mailserver bietet keine Verschlüsselung an.');
+            if (!@stream_socket_enable_crypto($verbindung, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
+                throw new MailFehler('Die verschlüsselte Verbindung zum Mailserver ist fehlgeschlagen.');
+            }
+            $befehl('EHLO ' . $domain, 250, $unerwartet);
+        }
+        $anmeldung = 'Die Anmeldung am Mailserver ist fehlgeschlagen. Bitte E-Mail-Adresse und Passwort des Postfachs prüfen.';
+        $befehl('AUTH LOGIN', 334, $anmeldung);
+        $befehl(base64_encode($e['benutzer']), 334, $anmeldung);
+        $befehl(base64_encode($e['passwort']), 235, $anmeldung);
+        $befehl('MAIL FROM:<' . $e['benutzer'] . '>', 250, 'Der Mailserver lehnt den Absender ab.');
+        $befehl('RCPT TO:<' . $e['an'] . '>', 250, 'Der Mailserver lehnt den Empfänger ab.');
+        $befehl('DATA', 354, $unerwartet);
+        $befehl($nachricht . '.', 250, 'Der Mailserver hat die Nachricht nicht angenommen.');
+        fwrite($verbindung, "QUIT\r\n");
+    } finally {
+        fclose($verbindung);
+    }
+}
