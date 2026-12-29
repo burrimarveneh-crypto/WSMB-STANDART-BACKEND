@@ -9,12 +9,9 @@ Backend und Design kommen getrennt auf den Server:
 | **Inhalte, Konten, Bilder** | entstehen im Backend | `daten`, neben `public_html` |
 
 ## 1. Projekt anlegen
-1. Im Ordner von WSMB-Digital ausführen, mit dem Namen des neuen Ordners:
-
-       bash werkzeuge/neuer-kunde.sh ../kunde-mueller
-
-   Der neue Ordner enthält das Beispieldesign, den Kern für die Vorschau und die Datei `installation.zip`.
-2. Auf GitHub ein leeres, **privates** Repository anlegen, z. B. `kunde-mueller`, und den Ordner dorthin hochladen. Der Kern bleibt dabei von selbst draußen.
+1. Im Ordner von WSMB-Digital auf **Neuer Kunde.cmd** doppelklicken und den Namen eingeben. Daneben entsteht ein Ordner wie `kunde-mueller` mit dem Beispieldesign, dem Kern für die Vorschau und der Datei `installation.zip`. Ohne Windows: `bash werkzeuge/neuer-kunde.sh ../kunde-mueller`
+2. In Claude Code eine neue Sitzung in diesem Ordner öffnen und „Los geht's“ schreiben. Claude führt dann durch alle weiteren Schritte.
+3. Auf GitHub ein leeres, **privates** Repository anlegen, z. B. `kunde-mueller`. Claude lädt den Ordner nach der Freigabe dorthin hoch. Der Kern bleibt dabei von selbst draußen.
 
 ## 2. Website bei Hostinger anlegen
 1. Neue Website vom Typ **PHP/HTML** anlegen, zuerst mit einer vorläufigen Domain.
