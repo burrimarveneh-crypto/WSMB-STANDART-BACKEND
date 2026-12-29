@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../app/admin.php';
 require __DIR__ . '/../app/besuche.php';
+require __DIR__ . '/../app/benutzerverwaltung.php';
 admin_starten();
 $benutzer = anmeldung_verlangen();
 
@@ -38,6 +39,12 @@ admin_kopf('Hallo ' . $benutzer['name'] . '!');
     <a class="knopf klein zweitrangig" href="/admin/update.php">Ansehen</a>
 </div>
 <?php endif; ?>
+<?php if (ist_admin() && !kundenadmin_vorhanden() && !ohne_kunden()): ?>
+<div class="tipp">
+    <p><strong>Backend an den Kunden übergeben</strong><br>Wähle aus, was dein Kunde sieht, und lade ihn ein. Brauchst du das hier nicht, blende den Hinweis dort aus.</p>
+    <a class="knopf klein" href="/admin/kunde-einrichten.php">Kunden einrichten</a>
+</div>
+<?php endif; ?>
 <?php if (ist_admin() && sicherung_fehlt()): ?>
 <div class="tipp">
     <p><strong>Es gibt keine aktuelle Sicherung</strong><br>Die automatische Sicherung hat nicht geklappt. Vielleicht ist der Speicherplatz voll.</p>
@@ -51,7 +58,7 @@ admin_kopf('Hallo ' . $benutzer['name'] . '!');
 </div>
 <?php endif; ?>
 <?php if (!array_filter(array_keys(BEREICHE), darf(...))): ?>
-<p>Für dich ist noch kein Bereich freigegeben. Ein Administrator kann das ändern.</p>
+<p>Für dich ist noch kein Bereich freigegeben. <?= leitet_team() ? 'Ein Administrator' : 'Wer dich eingeladen hat,' ?> kann das ändern.</p>
 <?php endif; ?>
 <div class="kacheln">
 <?php if (darf('anfragen')): ?>

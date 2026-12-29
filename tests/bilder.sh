@@ -1,7 +1,7 @@
 S="${WSMB_LAUF:?Bitte mit tests/alle.sh starten}"; T="$S/test6"; mkdir -p "$T/f"
 D="${WSMB_PHP:?}"
 export WSMB_DATEN="$T/daten"; P=("$D/php.exe" -d extension_dir="$D/ext" -d extension=pdo_sqlite -d extension=mbstring -d extension=exif -d extension=gd)
-"${P[@]}" -r 'require "public/app/bootstrap.php"; $h=password_hash("langes-passwort-1",PASSWORD_DEFAULT); foreach([["chef@example.com","Chef Beispiel","admin","GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"],["rita@example.com","Rita Beispiel","redakteur",null]] as [$m,$n,$r,$t]) abfrage("INSERT INTO benutzer(email,name,passwort_hash,erstellt_am,rolle,totp_geheimnis) VALUES(?,?,?,?,?,?)",[$m,$n,$h,time(),$r,$t]);
+"${P[@]}" -r 'require "public/app/bootstrap.php"; $h=password_hash("langes-passwort-1",PASSWORD_DEFAULT); foreach([["chef@example.com","Chef Beispiel","admin","GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"],["rita@example.com","Rita Beispiel","redakteur",null]] as [$m,$n,$r,$t]) abfrage("INSERT INTO benutzer(email,name,passwort_hash,erstellt_am,rolle,totp_geheimnis,rechte) VALUES(?,?,?,?,?,?,\x27anfragen,seiten,analysen,medien\x27)",[$m,$n,$h,time(),$r,$t]);
 $f=$argv[1]; $b=imagecreatetruecolor(3000,1500); imagefill($b,0,0,imagecolorallocate($b,200,90,40)); imagejpeg($b,"$f/foto.jpg");
 $p=imagecreatetruecolor(300,120); imagesavealpha($p,true); imagefill($p,0,0,imagecolorallocatealpha($p,0,0,0,127)); imagefilledellipse($p,60,60,100,100,imagecolorallocate($p,20,90,160)); imagepng($p,"$f/logo.png");
 file_put_contents("$f/boese.jpg","<?php echo 1;"); file_put_contents("$f/svg.png","<svg onload=alert(1)>"); copy("$f/logo.png","$f/misch.png"); file_put_contents("$f/misch.png","GEHEIM-ANHANG",FILE_APPEND);

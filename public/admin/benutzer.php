@@ -3,70 +3,88 @@ declare(strict_types=1);
 require __DIR__ . '/../app/admin.php';
 require __DIR__ . '/../app/benutzerverwaltung.php';
 admin_starten();
-$benutzer = anmeldung_verlangen(nur_admin: true);
+$benutzer = anmeldung_verlangen(leitung: true);
 
 $fehler = null;
+$freigabe = kundenfreigabe();
 $name = trim(eingabe('name'));
 $email = strtolower(trim(eingabe('email')));
-$rolle = eingabe('rolle') ?: 'redakteur';
+$art = ist_admin() ? eingabe('art') : 'mitarbeiter';
+$rechte = [];
 
-if (eingabe('aktion') === 'rechte') {
-    $auswahl = array_intersect(array_keys(BEREICHE), is_array($_POST['bereiche'] ?? null) ? $_POST['bereiche'] : []);
-    rechte_speichern($auswahl);
-    protokollieren('Rechte der Redakteure geändert', $auswahl ? implode(', ', array_map(fn (string $b): string => BEREICHE[$b][0], $auswahl)) : 'Kein Bereich freigegeben');
-    hinweis_setzen('Die Rechte sind gespeichert und gelten sofort.');
+if (eingabe('aktion') === 'freigabe' && ist_admin()) {
+    $freigabe = gewaehlte_bereiche(array_keys(BEREICHE));
+    kundenfreigabe_speichern($freigabe);
+    protokollieren('Freigabe für den Kunden geändert', bereichsnamen($freigabe));
+    hinweis_setzen('Die Freigabe ist gespeichert und gilt sofort.');
     weiterleiten('/admin/benutzer.php');
-} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $fehler = benutzerdaten_fehler($name, $email, $rolle);
+} elseif (eingabe('aktion') === 'einladen') {
+    $rechte = gewaehlte_bereiche($freigabe);
+    $fehler = in_array($art, erlaubte_kontoarten(), true) ? benutzerdaten_fehler($name, $email) : 'Bitte die Art des Kontos auswählen.';
     if ($fehler === null) {
-        abfrage(
-            "INSERT INTO benutzer (email, name, passwort_hash, erstellt_am, rolle, sitzungsversion) VALUES (?, ?, '', ?, ?, ?)",
-            // Zufälliger Startwert, weil SQLite Nummern gelöschter Konten neu vergibt: Alte Sitzungen passen so nie.
-            [$email, $name, time(), $rolle, random_int(1000000, 1000000000000)]
-        );
-        $_SESSION['zugangslink'] = zugangslink_ausgeben((int) db()->lastInsertId(), $name, $email, true);
-        protokollieren('Benutzer eingeladen', $email . ' als ' . ROLLEN[$rolle]);
+        benutzer_einladen($name, $email, $art, $rechte);
         weiterleiten('/admin/benutzer.php');
     }
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    weiterleiten('/admin/benutzer.php');
 }
 
-$rechte = rechte_redakteur();
-$konten = abfrage('SELECT * FROM benutzer ORDER BY name COLLATE NOCASE')->fetchAll();
+// Dass es Administratoren gibt, müssen Kunden hier nicht sehen: Ändern könnten sie daran nichts.
+$konten = abfrage('SELECT * FROM benutzer' . (ist_admin() ? '' : " WHERE rolle <> 'admin'") . ' ORDER BY name COLLATE NOCASE')->fetchAll();
+$art = isset(KONTOARTEN[$art]) ? $art : (kundenadmin_vorhanden() ? 'mitarbeiter' : 'kundenadmin');
 
-admin_kopf('Benutzer');
+admin_kopf(ist_admin() ? 'Benutzer' : 'Mitarbeiter');
 fehlermeldung($fehler);
 zugangslink_anzeigen();
 ?>
+<?php if ($konten): ?>
 <ul class="liste">
-<?php foreach ($konten as $konto): $eigenes = $konto['id'] === $benutzer['id']; ?>
-    <li><a class="zeile" href="<?= $eigenes ? '/admin/konto.php' : '/admin/benutzer-bearbeiten.php?id=' . $konto['id'] ?>">
+<?php foreach ($konten as $konto):
+    $eigenes = $konto['id'] === $benutzer['id'];
+    $ziel = match (true) {
+        $eigenes => '/admin/konto.php',
+        darf_konto_aendern($konto) => '/admin/benutzer-bearbeiten.php?id=' . $konto['id'],
+        default => '',
+    };
+    ?>
+    <li><<?= $ziel ? 'a href="' . $ziel . '"' : 'div' ?> class="zeile">
         <span class="zeilensymbol"><?= symbol('konto') ?></span>
-        <span class="haupt"><strong><?= e($konto['name']) ?><?= $eigenes ? ' (du)' : '' ?></strong><span class="hilfe"><?= e($konto['email']) ?></span></span>
-        <span class="neben"><span><?= e(ROLLEN[$konto['rolle']]) ?></span><span class="hilfe"><?= e(kontostatus($konto)) ?></span></span>
-        <?= symbol('weiter') ?>
-    </a></li>
+        <span class="haupt"><strong><?= e($konto['name']) ?><?= $eigenes ? ' (du)' : '' ?></strong><span class="hilfe"><?= e($konto['email']) ?></span>
+<?php if (kontoart($konto) === 'mitarbeiter'): ?>
+            <span class="hilfe">Sieht: <?= e(bereichsnamen(mitarbeiter_rechte($konto))) ?></span>
+<?php endif; ?>
+        </span>
+        <span class="neben"><span><?= e(KONTOARTEN[kontoart($konto)][0]) ?></span><span class="hilfe"><?= e(kontostatus($konto)) ?></span></span>
+        <?= $ziel ? symbol('weiter') : '' ?>
+    </<?= $ziel ? 'a' : 'div' ?>></li>
 <?php endforeach; ?>
 </ul>
-<form method="post" class="karte" id="rechte">
-    <h2>Was Redakteure sehen</h2>
+<?php else: ?>
+<p>Es gibt noch keine Mitarbeiter.</p>
+<?php endif; ?>
+<?php if (ist_admin()): ?>
+<form method="post" class="karte" id="freigabe">
+    <h2>Was der Kunde sieht</h2>
     <?= csrf_feld() ?>
-    <fieldset class="feld bereiche"><legend>Gilt für alle Benutzer mit der Rolle Redakteur. Was du nicht ankreuzt, erscheint bei ihnen nicht und lässt sich nicht öffnen.</legend>
-<?php foreach (BEREICHE as $bereich => [$name_im_menue, $erklaerung]): ?>
-        <label><input type="checkbox" name="bereiche[]" value="<?= $bereich ?>"<?= in_array($bereich, $rechte, true) ? ' checked' : '' ?>>
-            <span><strong><?= e($name_im_menue) ?></strong><span class="hilfe"><?= e($erklaerung) ?></span></span></label>
-<?php endforeach; ?>
-    </fieldset>
-    <p class="hilfe">Benutzer, Protokoll, System und E-Mail-Versand bleiben immer Administratoren vorbehalten. Ihr eigenes Konto und das Aussehen des Backends können alle einstellen.</p>
-    <button class="knopf" name="aktion" value="rechte">Speichern</button>
+<?php bereichsauswahl('Der Kundenadmin sieht genau diese Bereiche. Seine Mitarbeiter sehen davon, was bei ihrem Konto angekreuzt ist. Alles andere erscheint nicht und lässt sich nicht öffnen.', array_keys(BEREICHE), $freigabe); ?>
+    <p class="hilfe">Protokoll, System und E-Mail-Versand bleiben immer Administratoren vorbehalten. Ihr eigenes Konto und das Aussehen des Backends können alle einstellen.</p>
+    <button class="knopf" name="aktion" value="freigabe">Speichern</button>
 </form>
-<form method="post" class="karte">
-    <h2>Benutzer einladen</h2>
+<form method="post" action="/admin/kundenansicht.php" class="karte">
+    <h2>Ansicht des Kunden</h2>
+    <?= csrf_feld() ?>
+    <p>Sieh dir das Backend so an, wie es ein Kundenadmin sieht. Oben auf jeder Seite kommst du wieder zurück.</p>
+    <button class="knopf zweitrangig" name="aktion" value="beginnen">Als Kunde ansehen</button>
+</form>
+<?php endif; ?>
+<form method="post" class="karte" id="einladen">
+    <h2><?= ist_admin() ? 'Benutzer einladen' : 'Mitarbeiter einladen' ?></h2>
     <?= csrf_feld() ?>
 <?php
 formularfeld('name', 'Name', $name, ['pflicht' => true, 'autocomplete' => 'off']);
 formularfeld('email', 'E-Mail', $email, ['typ' => 'email', 'pflicht' => true, 'autocomplete' => 'off']);
-rollenauswahl($rolle);
+kontoart_auswahl($art, $rechte);
 ?>
-    <button class="knopf">Einladen</button>
+    <button class="knopf" name="aktion" value="einladen">Einladen</button>
 </form>
 <?php admin_fuss();

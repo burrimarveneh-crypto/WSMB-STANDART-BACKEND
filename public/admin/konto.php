@@ -11,7 +11,7 @@ $ip = $_SERVER['REMOTE_ADDR'] ?? '';
 if (eingabe('aktion') === 'daten') {
     $daten = ['name' => trim(eingabe('name')), 'email' => strtolower(trim(eingabe('neue_email')))];
     $neue_email = $daten['email'] !== $benutzer['email'];
-    $fehler = benutzerdaten_fehler($daten['name'], $daten['email'], $benutzer['rolle'], $benutzer['id']) ?? match (true) {
+    $fehler = benutzerdaten_fehler($daten['name'], $daten['email'], $benutzer['id']) ?? match (true) {
         !$neue_email => null,
         !anmeldeversuch_erlaubt($benutzer['email'], $ip) => ZU_VIELE_VERSUCHE,
         !password_verify(eingabe('daten_passwort'), $benutzer['passwort_hash']) => 'Für eine neue E-Mail-Adresse ist dein richtiges Passwort nötig.',
@@ -65,7 +65,7 @@ admin_kopf('Konto');
 fehlermeldung($fehler);
 ?>
 <form method="post" class="karte">
-    <h2>Name und E-Mail<span class="marker"><?= e(ROLLEN[$benutzer['rolle']]) ?></span></h2>
+    <h2>Name und E-Mail<span class="marker"><?= e(KONTOARTEN[kontoart($benutzer)][0]) ?></span></h2>
     <?= csrf_feld() ?>
 <?php
 formularfeld('name', 'Name', $daten['name'], ['pflicht' => true, 'autocomplete' => 'name']);

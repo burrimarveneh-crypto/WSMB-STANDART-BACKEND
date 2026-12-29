@@ -36,5 +36,5 @@ ok "keine Reste im Datenordner" "$(ls "$T/daten" | grep -c '^sicherung-')" 0
 sql "insert into benutzer(email,name,passwort_hash,erstellt_am,rolle) select 'r@example.com','R',passwort_hash,1,'redakteur' from benutzer" >/dev/null
 x=$(tok r /admin/anmelden.php); req r /admin/anmelden.php -d "csrf=$x&email=r@example.com&passwort=$PW" >/dev/null
 ok "Redakteur: System gesperrt" "$(req r /admin/system.php)$(req r /admin/willkommen.php)$(req r /admin/)$(hat system.php)" "403 403 200 nein"
-t=$(tok a /admin/benutzer.php); req a /admin/benutzer.php -d "csrf=$t&name=Z&email=z@example.com&rolle=redakteur" >/dev/null; req a /admin/benutzer.php >/dev/null; ok "Einladungslink mit eigener Adresse" "$(hat "value=\"$B/admin/einladung.php?token=")" ja
+t=$(tok a /admin/benutzer.php); req a /admin/benutzer.php -d "csrf=$t&name=Z&email=z@example.com&aktion=einladen&art=mitarbeiter" >/dev/null; req a /admin/benutzer.php >/dev/null; ok "Einladungslink mit eigener Adresse" "$(hat "value=\"$B/admin/einladung.php?token=")" ja
 echo "--- PHP-Fehler:"; head -20 "$T/php.log" 2>/dev/null; echo fertig

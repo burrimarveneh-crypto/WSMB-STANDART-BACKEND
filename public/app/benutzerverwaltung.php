@@ -74,13 +74,24 @@ function einladung_finden(string $token): ?array
     )->fetch() ?: null;
 }
 
-/** Prüft Name, E-Mail und Rolle. Gibt einen Fehlertext oder null zurück. */
-function benutzerdaten_fehler(string $name, string $email, string $rolle, int $eigene_id = 0): ?string
+/** Administratoren vergeben alle Arten, Kundenadmins laden nur Mitarbeiter ein. */
+function erlaubte_kontoarten(): array
+{
+    return ist_admin() ? array_keys(KONTOARTEN) : ['mitarbeiter'];
+}
+
+/** Eigene Konten ändert man unter „Mein Konto“. Kundenadmins ändern nur Mitarbeiter. */
+function darf_konto_aendern(array $konto): bool
+{
+    return $konto['id'] !== benutzer()['id'] && (ist_admin() || (leitet_team() && kontoart($konto) === 'mitarbeiter'));
+}
+
+/** Prüft Name und E-Mail. Gibt einen Fehlertext oder null zurück. */
+function benutzerdaten_fehler(string $name, string $email, int $eigene_id = 0): ?string
 {
     return match (true) {
         $name === '' || mb_strlen($name) > 100 => 'Bitte einen Namen eingeben.',
         !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 200 => 'Bitte eine gültige E-Mail-Adresse eingeben.',
-        !isset(ROLLEN[$rolle]) => 'Bitte eine Rolle auswählen.',
         (bool) abfrage('SELECT 1 FROM benutzer WHERE email = ? AND id <> ?', [$email, $eigene_id])->fetchColumn()
             => 'Zu dieser E-Mail gibt es schon ein Konto.',
         default => null,
@@ -88,36 +99,93 @@ function benutzerdaten_fehler(string $name, string $email, string $rolle, int $e
 }
 
 /**
- * Ändert ein fremdes Konto. Der handelnde Administrator wird in derselben
- * Transaktion noch einmal geprüft: So bleibt immer mindestens einer übrig,
+ * Ändert ein fremdes Konto. Wer handelt und wer geändert wird, prüft dieselbe
+ * Transaktion noch einmal: So bleibt immer mindestens ein Administrator übrig,
  * auch wenn sich zwei gleichzeitig gegenseitig entfernen wollen.
  */
 function fremdes_konto_aendern(array $handelnder, int $id, callable $arbeit): void
 {
     transaktion(db(), function () use ($handelnder, $id, $arbeit): void {
         $berechtigt = abfrage(
-            "SELECT 1 FROM benutzer WHERE id = ? AND rolle = 'admin' AND aktiv = 1 AND sitzungsversion = ?",
-            [$handelnder['id'], $handelnder['sitzungsversion']]
+            'SELECT 1 FROM benutzer WHERE id = ? AND rolle = ? AND leitet_team = ? AND aktiv = 1 AND sitzungsversion = ?',
+            [$handelnder['id'], $handelnder['rolle'], $handelnder['leitet_team'], $handelnder['sitzungsversion']]
         )->fetchColumn();
-        if (!$berechtigt || $id === $handelnder['id']) {
+        $ziel = abfrage('SELECT * FROM benutzer WHERE id = ?', [$id])->fetch();
+        if (!$berechtigt || !$ziel || !darf_konto_aendern($ziel)) {
             throw new RuntimeException('Diese Kontoänderung ist nicht erlaubt.');
         }
         $arbeit();
     });
 }
 
-function rollenauswahl(string $aktuell): void
+/** Legt ein Konto ohne Passwort an und merkt sich den Zugangslink für die nächste Seite. */
+function benutzer_einladen(string $name, string $email, string $art, array $rechte): void
 {
-    echo '<fieldset class="feld auswahl"><legend>Rolle</legend>';
-    $texte = [
-        'redakteur' => 'Sieht nur die Bereiche, die auf der Seite „Benutzer“ unter „Was Redakteure sehen“ freigegeben sind.',
-        'admin' => 'Darf alles, auch Firmendaten, Design und Benutzer. Braucht die Zwei-Faktor-Anmeldung.',
-    ];
-    foreach ($texte as $rolle => $text) {
-        echo '<label><input type="radio" name="rolle" value="' . $rolle . '"' . ($rolle === $aktuell ? ' checked' : '') . '>'
-            . '<span><strong>' . e(ROLLEN[$rolle]) . '</strong><br>' . e($text) . '</span></label>';
+    if (!in_array($art, erlaubte_kontoarten(), true)) {
+        throw new RuntimeException('Diese Kontoart ist nicht erlaubt.');
+    }
+    abfrage(
+        "INSERT INTO benutzer (email, name, passwort_hash, erstellt_am, rolle, leitet_team, rechte, sitzungsversion) VALUES (?, ?, '', ?, ?, ?, ?, ?)",
+        // Zufälliger Startwert, weil SQLite Nummern gelöschter Konten neu vergibt: Alte Sitzungen passen so nie.
+        [$email, $name, time(), ...konto_werte($art, $rechte), random_int(1000000, 1000000000000)]
+    );
+    $_SESSION['zugangslink'] = zugangslink_ausgeben((int) db()->lastInsertId(), $name, $email, true);
+    protokollieren('Benutzer eingeladen', $email . ' als ' . konto_beschreibung($art, $rechte));
+}
+
+/** Eine Kontoart, wie sie in der Datenbank steht: rolle, leitet_team, rechte. Nur Mitarbeiter haben eigene Rechte. */
+function konto_werte(string $art, array $rechte): array
+{
+    return [$art === 'admin' ? 'admin' : 'redakteur', (int) ($art === 'kundenadmin'), $art === 'mitarbeiter' ? implode(',', $rechte) : ''];
+}
+
+function konto_beschreibung(string $art, array $rechte): string
+{
+    return KONTOARTEN[$art][0] . ($art === 'mitarbeiter' ? ' (' . bereichsnamen($rechte) . ')' : '');
+}
+
+/** Kontoart und Rechte in einem Formular. Kundenadmins sehen nur die Rechte, weil sie nur Mitarbeiter anlegen. */
+function kontoart_auswahl(string $aktuell, array $rechte): void
+{
+    if (count(erlaubte_kontoarten()) > 1) {
+        echo '<fieldset class="feld auswahl"><legend>Art des Kontos</legend>';
+        foreach (KONTOARTEN as $art => [$name, $text]) {
+            echo '<label><input type="radio" name="art" value="' . $art . '"' . ($art === $aktuell ? ' checked' : '') . '>'
+                . '<span><strong>' . e($name) . '</strong><br>' . e($text) . '</span></label>';
+        }
+        echo '</fieldset>';
+    }
+    $frei = kundenfreigabe();
+    echo '<div class="nur-mitarbeiter">';
+    if ($frei) {
+        bereichsauswahl('Das darf die Person sehen und bearbeiten:', $frei, $rechte);
+    } else {
+        echo '<p>Zurzeit ist kein Bereich freigegeben.</p>';
+    }
+    echo '</div>';
+}
+
+function bereichsauswahl(string $titel, array $bereiche, array $gewaehlt): void
+{
+    echo '<fieldset class="feld bereiche"><legend>' . e($titel) . '</legend>';
+    foreach ($bereiche as $bereich) {
+        [$name, $erklaerung] = BEREICHE[$bereich];
+        echo '<label><input type="checkbox" name="bereiche[]" value="' . $bereich . '"' . (in_array($bereich, $gewaehlt, true) ? ' checked' : '') . '>'
+            . '<span><strong>' . e($name) . '</strong><span class="hilfe">' . e($erklaerung) . "</span></span></label>\n";
     }
     echo '</fieldset>';
+}
+
+/** false, solange dieses Backend noch keinem Kunden übergeben ist. */
+function kundenadmin_vorhanden(): bool
+{
+    return (bool) abfrage('SELECT EXISTS (SELECT 1 FROM benutzer WHERE leitet_team = 1)')->fetchColumn();
+}
+
+/** true, wenn ein Administrator den Hinweis „Kunden einrichten“ ausgeblendet hat, zum Beispiel im eigenen Backend. */
+function ohne_kunden(): bool
+{
+    return (bool) abfrage("SELECT EXISTS (SELECT 1 FROM einstellungen WHERE schluessel = 'ohne_kunden')")->fetchColumn();
 }
 
 /** Zeigt einen gerade erstellten Zugangslink genau einmal an. */

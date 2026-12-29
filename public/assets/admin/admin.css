@@ -483,12 +483,14 @@ input[type="checkbox"] { flex: none; width: 1.2rem; height: 1.2rem; accent-color
 .trefferliste li + li { border-top: 1px solid var(--linie); }
 .auswertung .anteile { align-self: stretch; }
 
-/* Rechte der Redakteure */
+/* Rechte der Konten */
 .bereiche { margin: 0 0 1rem; padding: 0; border: 0; }
-.bereiche legend { margin-bottom: .75rem; padding: 0; }
+.bereiche legend { margin-bottom: .75rem; padding: 0; font-size: 1rem; font-weight: 400; }
 .bereiche label { display: flex; align-items: flex-start; gap: .75rem; padding: .7rem 0; border-top: 1px solid var(--linie); font-weight: 400; cursor: pointer; }
 .bereiche input { flex: none; margin-top: .3rem; }
 .bereiche .hilfe { display: block; margin: 0; }
+form:has(input[name="art"]:checked:not([value="mitarbeiter"])) .nur-mitarbeiter { display: none; }
+.liste div.zeile:hover { background: none; }
 
 /* Suche über den Anfragen */
 .suchleiste { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 1.25rem; }

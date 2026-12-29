@@ -2,6 +2,12 @@
 
 Das Backend zeigt diese Punkte vor einem Update an. Pro Version ein Abschnitt, die neueste oben, jeder Punkt in einer Zeile.
 
+## 0.2.0
+- Kundenadmins sehen genau, was für den Kunden freigegeben ist, und laden ihre Mitarbeiter selbst ein.
+- Jeder Mitarbeiter hat eigene Rechte. Bisherige Redakteure sind jetzt Mitarbeiter und sehen dasselbe wie vorher.
+- „Kunden einrichten“ und „Ansicht des Kunden“ helfen Administratoren bei der Übergabe.
+- Für Kundenadmins ist die Zwei-Faktor-Anmeldung Pflicht.
+
 ## 0.1.1
 - Neue Kundenprojekte lassen sich per Doppelklick anlegen.
 

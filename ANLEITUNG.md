@@ -27,7 +27,8 @@ Backend und Design kommen getrennt auf den Server:
 1. `https://DOMAIN/admin/` öffnen.
 2. Den Einrichtungscode im Dateimanager aus `daten/einrichtungscode.txt` kopieren. Der Ordner `daten` liegt neben `public_html`.
 3. Dem Assistenten folgen: Konto, Zwei-Faktor-Anmeldung und Firma.
-4. Den Kunden unter **Benutzer** als **Redakteur** einladen und dort unter **Was Redakteure sehen** die Bereiche auswählen.
+4. In der Übersicht auf **Kunden einrichten** klicken: auswählen, was der Kunde sieht, und den Kundenadmin einladen. Er legt sein Passwort selbst fest, richtet die Zwei-Faktor-Anmeldung ein und lädt danach seine Mitarbeiter ein.
+5. Mit **Benutzer** → **Als Kunde ansehen** prüfen, ob beim Kunden alles richtig erscheint. Dort lässt sich die Freigabe auch später ändern.
 
 ## 4. Design bauen
 1. `PROJEKT.md` ausfüllen: Kunde, Branche, Wünsche, Domain. `Hauptprojekt` steht dort auf **nein**.
@@ -53,7 +54,7 @@ Jedes Backend sieht einmal am Tag im offiziellen Repository nach, ob es eine neu
 
 Design, Inhalte und Bilder ändern sich nicht. Bricht der Server mittendrin ab, bringt sich das Backend nach zehn Minuten beim nächsten Aufruf selbst in Ordnung.
 
-Sollen auch Redakteure Updates einspielen, gib den Bereich unter **Benutzer** → **Was Redakteure sehen** frei.
+Soll auch der Kunde Updates einspielen, gib den Bereich unter **Benutzer** → **Was der Kunde sieht** frei. Neue Bereiche aus einem Update sieht der Kunde erst, wenn du sie dort freigibst.
 
 **Auf dem PC:** Bevor du am Design weiterarbeitest, im Projekt des Kunden den neuesten Kern für die Vorschau holen. Dasselbe gilt, wenn du das Projekt auf einem anderen PC neu herunterlädst:
 

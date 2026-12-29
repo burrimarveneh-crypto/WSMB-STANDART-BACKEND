@@ -3,36 +3,41 @@ declare(strict_types=1);
 require __DIR__ . '/../app/admin.php';
 require __DIR__ . '/../app/benutzerverwaltung.php';
 admin_starten();
-$benutzer = anmeldung_verlangen(nur_admin: true);
+$benutzer = anmeldung_verlangen(leitung: true);
 
 $id = (int) (is_string($_GET['id'] ?? null) ? $_GET['id'] : 0);
 $konto = abfrage('SELECT * FROM benutzer WHERE id = ?', [$id])->fetch();
-if (!$konto || $id === $benutzer['id']) {
+if (!$konto || !darf_konto_aendern($konto)) {
     weiterleiten('/admin/benutzer.php');
 }
 
 $fehler = null;
 $hier = '/admin/benutzer-bearbeiten.php?id=' . $id;
 $wer = $konto['email'];
+$art = kontoart($konto);
+$rechte = $art === 'mitarbeiter' ? mitarbeiter_rechte($konto) : [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // Jede Änderung an Rechten oder Zugang erhöht die Sitzungsversion und meldet das Konto überall ab.
+    // Eine andere Kontoart oder ein anderer Zugang erhöht die Sitzungsversion und meldet das Konto überall ab. Rechte gelten sofort.
     $aendern = fn (callable $arbeit) => fremdes_konto_aendern($benutzer, $id, $arbeit);
     switch (eingabe('aktion')) {
         case 'daten':
-            $neu = [trim(eingabe('name')), strtolower(trim(eingabe('email'))), eingabe('rolle')];
-            $fehler = benutzerdaten_fehler($neu[0], $neu[1], $neu[2], $id);
+            [$name, $email] = [trim(eingabe('name')), strtolower(trim(eingabe('email')))];
+            $neue_art = ist_admin() ? eingabe('art') : 'mitarbeiter';
+            $neue_rechte = gewaehlte_bereiche(kundenfreigabe());
+            $fehler = in_array($neue_art, erlaubte_kontoarten(), true)
+                ? benutzerdaten_fehler($name, $email, $id) : 'Bitte die Art des Kontos auswählen.';
             if ($fehler === null) {
                 $aendern(fn () => abfrage(
-                    'UPDATE benutzer SET name = ?, email = ?, sitzungsversion = sitzungsversion + (rolle <> ?), rolle = ? WHERE id = ?',
-                    [$neu[0], $neu[1], $neu[2], $neu[2], $id]
+                    'UPDATE benutzer SET name = ?, email = ?, sitzungsversion = sitzungsversion + ?, rolle = ?, leitet_team = ?, rechte = ? WHERE id = ?',
+                    [$name, $email, (int) ($neue_art !== $art), ...konto_werte($neue_art, $neue_rechte), $id]
                 ));
-                protokollieren('Benutzer geändert', $wer . ' → ' . $neu[1] . ', ' . ROLLEN[$neu[2]]);
+                protokollieren('Benutzer geändert', ($wer === $email ? '' : $wer . ' → ') . $email . ', ' . konto_beschreibung($neue_art, $neue_rechte));
                 hinweis_setzen('Die Änderungen sind gespeichert.');
                 weiterleiten($hier);
             }
-            [$konto['name'], $konto['email']] = $neu;
-            $konto['rolle'] = isset(ROLLEN[$neu[2]]) ? $neu[2] : $konto['rolle'];
+            [$konto['name'], $konto['email'], $rechte] = [$name, $email, $neue_rechte];
+            $art = isset(KONTOARTEN[$neue_art]) ? $neue_art : $art;
             break;
         case 'link':
             // Erst die Berechtigung prüfen. Der Versand läuft danach, damit die Datenbank nicht so lange gesperrt ist.
@@ -66,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-admin_kopf('Benutzer bearbeiten', zurueck: ['/admin/benutzer.php', 'Zurück zu allen Benutzern']);
+admin_kopf($konto['name'], zurueck: ['/admin/benutzer.php', ist_admin() ? 'Zurück zu allen Benutzern' : 'Zurück zu den Mitarbeitern']);
 fehlermeldung($fehler);
 zugangslink_anzeigen();
 ?>
@@ -78,7 +83,7 @@ zugangslink_anzeigen();
 <?php
 formularfeld('name', 'Name', $konto['name'], ['pflicht' => true, 'autocomplete' => 'off']);
 formularfeld('email', 'E-Mail', $konto['email'], ['typ' => 'email', 'pflicht' => true, 'autocomplete' => 'off']);
-rollenauswahl($konto['rolle']);
+kontoart_auswahl($art, $rechte);
 ?>
     <button class="knopf">Speichern</button>
 </form>

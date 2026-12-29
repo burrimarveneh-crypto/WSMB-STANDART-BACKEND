@@ -19,7 +19,6 @@ const LOGIN_ZEITFENSTER = 15 * 60;
 const LOGIN_MAX_PRO_KONTO_UND_IP = 5;
 const LOGIN_MAX_PRO_IP = 20;
 const LOGIN_MAX_PRO_KONTO = 50;
-const ROLLEN = ['admin' => 'Administrator', 'redakteur' => 'Redakteur'];
 const ZU_VIELE_VERSUCHE = 'Zu viele Fehlversuche. Bitte warte 15 Minuten.';
 
 /** Muss auf jeder Adminseite als Erstes laufen. */
@@ -161,16 +160,16 @@ function aus_gemerktem_geraet(): ?array
 }
 
 /**
- * Lässt nur angemeldete Benutzer durch. Administratoren brauchen dafür
- * eine eingerichtete Zwei-Faktor-Anmeldung.
+ * Lässt nur angemeldete Benutzer durch. Wer Konten verwaltet, braucht dafür
+ * eine eingerichtete Zwei-Faktor-Anmeldung. $leitung: nur für Kundenadmins und Administratoren.
  */
-function anmeldung_verlangen(bool $nur_admin = false, bool $zwei_faktor_pflicht = true, string|array $bereich = []): array
+function anmeldung_verlangen(bool $nur_admin = false, bool $zwei_faktor_pflicht = true, string|array $bereich = [], bool $leitung = false): array
 {
     if (!benutzer_vorhanden()) {
         weiterleiten('/admin/einrichten.php');
     }
     $benutzer = benutzer() ?? weiterleiten('/admin/anmelden.php');
-    if ($zwei_faktor_pflicht && ist_admin() && $benutzer['totp_geheimnis'] === null) {
+    if ($zwei_faktor_pflicht && leitet_team() && $benutzer['totp_geheimnis'] === null) {
         weiterleiten('/admin/zwei-faktor.php');
     }
     if (ist_admin()) {
@@ -180,11 +179,11 @@ function anmeldung_verlangen(bool $nur_admin = false, bool $zwei_faktor_pflicht 
         vorschau_erlauben();
     }
     $frei = !$bereich || array_filter((array) $bereich, darf(...));
-    if (($nur_admin && !ist_admin()) || !$frei) {
+    if (($nur_admin && !ist_admin()) || ($leitung && !leitet_team()) || !$frei) {
         http_response_code(403);
         admin_kopf('Kein Zugriff');
         echo $nur_admin ? '<p>Diesen Bereich dürfen nur Administratoren öffnen.</p>'
-            : '<p>Dieser Bereich ist für dich nicht freigegeben. Ein Administrator kann das ändern.</p>';
+            : '<p>Dieser Bereich ist für dich nicht freigegeben. ' . (leitet_team() ? 'Ein Administrator' : 'Wer dich eingeladen hat,') . ' kann das ändern.</p>';
         admin_fuss();
         exit;
     }
@@ -210,9 +209,10 @@ function backend_adresse_merken(): void
     }
 }
 
+/** In der Ansicht des Kunden false: Dann gelten nur die Rechte des Kundenadmins. */
 function ist_admin(): bool
 {
-    return (benutzer()['rolle'] ?? '') === 'admin';
+    return (benutzer()['rolle'] ?? '') === 'admin' && !kundenansicht();
 }
 
 function sitzung_beginnen(int $id, int $version): void

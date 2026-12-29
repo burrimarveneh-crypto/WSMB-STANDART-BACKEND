@@ -31,23 +31,23 @@ ok "naechster Code" "$(req b /admin/bestaetigen.php -d "csrf=$t&code=$(code $G 1
 N1=$(echo "$N" | head -1); for i in 1 2; do t=$(tok c /admin/anmelden.php); req c /admin/anmelden.php -d "csrf=$t&email=chef@example.com&passwort=$PW" >/dev/null; t=$(tok c /admin/bestaetigen.php); R[$i]=$(req c /admin/bestaetigen.php -d "csrf=$t&code=$(echo $N1 | tr A-Z a-z)"); rm "$T/c"; done
 ok "Notfallcode genau einmal" "${R[1]}|${R[2]}" "303 /admin/|200 "
 # Einladung
-t=$(tok a /admin/benutzer.php); ok "einladen" "$(req a /admin/benutzer.php -d "csrf=$t&name=Rita&email=Rita@example.com&rolle=redakteur")" "303 /admin/benutzer.php"
+t=$(tok a /admin/benutzer.php); ok "einladen" "$(req a /admin/benutzer.php -d "csrf=$t&name=Rita&email=Rita@example.com&aktion=einladen&art=mitarbeiter")" "303 /admin/benutzer.php"
 req a /admin/benutzer.php >/dev/null; L=$(grep -o 'token=[0-9a-f]*' "$T/out"); req a /admin/benutzer.php >/dev/null; ok "Link nur einmal gezeigt" "${#L}$(hat token=)" 70nein
-ok "doppelte E-Mail" "$(req a /admin/benutzer.php -d "csrf=$t&name=X&email=rita@example.com&rolle=redakteur")$(hat 'schon ein Konto')" "200 ja"
-ok "erfundene Rolle" "$(req a /admin/benutzer.php -d "csrf=$t&name=X&email=x@example.com&rolle=chef")$(hat 'Rolle auswählen')" "200 ja"
+ok "doppelte E-Mail" "$(req a /admin/benutzer.php -d "csrf=$t&name=X&email=rita@example.com&aktion=einladen&art=mitarbeiter")$(hat 'schon ein Konto')" "200 ja"
+ok "erfundene Kontoart" "$(req a /admin/benutzer.php -d "csrf=$t&name=X&email=x@example.com&aktion=einladen&art=chef")$(hat 'Art des Kontos auswählen')" "200 ja"
 t=$(tok r /admin/anmelden.php); ok "Eingeladene ohne Passwort kommt nicht rein" "$(req r /admin/anmelden.php -d "csrf=$t&email=rita@example.com&passwort=")" "200 "
 ok "falscher Link" "$(req r /admin/einladung.php?token=abc)" "404 "
 t=$(tok r "/admin/einladung.php?$L"); ok "Passwort festlegen" "$(req r /admin/einladung.php -d "csrf=$t&$L&$PWS")" "303 /admin/anmelden.php"
 ok "Link verbraucht" "$(req r "/admin/einladung.php?$L")" "404 "
 t=$(tok r /admin/anmelden.php); ok "Redakteurin angemeldet" "$(req r /admin/anmelden.php -d "csrf=$t&email=rita@example.com&passwort=$PW")$(req r /admin/)" "303 /admin/200 "
 for p in firmendaten suchmaschinen design system benutzer "benutzer-bearbeiten" protokoll; do ok "Redakteurin gesperrt: $p" "$(req r /admin/$p.php)" "403 "; done
-t=$(tok r /admin/konto.php); ok "Redakteurin POST Benutzer/Einstellungen" "$(req r /admin/benutzer.php -d "csrf=$t&name=H&email=h@example.com&rolle=admin")$(req r /admin/firmendaten.php -d "csrf=$t&firmenname=Hack")$(sql 'select count(*) from benutzer')" "403 403 2"
+t=$(tok r /admin/konto.php); ok "Redakteurin POST Benutzer/Einstellungen" "$(req r /admin/benutzer.php -d "csrf=$t&name=H&email=h@example.com&aktion=einladen&art=admin")$(req r /admin/firmendaten.php -d "csrf=$t&firmenname=Hack")$(sql 'select count(*) from benutzer')" "403 403 2"
 # Verwaltung
 RID=$(sql "select id from benutzer where email='rita@example.com'"); CID=$(sql "select id from benutzer where email='chef@example.com'"); H="/admin/benutzer-bearbeiten.php?id="
 t=$(tok a $H$RID); ok "sperren wirkt sofort" "$(req a $H$RID -d "csrf=$t&aktion=sperren")$(req r /admin/)" "303 $H${RID}303 /admin/anmelden.php"
 x=$(tok r /admin/anmelden.php); req r /admin/anmelden.php -d "csrf=$x&email=rita@example.com&passwort=$PW" >/dev/null; ok "gesperrt: kein Login" "$(hat 'ist falsch')" ja
 req a $H$RID -d "csrf=$t&aktion=entsperren" >/dev/null; ok "eigenes Konto nicht loeschbar/sperrbar" "$(req a $H$CID -d "csrf=$t&aktion=loeschen")$(sql "select count(*) from benutzer where id=$CID and aktiv=1")" "303 /admin/benutzer.php1"
-ok "Rolle aendern" "$(req a $H$RID -d "csrf=$t&aktion=daten&name=Rita&email=rita@example.com&rolle=admin")$(sql "select rolle from benutzer where id=$RID")" "303 $H${RID}admin"
+ok "Kontoart aendern" "$(req a $H$RID -d "csrf=$t&aktion=daten&name=Rita&email=rita@example.com&art=admin")$(sql "select rolle from benutzer where id=$RID")" "303 $H${RID}admin"
 ok "loeschen" "$(req a $H$RID -d "csrf=$t&aktion=loeschen")$(sql 'select count(*) from benutzer')" "303 /admin/benutzer.php1"
 # 2FA-Sperre
 t=$(tok d /admin/anmelden.php); req d /admin/anmelden.php -d "csrf=$t&email=chef@example.com&passwort=$PW" >/dev/null; t=$(tok d /admin/bestaetigen.php); for i in 1 2 3 4 5 6; do req d /admin/bestaetigen.php -d "csrf=$t&code=00000$i" >/dev/null; done; ok "Codes raten wird gesperrt" "$(hat 'Zu viele Fehlversuche')" ja

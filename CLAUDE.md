@@ -28,10 +28,11 @@ Diese Datei gehört zum Kern und ist bei jedem Kunden gleich. Alles zu diesem Pr
 ## Aufbau
 - `public/app/bootstrap.php` lädt die Grundlagen, `frontend.php` gibt mit `kopfdaten()` den Kopf für jedes Design aus, `admin.php` ist für Adminseiten.
 - Jede Adminseite beginnt mit `admin_starten()` und `anmeldung_verlangen()`. Jedes Formular braucht `csrf_feld()`.
-- Rollen: `admin` (wir), `redakteur` (der Kunde). Welche Bereiche Redakteure sehen, stellt ein Administrator unter „Benutzer“ ein.
-- Jede Seite eines Bereichs beginnt mit `anmeldung_verlangen(bereich: '…')`. Neue Menüpunkte links in `BEREICHE` (`public/app/rechte.php`) eintragen, anfangs nur freigeben, wenn sie für jeden Kunden passen. Daraus entstehen Menü, Sperre und Auswahl. Links in andere Bereiche nur mit `darf()` oder `darf_oeffnen()` zeigen.
+- Kontoarten (`kontoart()` in `rechte.php`): Administrator (wir, sieht alles), Kundenadmin (`rolle` `redakteur` mit `leitet_team`, sieht die ganze Freigabe und verwaltet Mitarbeiter), Mitarbeiter (sieht aus der Freigabe nur, was in `rechte` steht). Die Freigabe gilt pro Website. Niemand vergibt mehr, als er selbst hat: Rechte aus Formularen nur mit `gewaehlte_bereiche()` lesen, fremde Konten nur mit `fremdes_konto_aendern()` ändern.
+- `ist_admin()` ist in der Ansicht des Kunden false. Für Rechte immer diese Funktion nehmen, nie `rolle` direkt.
+- Jede Seite eines Bereichs beginnt mit `anmeldung_verlangen(bereich: '…')`. Neue Menüpunkte links in `BEREICHE` (`public/app/rechte.php`) eintragen, neue immer mit `false`, der Administrator gibt sie frei. Daraus entstehen Menü, Sperre und Auswahl. Links in andere Bereiche nur mit `darf()` oder `darf_oeffnen()` zeigen.
 - Updates (`public/app/update.php`, `kernwechsel.php`): Jedes Backend holt neue Versionen direkt aus dem offiziellen Repository, nur auf Klick, nie von selbst. Danach ruft es jede Seite auf und nimmt das Update zurück, wenn eine nicht mehr läuft. `kernwechsel.php` läuft bei jedem Aufruf als Erstes, auch mitten im Austausch: dort nichts aus anderen Dateien benutzen. Ein altes Backend spielt die neue Version ein, deshalb Aufbau des Pakets, `kernpfade.txt`, `X-Kernpruefung` und `X-Kernversion` nicht ändern.
-- Benutzer, Protokoll, System und E-Mail-Versand nie freigeben: `anmeldung_verlangen(nur_admin: true)`.
+- Protokoll, System und E-Mail-Versand nie freigeben: `anmeldung_verlangen(nur_admin: true)`. Die Benutzerseiten öffnen auch Kundenadmins: `anmeldung_verlangen(leitung: true)`.
 - Änderungen im Adminbereich mit `protokollieren()` festhalten, nie Passwörter, Codes oder Links.
 - Menü links (`website_menue()`): alles, was die Website betrifft, abgesetzt darunter die Einstellungen des Backends. Konto, Benutzer, Protokoll und System gehören in `konto_menue()` oben rechts.
 - Ausgaben immer mit `e()`, Datenbankzugriffe immer mit `abfrage()` und Platzhaltern.

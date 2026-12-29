@@ -4,7 +4,7 @@ D="${WSMB_PHP:?}"
 W="$T/seite/public_html"; mkdir -p "$T/seite"; cp -r public "$W"; echo '<?php' > "$W/app/altlast.php"; echo '<!-- KUNDE -->' >> "$W/design/seiten/startseite.php"
 export WSMB_DATEN="$T/seite/daten" WSMB_GH="$T/gh" WSMB_GITHUB=http://127.0.0.1:8028 WSMB_SELBST=http://127.0.0.1:8010
 P=("$D/php.exe" -d extension_dir="$D/ext" -d extension=pdo_sqlite -d extension=mbstring -d extension=gd -d extension=zip)
-"${P[@]}" -r 'require $argv[1]."/app/bootstrap.php"; $h=password_hash("langes-passwort-1",PASSWORD_DEFAULT); foreach([["chef@example.com","admin","GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"],["rita@example.com","redakteur",null]] as [$m,$r,$t]) abfrage("INSERT INTO benutzer(email,name,passwort_hash,erstellt_am,rolle,totp_geheimnis) VALUES(?,?,?,?,?,?)",[$m,$m,$h,time(),$r,$t]); einstellungen_speichern(["firmenname"=>"Pizzeria Roma"]);' -- "$W"
+"${P[@]}" -r 'require $argv[1]."/app/bootstrap.php"; $h=password_hash("langes-passwort-1",PASSWORD_DEFAULT); foreach([["chef@example.com","admin","GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"],["rita@example.com","redakteur",null]] as [$m,$r,$t]) abfrage("INSERT INTO benutzer(email,name,passwort_hash,erstellt_am,rolle,totp_geheimnis,rechte) VALUES(?,?,?,?,?,?,\x27anfragen,seiten,analysen,medien\x27)",[$m,$m,$h,time(),$r,$t]); einstellungen_speichern(["firmenname"=>"Pizzeria Roma"]);' -- "$W"
 "$D/php.exe" -S 127.0.0.1:8028 tests/github.php >"$T/github.log" 2>&1 & GH=$!
 "${P[@]}" -d error_log="$T/php.log" -d display_errors=0 -S 127.0.0.1:8029 -t "$W" "$WSMB_ROUTER" >"$T/server.log" 2>&1 & SV=$!
 # Der Testserver kann nur einen Aufruf gleichzeitig. Die Aufrufe des Updates beantwortet deshalb ein zweiter.
@@ -42,7 +42,8 @@ ok "Website laeuft davon unberuehrt" "$(req x /)$(hat 9.10.0)" "200 nein"
 
 # Rechte
 ok "Redakteurin: anfangs gesperrt" "$(req r $H)$(los r $r 9.10.0)$(req r /admin/)$(hat update.php)$(hat 9.10.0)$(rufe '^/paket')" "403 403 200 neinnein0"
-req a /admin/benutzer.php -d "csrf=$a&aktion=rechte&bereiche[]=update" >/dev/null
+req a /admin/benutzer.php -d "csrf=$a&aktion=freigabe&bereiche[]=update" >/dev/null
+sql "update benutzer set rechte='update' where id=2" >/dev/null
 ok "freigegeben: Seite, Menue und Hinweis" "$(req r /admin/)$(hat '9.10.0 ist da')$(hat '<span>Updates')$(req r $H)$(hat 'Auf Version 9.10.0')$(hat system.php)" "200 jaja200 janein"
 ok "Start braucht Passwort, richtige Version, CSRF" "$(los r $r 9.10.0 falsch)$(hat 'Passwort ist falsch')$(los r $r 9.9.0)$(hat 'andere neue Version')$(req r $H -d "aktion=einspielen&version=9.10.0&aktuell=$PW")$(rufe '^/paket')" "200 ja200 ja403 0"
 ok "Paket fehlt: nichts passiert" "$(los r $r 9.10.0)$(hat 'unerwartet geantwortet')$(version)$(rein)" "200 ja${V}wechsel.sperre "

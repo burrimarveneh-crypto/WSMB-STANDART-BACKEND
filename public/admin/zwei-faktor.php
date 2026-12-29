@@ -91,8 +91,8 @@ if (isset($_SESSION['notfallcodes'])): ?>
 <?php elseif (isset($_SESSION['totp_neu'])):
     $geheimnis = $_SESSION['totp_neu'];
     ?>
-<?php if (!$eingerichtet && $benutzer['rolle'] === 'admin'): ?>
-<p>Für Administratoren ist die Zwei-Faktor-Anmeldung Pflicht. Du brauchst dafür eine Authenticator-App auf dem Handy,
+<?php if (!$eingerichtet && leitet_team()): ?>
+<p>Weil du Konten verwalten kannst, ist die Zwei-Faktor-Anmeldung für dich Pflicht. Du brauchst dafür eine Authenticator-App auf dem Handy,
     zum Beispiel Google Authenticator, Microsoft Authenticator oder Aegis.</p>
 <?php endif; ?>
 <section class="karte">

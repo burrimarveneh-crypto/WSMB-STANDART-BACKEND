@@ -1,7 +1,7 @@
 S="${WSMB_LAUF:?Bitte mit tests/alle.sh starten}"; T="$S/test23"; mkdir -p "$T"
 D="${WSMB_PHP:?}"; cp -r public werkzeuge "$T/"; cd "$T" || exit 1
 export WSMB_DATEN="$T/daten"; P=("$D/php.exe" -d extension_dir="$D/ext" -d extension=pdo_sqlite -d extension=mbstring -d extension=exif -d extension=gd)
-"${P[@]}" -r 'require "public/app/bootstrap.php"; $h=password_hash("langes-passwort-1",PASSWORD_DEFAULT); abfrage("INSERT INTO benutzer(email,name,passwort_hash,erstellt_am,rolle) VALUES(?,?,?,?,?)",["rita@example.com","Rita",$h,time(),"redakteur"]);
+"${P[@]}" -r 'require "public/app/bootstrap.php"; $h=password_hash("langes-passwort-1",PASSWORD_DEFAULT); abfrage("INSERT INTO benutzer(email,name,passwort_hash,erstellt_am,rolle,rechte) VALUES(?,?,?,?,?,\x27anfragen,seiten,analysen,medien\x27)",["rita@example.com","Rita",$h,time(),"redakteur"]);
 $b=imagecreatetruecolor(1800,900); imagefill($b,0,0,imagecolorallocate($b,200,90,40)); imagejpeg($b,"foto.jpg");'
 "${P[@]}" -d error_log="$T/php.log" -d display_errors=0 -S 127.0.0.1:8023 -t public "$WSMB_ROUTER" >"$T/server.log" 2>&1 & SV=$!
 trap 'kill $SV' EXIT; sleep 1.5; B=http://127.0.0.1:8023

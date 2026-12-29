@@ -29,8 +29,10 @@ function website_menue(): array
 function konto_menue(): array
 {
     $menue = ['/admin/konto.php' => 'Mein Konto'];
+    if (leitet_team()) {
+        $menue['/admin/benutzer.php'] = ist_admin() ? 'Benutzer' : 'Mitarbeiter';
+    }
     if (ist_admin()) {
-        $menue['/admin/benutzer.php'] = 'Benutzer';
         $menue['/admin/protokoll.php'] = 'Protokoll';
         $menue['/admin/system.php'] = 'System';
     }
@@ -44,7 +46,7 @@ function menue_links(array $menue): void
 {
     $aktuell = match ($_SERVER['SCRIPT_NAME']) {
         '/admin/index.php' => '/admin/',
-        '/admin/benutzer-bearbeiten.php' => '/admin/benutzer.php',
+        '/admin/benutzer-bearbeiten.php', '/admin/kunde-einrichten.php' => '/admin/benutzer.php',
         '/admin/zwei-faktor.php' => '/admin/konto.php',
         '/admin/bild.php' => '/admin/medien.php',
         '/admin/anfrage.php', '/admin/eingangsbestaetigung.php' => '/admin/anfragen.php',
@@ -103,7 +105,7 @@ function admin_kopf(string $titel, bool $mit_menue = true, ?array $zurueck = nul
                 </svg>
             </summary>
             <div class="klappe">
-                <p><strong><?= e(benutzer()['name']) ?></strong><br><?= e(ROLLEN[benutzer()['rolle']]) ?></p>
+                <p><strong><?= e(benutzer()['name']) ?></strong><br><?= e(KONTOARTEN[kundenansicht() ? 'kundenadmin' : kontoart(benutzer())][0]) ?></p>
                 <?php menue_links(konto_menue()) ?>
                 <form method="post" action="/admin/abmelden.php">
                     <?= csrf_feld() ?>
@@ -129,6 +131,13 @@ function admin_kopf(string $titel, bool $mit_menue = true, ?array $zurueck = nul
 </header>
 <?php endif; ?>
 <main>
+<?php if ($mit_menue && kundenansicht()): ?>
+    <form method="post" action="/admin/kundenansicht.php" class="tipp ansicht">
+        <?= csrf_feld() ?>
+        <p><strong>Ansicht des Kunden</strong><br>Du siehst das Backend wie ein Kundenadmin. Änderungen gelten trotzdem wirklich.</p>
+        <button class="knopf klein" name="aktion" value="beenden">Ansicht beenden</button>
+    </form>
+<?php endif; ?>
 <?php if (!$mit_menue) { logo_ausgeben(); } ?>
     <div class="seitenkopf">
 <?php if ($zurueck): ?>

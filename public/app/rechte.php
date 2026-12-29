@@ -2,8 +2,9 @@
 declare(strict_types=1);
 
 /*
- * Welche Bereiche Redakteure sehen, legt ein Administrator unter „Benutzer“ fest. Administratoren sehen immer alles.
- * Benutzer, Protokoll, System und E-Mail-Versand sind nie freigegeben und stehen deshalb nicht in der Liste.
+ * Zwei Ebenen: Ein Administrator gibt unter „Benutzer“ frei, was der Kunde sieht. Der Kundenadmin sieht genau das und
+ * wählt für jeden Mitarbeiter daraus aus. Administratoren sehen immer alles.
+ * Protokoll, System und E-Mail-Versand sind nie freigegeben und stehen deshalb nicht in der Liste.
  */
 
 /** Schlüssel (zugleich Adminseite) => [Name im Menü, Erklärung, anfangs freigegeben]. Die Reihenfolge ist die im Menü. */
@@ -20,32 +21,81 @@ const BEREICHE = [
 ];
 /** Diese Bereiche betreffen nicht die Website und stehen deshalb im Menü oben rechts. */
 const BEREICHE_KONTOMENUE = ['update'];
-const RECHTE_SCHLUESSEL = 'rechte_redakteur';
+/** Der Name stammt aus der Zeit, als es nur Redakteure gab. Er steht in den Datenbanken aller Kunden. */
+const FREIGABE_SCHLUESSEL = 'rechte_redakteur';
 
-/** Freigegebene Bereiche für Redakteure. */
-function rechte_redakteur(): array
+const KONTOARTEN = [
+    'kundenadmin' => ['Kundenadmin', 'Sieht alles, was für den Kunden freigegeben ist, und verwaltet die Mitarbeiter. Braucht die Zwei-Faktor-Anmeldung.'],
+    'mitarbeiter' => ['Mitarbeiter', 'Sieht nur die Bereiche, die du hier ankreuzt.'],
+    'admin' => ['Administrator', 'Darf alles, auch System und Freigabe. Nicht für Kunden gedacht. Braucht die Zwei-Faktor-Anmeldung.'],
+];
+
+function kontoart(array $konto): string
 {
-    $wert = abfrage('SELECT wert FROM einstellungen WHERE schluessel = ?', [RECHTE_SCHLUESSEL])->fetchColumn();
+    return match (true) {
+        $konto['rolle'] === 'admin' => 'admin',
+        $konto['leitet_team'] === 1 => 'kundenadmin',
+        default => 'mitarbeiter',
+    };
+}
+
+/** Bereiche, die für den Kunden freigegeben sind. Neue Bereiche fehlen, bis ein Administrator sie freigibt. */
+function kundenfreigabe(): array
+{
+    $wert = abfrage('SELECT wert FROM einstellungen WHERE schluessel = ?', [FREIGABE_SCHLUESSEL])->fetchColumn();
     return $wert === false
         ? array_keys(array_filter(BEREICHE, fn (array $bereich): bool => $bereich[2]))
         : array_values(array_intersect(array_keys(BEREICHE), explode(',', $wert)));
 }
 
-function rechte_speichern(array $bereiche): void
+function kundenfreigabe_speichern(array $bereiche): void
 {
     abfrage(
         'INSERT INTO einstellungen (schluessel, wert) VALUES (?, ?) ON CONFLICT (schluessel) DO UPDATE SET wert = excluded.wert',
-        [RECHTE_SCHLUESSEL, implode(',', array_intersect(array_keys(BEREICHE), $bereiche))]
+        [FREIGABE_SCHLUESSEL, implode(',', array_intersect(array_keys(BEREICHE), $bereiche))]
     );
 }
 
-/** Darf der angemeldete Benutzer diesen Bereich sehen? Gilt sofort, auch für schon angemeldete Redakteure. */
+/** Was ein Mitarbeiter wirklich sieht. Nimmt ein Administrator dem Kunden einen Bereich weg, ist er auch hier weg. */
+function mitarbeiter_rechte(array $konto): array
+{
+    return array_values(array_intersect(kundenfreigabe(), explode(',', $konto['rechte'])));
+}
+
+/** Angekreuzte Bereiche aus einem Formular. Alles, was nicht zur Auswahl stand, fällt weg. */
+function gewaehlte_bereiche(array $erlaubt): array
+{
+    $auswahl = $_POST['bereiche'] ?? null;
+    return is_array($auswahl) ? array_values(array_intersect($erlaubt, $auswahl)) : [];
+}
+
+function bereichsnamen(array $bereiche): string
+{
+    return $bereiche ? implode(', ', array_map(fn (string $bereich): string => BEREICHE[$bereich][0], $bereiche)) : 'Kein Bereich';
+}
+
+/** Kundenadmins und Administratoren verwalten Konten. Welche genau, sagt darf_konto_aendern(). */
+function leitet_team(): bool
+{
+    $benutzer = benutzer();
+    return $benutzer !== null && kontoart($benutzer) !== 'mitarbeiter';
+}
+
+/** Darf der angemeldete Benutzer diesen Bereich sehen? Gilt sofort, auch für schon Angemeldete. */
 function darf(string $bereich): bool
 {
     if (!isset(BEREICHE[$bereich])) {
         throw new InvalidArgumentException('Den Bereich „' . $bereich . '“ gibt es nicht.');
     }
-    return ist_admin() || (benutzer() !== null && in_array($bereich, rechte_redakteur(), true));
+    $benutzer = benutzer();
+    return $benutzer !== null
+        && (ist_admin() || in_array($bereich, leitet_team() ? kundenfreigabe() : mitarbeiter_rechte($benutzer), true));
+}
+
+/** Ein Administrator sieht sich das Backend gerade so an wie der Kundenadmin. */
+function kundenansicht(): bool
+{
+    return isset($_SESSION['kundenansicht']) && (benutzer()['rolle'] ?? '') === 'admin';
 }
 
 /** Für Links von einem Bereich in einen anderen, z. B. '/admin/seite.php?seite=kontakt'. */

@@ -1,7 +1,7 @@
 S="${WSMB_LAUF:?Bitte mit tests/alle.sh starten}"; T="$S/test19"; mkdir -p "$T"
 D="${WSMB_PHP:?}"
 export WSMB_DATEN="$T/daten"; P=("$D/php.exe" -d extension_dir="$D/ext" -d extension=pdo_sqlite -d extension=mbstring -d extension=exif -d extension=gd)
-"${P[@]}" -r 'require "public/app/bootstrap.php"; $h=password_hash("langes-passwort-1",PASSWORD_DEFAULT); foreach([["chef@example.com","admin","GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"],["rita@example.com","redakteur",null]] as [$m,$r,$t]) abfrage("INSERT INTO benutzer(email,name,passwort_hash,erstellt_am,rolle,totp_geheimnis) VALUES(?,?,?,?,?,?)",[$m,$m,$h,time(),$r,$t]); einstellungen_speichern(["firmenname"=>"Pizzeria Roma"]);
+"${P[@]}" -r 'require "public/app/bootstrap.php"; $h=password_hash("langes-passwort-1",PASSWORD_DEFAULT); foreach([["chef@example.com","admin","GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"],["rita@example.com","redakteur",null]] as [$m,$r,$t]) abfrage("INSERT INTO benutzer(email,name,passwort_hash,erstellt_am,rolle,totp_geheimnis,rechte) VALUES(?,?,?,?,?,?,\x27anfragen,seiten,analysen,medien\x27)",[$m,$m,$h,time(),$r,$t]); einstellungen_speichern(["firmenname"=>"Pizzeria Roma"]);
 $f=$argv[1]; $b=imagecreatetruecolor(1200,800); imagefill($b,0,0,imagecolorallocate($b,200,90,40)); imagejpeg($b,"$f/foto.jpg");' -- "$T"
 "${P[@]}" -d error_log="$T/php.log" -d display_errors=0 -S 127.0.0.1:8022 -t public "$WSMB_ROUTER" >"$T/server.log" 2>&1 & SV=$!
 trap 'kill $SV' EXIT; sleep 1.5; B=http://127.0.0.1:8022
@@ -16,10 +16,12 @@ sql "insert into anfragen(formular,seite,inhalt,stempel,zeit) values('Kontakt','
 sql "insert into medien(datei,name,alt,breite,hoehe,erstellt_am) values('000000000000000000000000','B','',10,10,1)" >/dev/null 2>&1; BI=$(sql 'select max(id) from medien')
 U=(anfragen.php 'anfrage.php?id=1' seiten.php 'seite.php?seite=kontakt' analysen.php analyse-pdf.php firmendaten.php rechtliches.php 'rechtstext.php?art=impressum' dienste.php medien.php "bild.php?id=$BI" design.php suchmaschinen.php weiterleitungen.php)
 G=(anfragen anfragen seiten seiten analysen analysen firmendaten rechtliches rechtliches rechtliches medien medien design suchmaschinen suchmaschinen)
-rechte(){ local d="csrf=$a&aktion=rechte"; for b in "$@"; do d="$d&bereiche[]=$b"; done; req a /admin/benutzer.php -d "$d"; }
+rechte(){ local d="csrf=$a&aktion=freigabe"; for b in "$@"; do d="$d&bereiche[]=$b"; done; req a /admin/benutzer.php -d "$d"; }
 menue(){ req r /admin/ >/dev/null; sed -n '/aria-label="Website"/,/<\/nav>/p' "$T/out" | grep -o '<span>[^<]*' | sed 's/<span>//' | tr '\n' ' '; }
 ok "Standard wie bisher" "$(menue)" "Übersicht Anfragen Seiten Analysen Medien "
 ok "Admin sieht alles" "$(for u in "${U[@]}"; do req a "/admin/$u"; done | tr -d ' ' | sed 's/200//g')" ""
+# Rita darf ab hier alles, was für den Kunden frei ist
+sql "update benutzer set rechte='anfragen,seiten,analysen,firmendaten,rechtliches,medien,design,suchmaschinen,update' where id=2" >/dev/null
 for b in anfragen seiten analysen firmendaten rechtliches medien design suchmaschinen; do
  rechte $b >/dev/null; f=""; for i in "${!U[@]}"; do s=$(req r "/admin/${U[$i]}"); [ "${G[$i]}" = $b ] && e="200 " || e="403 "; [ "$s" = "$e" ] || f="$f ${U[$i]}:$s"; done
  ok "nur $b: jede Seite" "$f" ""; ok "nur $b: Menue und Uebersicht" "$(menue | wc -w)$(grep -c 'noch kein Bereich' "$T/out")$(for x in anfragen seiten analysen firmendaten rechtliches medien design suchmaschinen; do [ $x != $b ] && grep -c "/admin/$x.php" "$T/out"; done | sort -u | tr -d '\n')" "200"
@@ -29,8 +31,8 @@ for p in firmendaten suchmaschinen design; do ok "Schreiben gesperrt: $p" "$(req
 ok "Schreiben gesperrt: Anfrage, Medien, Weiterleitung" "$(req r '/admin/anfrage.php?id=1' -d "csrf=$rt&aktion=loeschen")$(req r "/admin/bild.php?id=$BI" -d "csrf=$rt&aktion=loeschen")$(req r /admin/weiterleitungen.php -d "csrf=$rt&aktion=loeschen&alt=x")$(sql 'select count(*) from anfragen')" "403 403 403 1"
 rechte firmendaten >/dev/null; ok "Schreiben erlaubt" "$(req r /admin/firmendaten.php -d "csrf=$rt&firmenname=Neu")$(sql "select wert from einstellungen where schluessel='firmenname'")" "303 /admin/firmendaten.phpNeu"
 rechte suchmaschinen rechtliches >/dev/null; req r /admin/suchmaschinen.php >/dev/null; A=$(hat 'seite.php?')$(hat 'firmendaten.php'); req r '/admin/rechtstext.php?art=impressum' >/dev/null; ok "keine Links in gesperrte Bereiche" "$A$(hat firmendaten.php)" neinneinnein
-ok "Redakteurin kann Rechte nicht aendern" "$(req r /admin/benutzer.php -d "csrf=$rt&aktion=rechte&bereiche[]=medien")$(sql "select wert from einstellungen where schluessel='rechte_redakteur'")" "403 rechtliches,suchmaschinen"
-ok "Unsinn, ohne CSRF" "$(rechte medien benutzer system '../x')$(sql "select wert from einstellungen where schluessel='rechte_redakteur'")$(req a /admin/benutzer.php -d aktion=rechte)$(req a /admin/benutzer.php -d "csrf=$a&aktion=rechte&bereiche=x")$(sql "select wert from einstellungen where schluessel='rechte_redakteur'")" "303 /admin/benutzer.phpmedien403 303 /admin/benutzer.php"
+ok "Redakteurin kann Rechte nicht aendern" "$(req r /admin/benutzer.php -d "csrf=$rt&aktion=freigabe&bereiche[]=medien")$(sql "select wert from einstellungen where schluessel='rechte_redakteur'")" "403 rechtliches,suchmaschinen"
+ok "Unsinn, ohne CSRF" "$(rechte medien benutzer system '../x')$(sql "select wert from einstellungen where schluessel='rechte_redakteur'")$(req a /admin/benutzer.php -d aktion=freigabe)$(req a /admin/benutzer.php -d "csrf=$a&aktion=freigabe&bereiche=x")$(sql "select wert from einstellungen where schluessel='rechte_redakteur'")" "303 /admin/benutzer.phpmedien403 303 /admin/benutzer.php"
 ok "nie freigegeben" "$(for p in benutzer benutzer-bearbeiten protokoll system; do req r /admin/$p.php; done)" "403 403 403 403 "
-ok "Anzeige der Auswahl" "$(rechte medien >/dev/null; req a /admin/benutzer.php >/dev/null; grep -c 'name="bereiche\[\]"' "$T/out")$(grep -c 'name="bereiche\[\]".* checked' "$T/out")$(sql "select count(*) from protokoll where aktion='Rechte der Redakteure geändert' and details='Medien'")" "913"
+ok "Anzeige der Auswahl" "$(rechte medien >/dev/null; req a /admin/benutzer.php >/dev/null; grep -c 'name="bereiche\[\]"' "$T/out")$(grep -c 'name="bereiche\[\]".* checked' "$T/out")$(sql "select count(*) from protokoll where aktion='Freigabe für den Kunden geändert' and details='Medien'")" "1013"
 echo "--- PHP-Fehler:"; grep -v '^\(Stack\|#\|  thrown\)' "$T/php.log" 2>/dev/null | head; echo fertig
