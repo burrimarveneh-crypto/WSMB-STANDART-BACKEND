@@ -24,6 +24,20 @@ $neu = neue_anfragen();
 
 admin_kopf('Hallo ' . $benutzer['name'] . '!');
 ?>
+<?php if (wartung_aktiv()): ?>
+<div class="tipp">
+    <p><strong>Der Wartungsmodus ist an</strong><br>Besucher sehen nur einen Hinweis. Du siehst die Website wie immer.</p>
+<?php if (ist_admin()): ?>
+    <a class="knopf klein zweitrangig" href="/admin/wartung.php">Ändern</a>
+<?php endif; ?>
+</div>
+<?php endif; ?>
+<?php if (darf('update') && ($version = neue_version())): ?>
+<div class="tipp">
+    <p><strong><?= PRODUKT ?> <?= e($version) ?> ist da</strong><br>Sieh dir die Neuerungen an und spiele das Update ein, wenn es passt.</p>
+    <a class="knopf klein zweitrangig" href="/admin/update.php">Ansehen</a>
+</div>
+<?php endif; ?>
 <?php if (ist_admin() && sicherung_fehlt()): ?>
 <div class="tipp">
     <p><strong>Es gibt keine aktuelle Sicherung</strong><br>Die automatische Sicherung hat nicht geklappt. Vielleicht ist der Speicherplatz voll.</p>

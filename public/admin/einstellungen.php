@@ -6,7 +6,8 @@ $benutzer = anmeldung_verlangen();
 
 // Einstellungen des Backends. Die Website selbst wird unter den anderen Menüpunkten eingestellt.
 $mailfelder = [
-    'an' => ['Benachrichtigungen gehen an', 'email', 'pflicht' => true],
+    'an' => ['Benachrichtigungen gehen an', 'text', 'pflicht' => true, 'max' => 600,
+        'hilfe' => 'Mehrere Adressen mit Komma trennen, höchstens ' . MAIL_EMPFAENGER_MAX . '.'],
     'benutzer' => ['Postfach zum Versenden', 'email', 'pflicht' => true,
         'hilfe' => 'Am besten ein eigenes Postfach mit der Domain der Website, z. B. website@deine-domain.de.'],
     'server' => ['Mailserver (SMTP)', 'text', 'pflicht' => true, 'hilfe' => 'Bei Hostinger: smtp.hostinger.com'],
@@ -35,6 +36,17 @@ if ($aktion === 'aussehen') {
     weiterleiten('/admin/einstellungen.php');
 } elseif ($aktion === 'mail' && ist_admin()) {
     [$mail, $fehler] = felder_pruefen($mailfelder, $_POST);
+    if (!isset($fehler['an'])) {
+        $empfaenger = mail_empfaenger($mail['an']);
+        $falsch = array_filter($empfaenger, fn (string $adresse): bool => !filter_var($adresse, FILTER_VALIDATE_EMAIL));
+        if ($falsch) {
+            $fehler['an'] = 'Keine gültige E-Mail-Adresse: ' . implode(', ', $falsch);
+        } elseif (!$empfaenger || count($empfaenger) > MAIL_EMPFAENGER_MAX) {
+            $fehler['an'] = 'Bitte 1 bis ' . MAIL_EMPFAENGER_MAX . ' Adressen eingeben.';
+        } else {
+            $mail['an'] = implode(', ', $empfaenger);
+        }
+    }
     if (!isset($fehler['server']) && !preg_match('/^[a-z0-9.-]+$/iD', $mail['server'])) {
         $fehler['server'] = 'Bitte nur den Namen des Servers eingeben, z. B. smtp.hostinger.com.';
     }

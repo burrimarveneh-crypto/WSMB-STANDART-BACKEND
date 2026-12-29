@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 const BILD_MAX_BYTES = 15 * 1024 * 1024;
 const BILD_MAX_PUNKTE = 40_000_000;
-const BILD_GROESSEN = ['gross' => 2000, 'klein' => 600];
+const BILD_GROESSEN = ['gross' => 2000, 'mittel' => 1200, 'klein' => 600];
 const SYMBOL_GROESSE = 192;
 
 function bild_pfad(string $datei, string $groesse): string
@@ -58,11 +58,25 @@ function symbol_ausgeben(string $pfad): void
     imagepng($ziel);
 }
 
-/** Fertiges img-Element. Ohne Bildbeschreibung gilt das Bild als Schmuck. */
-function bild_html(array $bild, string $groesse = 'gross', string $klasse = ''): string
+/** Attribute, mit denen der Browser selbst die passende Größe lädt. $fassungen: [Breite => Adresse], die größte zuletzt. */
+function bild_fassungen(array $fassungen, string $sizes): string
+{
+    $breite = array_key_last($fassungen);
+    $liste = array_map(fn (int $b, string $adresse): string => $adresse . ' ' . $b . 'w', array_keys($fassungen), $fassungen);
+    return ' srcset="' . e(implode(', ', $liste)) . '" sizes="' . e($sizes ?: '(max-width: ' . $breite . 'px) 100vw, ' . $breite . 'px') . '"';
+}
+
+/** Fertiges img-Element. Ohne Bildbeschreibung gilt das Bild als Schmuck. Große Bilder gibt es zusätzlich kleiner für Handys. */
+function bild_html(array $bild, string $groesse = 'gross', string $klasse = '', string $sizes = ''): string
 {
     $breite = min($bild['breite'], BILD_GROESSEN[$groesse]);
-    return '<img src="' . e(bild_adresse($bild, $groesse)) . '" alt="' . e($bild['alt']) . '" width="' . $breite
+    $fassungen = [];
+    foreach ($groesse === 'klein' ? [] : ['klein', 'mittel', 'gross'] as $fassung) {
+        if (BILD_GROESSEN[$fassung] < $breite && is_file(bild_pfad($bild['datei'], $fassung))) {
+            $fassungen[BILD_GROESSEN[$fassung]] = bild_adresse($bild, $fassung);
+        }
+    }
+    return '<img src="' . e(bild_adresse($bild, $groesse)) . '"' . ($fassungen ? bild_fassungen($fassungen + [$breite => bild_adresse($bild, $groesse)], $sizes) : '') . ' alt="' . e($bild['alt']) . '" width="' . $breite
         . '" height="' . max(1, (int) round($bild['hoehe'] * $breite / $bild['breite'])) . '" loading="lazy"'
         . ($klasse !== '' ? ' class="' . e($klasse) . '"' : '') . '>';
 }
@@ -110,14 +124,9 @@ function bild_aufnehmen(string $quelle, string $name): ?string
     $datei = bin2hex(random_bytes(12));
     try {
         foreach (BILD_GROESSEN as $groesse => $max) {
-            $breite = min($max, imagesx($bild));
-            $hoehe = max(1, (int) round(imagesy($bild) * $breite / imagesx($bild)));
-            $ziel = imagecreatetruecolor($breite, $hoehe);
-            imagealphablending($ziel, false);
-            imagesavealpha($ziel, true);
-            imagecopyresampled($ziel, $bild, 0, 0, 0, 0, $breite, $hoehe, imagesx($bild), imagesy($bild));
-            if (!imagewebp($ziel, bild_pfad($datei, $groesse), 85)) {
-                throw new RuntimeException('Bild kann nicht gespeichert werden.');
+            // Die mittlere Größe nur, wenn sie sich von der kleinen unterscheidet.
+            if ($groesse !== 'mittel' || imagesx($bild) > BILD_GROESSEN['klein']) {
+                bild_schreiben($bild, bild_pfad($datei, $groesse), $max);
             }
         }
         $name = mb_substr(mb_scrub(pathinfo($name, PATHINFO_FILENAME)), 0, 100) ?: 'Bild';
@@ -130,6 +139,42 @@ function bild_aufnehmen(string $quelle, string $name): ?string
         throw $fehler;
     }
     return null;
+}
+
+/** Speichert ein Bild als WebP, höchstens $max Pixel breit. */
+function bild_schreiben(GdImage $bild, string $pfad, int $max): void
+{
+    $breite = min($max, imagesx($bild));
+    $hoehe = max(1, (int) round(imagesy($bild) * $breite / imagesx($bild)));
+    $ziel = imagecreatetruecolor($breite, $hoehe);
+    imagealphablending($ziel, false);
+    imagesavealpha($ziel, true);
+    imagecopyresampled($ziel, $bild, 0, 0, 0, 0, $breite, $hoehe, imagesx($bild), imagesy($bild));
+    if (!imagewebp($ziel, $pfad, 85)) {
+        throw new RuntimeException('Bild kann nicht gespeichert werden.');
+    }
+}
+
+/** Tägliche Aufgabe: Bilder aus früheren Versionen bekommen die mittlere Größe, pro Lauf höchstens 20 Sekunden lang. */
+function bilder_ergaenzen(): void
+{
+    $ende = time() + 20;
+    foreach (abfrage('SELECT datei FROM medien WHERE breite > ?', [BILD_GROESSEN['klein']])->fetchAll(PDO::FETCH_COLUMN) as $datei) {
+        [$quelle, $ziel] = [bild_pfad($datei, 'gross'), bild_pfad($datei, 'mittel')];
+        if (is_file($ziel) || !is_file($quelle)) {
+            continue;
+        }
+        if (time() >= $ende) {
+            return;
+        }
+        ini_set('memory_limit', '768M');
+        // Erst fertig schreiben, dann umbenennen, damit niemand eine halbe Datei bekommt.
+        $bild = @imagecreatefromwebp($quelle);
+        if ($bild) {
+            bild_schreiben($bild, $ziel . '.neu', BILD_GROESSEN['mittel']);
+            rename($ziel . '.neu', $ziel);
+        }
+    }
 }
 
 function bilddateien_loeschen(string $datei): void
@@ -209,7 +254,7 @@ function bild_verwendung(int $id): array
             $orte[] = $feld[0];
         }
     }
-    return $orte;
+    return [...$orte, ...bild_in_listen($id)];
 }
 
 /** Nimmt alle Dateien aus dem Formularfeld bilder[] an. Gibt [Anzahl, Fehlertexte] zurück. */

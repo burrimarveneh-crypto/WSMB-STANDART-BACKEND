@@ -11,6 +11,14 @@ final class MailFehler extends RuntimeException
 {
 }
 
+const MAIL_EMPFAENGER_MAX = 5;
+
+/** Einzelne Adressen aus 'an'. Dort stehen mehrere durch Komma getrennt. */
+function mail_empfaenger(string $an): array
+{
+    return array_values(array_unique(preg_split('/[\s,;]+/', $an, flags: PREG_SPLIT_NO_EMPTY)));
+}
+
 /** ['an', 'server', 'port', 'benutzer', 'passwort'] oder null, wenn der Versand nicht eingerichtet ist. */
 function mail_einstellungen(): ?array
 {
@@ -36,14 +44,15 @@ function mail_einstellungen_speichern(?array $werte): void
     }
 }
 
-function mail_senden(array $einstellungen, string $betreff, string $text, string $antwort_an = ''): void
+/** $automatisch kennzeichnet eine automatische Antwort, damit Abwesenheitsnotizen nicht zurückschreiben. */
+function mail_senden(array $einstellungen, string $betreff, string $text, string $antwort_an = '', bool $automatisch = false): void
 {
     $kopf = fn (string $wert): string => mb_encode_mimeheader((string) preg_replace('/[\x00-\x1f\x7f]+/', ' ', $wert), 'UTF-8', 'B', "\r\n");
     $domain = substr((string) strrchr($einstellungen['benutzer'], '@'), 1);
     $zeilen = [
         'Date: ' . date('r'),
         'From: ' . $kopf(einstellung('firmenname')) . ' <' . $einstellungen['benutzer'] . '>',
-        'To: <' . $einstellungen['an'] . '>',
+        'To: <' . implode(">,\r\n <", mail_empfaenger($einstellungen['an'])) . '>',
         'Subject: ' . $kopf($betreff),
         'Message-ID: <' . bin2hex(random_bytes(16)) . '@' . $domain . '>',
         'MIME-Version: 1.0',
@@ -53,10 +62,16 @@ function mail_senden(array $einstellungen, string $betreff, string $text, string
     if ($antwort_an !== '' && filter_var($antwort_an, FILTER_VALIDATE_EMAIL)) {
         $zeilen[] = 'Reply-To: <' . $antwort_an . '>';
     }
+    if ($automatisch) {
+        $zeilen[] = 'Auto-Submitted: auto-replied';
+    }
     smtp_uebergeben($einstellungen, $domain, implode("\r\n", $zeilen) . "\r\n\r\n" . chunk_split(base64_encode($text)));
 }
 
-/** Übergibt eine fertige Nachricht an den Mailserver. Das Passwort geht nur über eine verschlüsselte Verbindung. */
+/**
+ * Übergibt eine fertige Nachricht an den Mailserver. Das Passwort geht nur über eine verschlüsselte Verbindung.
+ * Lehnt der Server einzelne Empfänger ab, bekommen die anderen die Nachricht trotzdem. Der Fehler kommt danach.
+ */
 function smtp_uebergeben(array $e, string $domain, string $nachricht): void
 {
     // Ein Testserver auf dem eigenen PC darf ohne Verschlüsselung laufen.
@@ -105,10 +120,24 @@ function smtp_uebergeben(array $e, string $domain, string $nachricht): void
         $befehl(base64_encode($e['benutzer']), 334, $anmeldung);
         $befehl(base64_encode($e['passwort']), 235, $anmeldung);
         $befehl('MAIL FROM:<' . $e['benutzer'] . '>', 250, 'Der Mailserver lehnt den Absender ab.');
-        $befehl('RCPT TO:<' . $e['an'] . '>', 250, 'Der Mailserver lehnt den Empfänger ab.');
+        $empfaenger = mail_empfaenger($e['an']);
+        $abgelehnt = [];
+        foreach ($empfaenger as $adresse) {
+            try {
+                $befehl('RCPT TO:<' . $adresse . '>', 250, 'Der Mailserver lehnt den Empfänger ab: ' . $adresse);
+            } catch (MailFehler $problem) {
+                $abgelehnt[] = $problem->getMessage();
+            }
+        }
+        if (count($abgelehnt) === count($empfaenger)) {
+            throw new MailFehler(implode(' ', $abgelehnt) ?: 'Es ist kein Empfänger angegeben.');
+        }
         $befehl('DATA', 354, $unerwartet);
         $befehl($nachricht . '.', 250, 'Der Mailserver hat die Nachricht nicht angenommen.');
         fwrite($verbindung, "QUIT\r\n");
+        if ($abgelehnt) {
+            throw new MailFehler(implode(' ', $abgelehnt));
+        }
     } finally {
         fclose($verbindung);
     }

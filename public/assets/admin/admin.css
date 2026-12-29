@@ -489,3 +489,20 @@ input[type="checkbox"] { flex: none; width: 1.2rem; height: 1.2rem; accent-color
 .bereiche label { display: flex; align-items: flex-start; gap: .75rem; padding: .7rem 0; border-top: 1px solid var(--linie); font-weight: 400; cursor: pointer; }
 .bereiche input { flex: none; margin-top: .3rem; }
 .bereiche .hilfe { display: block; margin: 0; }
+
+/* Suche über den Anfragen */
+.suchleiste { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 1.25rem; }
+.suchleiste input { flex: 1 1 14rem; width: auto; }
+.suchleiste select { flex: none; width: auto; }
+
+/* Listen, die der Kunde pflegt */
+.sortierbar { box-shadow: none; }
+.sortierbar li { display: flex; align-items: center; }
+.sortierbar .zeile { display: flex; flex: 1; min-width: 0; }
+.sortierbar form { display: flex; flex: none; gap: .25rem; padding-right: .75rem; }
+.rundknopf:disabled { visibility: hidden; }
+.karte form + details, .klein-klappe { margin-top: 1rem; }
+.klein-klappe { flex-basis: 100%; }
+.fehlliste + form { margin-top: 1rem; }
+.fehlliste .marker { flex: none; }
+.seitenkopf h1 { hyphens: auto; }

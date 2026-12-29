@@ -5,7 +5,7 @@ declare(strict_types=1);
  * Bausteine für Deutschland. Grundlagen: § 5 DDG, § 18 MStV, § 36 VSBG, Art. 13 und 21 DSGVO, § 25 TDDDG.
  * Bei jeder Änderung an den Texten das Datum hochsetzen. Im Backend steht dann, dass neue Fassungen zu prüfen sind.
  */
-const BAUSTEINE_DEUTSCHLAND = '28.12.2026';
+const BAUSTEINE_DEUTSCHLAND = '29.12.2026';
 
 // Wer für das Unternehmen steht: der Inhaber selbst oder Vertretungsberechtigte. Und ob es ein Register gibt.
 const RECHTSFORMEN = [
@@ -354,10 +354,12 @@ function datenschutz_formulare(): array
     }
     $versand = mail_einstellungen() === null ? '' : ' Zusätzlich erhalten wir eine Kopie per E-Mail.'
         . (einstellung('mailanbieter') !== '' ? " Das Postfach liegt bei diesem Anbieter:\n" . einstellung('mailanbieter') : '');
+    $bestaetigung = mail_einstellungen() !== null && einstellung('bestaetigung_an') === '1'
+        ? "\nWenn Sie Ihre E-Mail-Adresse angeben, schicken wir Ihnen automatisch eine Bestätigung, dass Ihre Nachricht angekommen ist." : '';
     array_push(
         $text,
         ['titel', 'Umgang mit Nachrichten aus Formularen'],
-        ['absatz', 'Nachrichten werden auf unserem Webserver gespeichert.' . $versand],
+        ['absatz', 'Nachrichten werden auf unserem Webserver gespeichert.' . $versand . $bestaetigung],
         ['absatz', 'Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. b DSGVO, wenn es um einen Vertrag oder dessen Vorbereitung geht, sonst Art. 6 Abs. 1 Buchst. f DSGVO. Unser berechtigtes Interesse ist die Beantwortung von Anfragen. Wir löschen die Nachrichten, sobald Ihr Anliegen erledigt ist und keine gesetzlichen Aufbewahrungspflichten entgegenstehen.'
             . (isset(ANFRAGEN_FRISTEN[einstellung('anfragen_frist')]) ? ' Auf dem Webserver werden sie spätestens nach ' . ANFRAGEN_FRISTEN[einstellung('anfragen_frist')] . ' Monaten automatisch gelöscht.' : '')
             . ' In den Sicherungen auf dem Webserver sind sie danach noch höchstens ' . (SICHERUNG_TAGE + 1) . ' Tage enthalten.'],

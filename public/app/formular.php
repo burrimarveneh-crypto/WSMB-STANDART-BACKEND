@@ -41,7 +41,7 @@ function felder_ausgeben(array $felder, array $werte, array $fehler): void
     foreach ($felder as $name => $feld) {
         $wert = $werte[$name] ?? $feld['standard'] ?? '';
         $optionen = [
-            'typ' => $feld[1] === 'telefon' ? 'tel' : $feld[1],
+            'typ' => ['telefon' => 'tel', 'datum' => 'date'][$feld[1]] ?? $feld[1],
             'pflicht' => $feld['pflicht'] ?? false,
             'hilfe' => $feld['hilfe'] ?? null,
             'fehler' => $fehler[$name] ?? null,

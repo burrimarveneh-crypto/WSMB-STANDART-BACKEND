@@ -4,23 +4,18 @@ declare(strict_types=1);
 require_once __DIR__ . '/voraussetzungen.php';
 
 const PRODUKT = 'WSMB-Digital';
-const VERSION = '0.0.1';
+const VERSION = '0.1.0';
 
 date_default_timezone_set('Europe/Berlin');
 mb_internal_encoding('UTF-8');
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 
-set_exception_handler(function (Throwable $fehler): void {
-    error_log((string) $fehler);
-    if (!headers_sent()) {
-        http_response_code(500);
-        header('Content-Type: text/html; charset=utf-8');
-    }
-    echo '<!doctype html><html lang="de"><meta charset="utf-8"><title>Fehler</title>'
-        . '<p>Es ist ein Fehler aufgetreten. Bitte versuche es später noch einmal.</p></html>';
-});
+// Vor allem anderen: Während eines Updates wartet hier jeder Aufruf.
+require __DIR__ . '/kernwechsel.php';
+kernwechsel_abwarten();
 
+require __DIR__ . '/fehler.php';
 require __DIR__ . '/datenbank.php';
 require __DIR__ . '/sicherung.php';
 require __DIR__ . '/aufgaben.php';
@@ -28,12 +23,23 @@ require __DIR__ . '/felder.php';
 require __DIR__ . '/einstellungen.php';
 require __DIR__ . '/medien.php';
 require __DIR__ . '/seiten.php';
+require __DIR__ . '/texte.php';
 require __DIR__ . '/formulare.php';
 require __DIR__ . '/anfragen.php';
 require __DIR__ . '/mail.php';
+require __DIR__ . '/update.php';
 require __DIR__ . '/seo.php';
 require __DIR__ . '/dienste.php';
 require __DIR__ . '/rechtliches.php';
+require __DIR__ . '/wartung.php';
+
+// Das Design kommt getrennt vom Kern auf den Server. Bis dahin gibt es nichts zu zeigen.
+if (PHP_SAPI !== 'cli' && !is_file(dirname(__DIR__) . '/design/seiten.php')) {
+    meldungsseite_kopf(503);
+    header('Retry-After: 60');
+    echo meldungsseite_html('Hier entsteht eine neue Website', 'Bitte schau bald wieder vorbei.', '<p>Für den Betreiber: Der Ordner „design“ fehlt noch.</p>');
+    exit;
+}
 
 /** Text sicher in HTML ausgeben. */
 function e(string|int|null $text): string

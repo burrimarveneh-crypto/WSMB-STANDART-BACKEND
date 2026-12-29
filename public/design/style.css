@@ -54,3 +54,6 @@ h1 { font-size: clamp(1.6rem, 7.5vw, 2.25rem); }
 .dienst-inhalt iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
 .dienst-platzhalter { display: grid; align-content: center; justify-items: center; min-height: 18rem; padding: 1rem; border: 1px solid var(--farbe-linie); border-radius: 6px; text-align: center; }
 .dienst-platzhalter p { max-width: 32rem; margin: 0 0 .75rem; }
+
+.team { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: 1.5rem; padding: 0; list-style: none; }
+.team img { display: block; width: 100%; aspect-ratio: 1; margin-bottom: .5rem; object-fit: cover; border-radius: 6px; }

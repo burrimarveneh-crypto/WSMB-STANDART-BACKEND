@@ -54,6 +54,12 @@ einstellungsseite('SEO', 'suchmaschinen', function (): void {
         <span class="neben"><?= $fehlend ? '<span class="marker">' . $fehlend . ($fehlend === 1 ? ' tote Adresse' : ' tote Adressen') . '</span>' : '' ?></span>
         <?= symbol('weiter') ?>
     </a></li>
+    <li><a class="zeile" href="/admin/hauptadresse.php">
+        <span class="zeilensymbol"><?= symbol('startseite') ?></span>
+        <span class="haupt"><strong>Hauptadresse</strong><span class="hilfe">Festlegen, ob die Website mit oder ohne „www“ läuft</span></span>
+        <span class="neben"><span class="hilfe"><?= e(hauptadresse()) ?: 'Nicht festgelegt' ?></span></span>
+        <?= symbol('weiter') ?>
+    </a></li>
 <?php foreach (darf_zu_google() ? ['sitemap.xml' => ['Sitemap', 'Verzeichnis aller Seiten, wird automatisch erstellt'], 'robots.txt' => ['robots.txt', 'Regeln für Suchmaschinen, wird automatisch erstellt']] : [] as $datei => [$name, $text]): ?>
     <li><a class="zeile" href="/<?= $datei ?>" target="_blank" rel="noopener">
         <span class="zeilensymbol"><?= symbol('seiten') ?></span>

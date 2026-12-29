@@ -22,7 +22,7 @@ $email = anfrage_wert($anfrage, 'email');
 admin_kopf(anfrage_absender($anfrage), zurueck: ['/admin/anfragen.php', 'Zurück zu allen Anfragen']);
 ?>
 <?php if ($anfrage['mail_fehler'] !== '') {
-    fehlermeldung('Zu dieser Anfrage konnte keine E-Mail verschickt werden. ' . $anfrage['mail_fehler']);
+    fehlermeldung('Nicht jede E-Mail zu dieser Anfrage ging raus. ' . $anfrage['mail_fehler']);
 } ?>
 <section class="karte">
     <h2>Nachricht</h2>
@@ -33,8 +33,7 @@ admin_kopf(anfrage_absender($anfrage), zurueck: ['/admin/anfragen.php', 'Zurück
         <dd><?= match ($feld['typ']) {
             'email' => '<a href="mailto:' . e(rawurlencode($feld['wert'])) . '">' . e($feld['wert']) . '</a>',
             'telefon' => '<a href="tel:' . e(preg_replace('/[^+0-9]/', '', $feld['wert'])) . '">' . e($feld['wert']) . '</a>',
-            'datum' => e(date('d.m.Y', (int) strtotime($feld['wert']))),
-            default => nl2br(e($feld['wert'])),
+            default => nl2br(e(anfrage_anzeigewert($feld))),
         } ?></dd>
 <?php endforeach; ?>
     </dl>

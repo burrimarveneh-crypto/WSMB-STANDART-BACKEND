@@ -13,6 +13,14 @@ $fehler = [];
 $meldung = null;
 $platz = eingabe('platz');
 $medium = $seite['medien'][$platz] ?? null;
+// Texte und Listen, die das Design freigibt. Der Vorsatz verhindert doppelte Feldnamen auf dieser Seite.
+$listen = array_filter($seite['texte'], fn (array $feld): bool => $feld[1] === 'liste');
+$textfelder = $textwerte = $textfehler = [];
+foreach (array_diff_key($seite['texte'], $listen) as $name => $feld) {
+    $textfelder['text_' . $name] = $feld;
+    $textwerte['text_' . $name] = seitentext_wert($schluessel, $name);
+}
+$feldname = eingabe('feld');
 
 switch (eingabe('aktion')) {
     case 'speichern':
@@ -25,6 +33,43 @@ switch (eingabe('aktion')) {
         protokollieren('Titel und SEO geändert', $seite['name']);
         hinweis_setzen('Titel und SEO sind gespeichert.');
         weiterleiten($hier);
+    case 'texte':
+        $alt = $textwerte;
+        [$textwerte, $textfehler] = felder_pruefen($textfelder, $_POST);
+        if ($textfehler) {
+            $meldung = 'Noch nicht gespeichert. Bitte prüfe die markierten Felder.';
+            break;
+        }
+        $geaendert = array_keys(array_diff_assoc($textwerte, $alt));
+        foreach ($geaendert as $name) {
+            seitentext_speichern($schluessel, substr($name, 5), $textwerte[$name]);
+        }
+        if ($geaendert) {
+            protokollieren('Texte geändert', $seite['name'] . ': ' . implode(', ', array_map(fn (string $name): string => $textfelder[$name][0], $geaendert)));
+        }
+        hinweis_setzen('Die Texte sind gespeichert.');
+        weiterleiten($hier . '#texte');
+    case 'text-original':
+        if (isset($seite['texte'][$feldname])) {
+            seitentext_zuruecksetzen($schluessel, $feldname);
+            protokollieren('Text zurückgesetzt', $seite['name'] . ': ' . $seite['texte'][$feldname][0]);
+            hinweis_setzen('„' . $seite['texte'][$feldname][0] . '“ zeigt wieder den ursprünglichen Inhalt.');
+        }
+        weiterleiten($hier . '#texte');
+    case 'eintrag-hoch':
+    case 'eintrag-runter':
+        if (isset($listen[$feldname])) {
+            $schritt = eingabe('aktion') === 'eintrag-hoch' ? -1 : 1;
+            seitenliste_aendern($schluessel, $feldname, function (array $eintraege) use ($schritt): array {
+                $von = array_search(eingabe('eintrag'), array_column($eintraege, 'id'), true);
+                if ($von !== false && isset($eintraege[$von + $schritt])) {
+                    [$eintraege[$von], $eintraege[$von + $schritt]] = [$eintraege[$von + $schritt], $eintraege[$von]];
+                }
+                return $eintraege;
+            });
+            protokollieren('Reihenfolge geändert', $seite['name'] . ': ' . $listen[$feldname][0]);
+        }
+        weiterleiten($hier . '#liste-' . (isset($listen[$feldname]) ? $feldname : ''));
     case 'bild':
         [$bild, $problem] = feld_pruefen(['Bild', 'bild', 'pflicht' => true], $_POST['bild'] ?? '');
         if (!$medium || $problem !== null) {
@@ -61,7 +106,77 @@ admin_kopf(
     aktion: '<a class="knopf zweitrangig" href="/' . e($seite['adresse']) . '" target="_blank" rel="noopener">Seite ansehen' . symbol('extern') . '</a>'
 );
 fehlermeldung($meldung);
-?>
+$zuruecksetzen = function (string $name) use ($hier, $schluessel, $seite): void {
+    if (!seitentext_geaendert($schluessel, $name)) {
+        return;
+    } ?>
+    <form method="post" action="<?= e($hier) ?>">
+        <?= csrf_feld() ?>
+        <input type="hidden" name="feld" value="<?= e($name) ?>">
+        <button class="knopf klein zweitrangig" name="aktion" value="text-original"><?= symbol('original') ?><?= e($seite['texte'][$name][0]) ?></button>
+    </form>
+<?php };
+$geaenderte = array_filter(array_keys(array_diff_key($seite['texte'], $listen)), fn (string $name): bool => seitentext_geaendert($schluessel, $name));
+if ($textfelder): ?>
+<section class="karte" id="texte">
+    <h2>Texte</h2>
+    <form method="post" action="<?= e($hier) ?>" novalidate>
+        <?= csrf_feld() ?>
+<?php felder_ausgeben($textfelder, $textwerte, $textfehler); ?>
+        <button class="knopf" name="aktion" value="texte">Speichern</button>
+    </form>
+<?php if ($geaenderte): ?>
+    <details>
+        <summary>Ursprünglichen Text wiederherstellen</summary>
+        <div class="bildaktionen"><?php array_map($zuruecksetzen, $geaenderte) ?></div>
+    </details>
+<?php endif; ?>
+</section>
+<?php endif;
+foreach ($listen as $name => $feld):
+    $eintraege = seitentext_wert($schluessel, $name);
+    $ziel = '/admin/liste.php?' . http_build_query(['seite' => $schluessel, 'liste' => $name]); ?>
+<section class="karte" id="liste-<?= e($name) ?>">
+    <h2><?= e($feld[0]) ?></h2>
+<?php if (isset($feld['hilfe'])): ?>
+    <p class="hilfe"><?= e($feld['hilfe']) ?></p>
+<?php endif; ?>
+<?php if (!$eintraege): ?>
+    <p>Noch keine Einträge.</p>
+<?php else: ?>
+    <ul class="liste sortierbar">
+<?php foreach ($eintraege as $i => $eintrag): [$haupttext, $nebentext] = eintrag_kurz($feld, $eintrag); ?>
+        <li>
+            <a class="zeile" href="<?= e($ziel . '&eintrag=' . rawurlencode($eintrag['id'])) ?>">
+                <span class="haupt"><strong><?= e($haupttext) ?></strong><?php if ($nebentext !== ''): ?><span class="hilfe"><?= e($nebentext) ?></span><?php endif; ?></span>
+                <?= symbol('weiter') ?>
+            </a>
+<?php if (count($eintraege) > 1): ?>
+            <form method="post" action="<?= e($hier) ?>" data-sofort>
+                <?= csrf_feld() ?>
+                <input type="hidden" name="feld" value="<?= e($name) ?>">
+                <input type="hidden" name="eintrag" value="<?= e($eintrag['id']) ?>">
+                <button class="rundknopf" name="aktion" value="eintrag-hoch" aria-label="<?= e($haupttext) ?> nach oben" title="Nach oben"<?= $i === 0 ? ' disabled' : '' ?>><?= symbol('hoch') ?></button>
+                <button class="rundknopf" name="aktion" value="eintrag-runter" aria-label="<?= e($haupttext) ?> nach unten" title="Nach unten"<?= $i === count($eintraege) - 1 ? ' disabled' : '' ?>><?= symbol('runter') ?></button>
+            </form>
+<?php endif; ?>
+        </li>
+<?php endforeach; ?>
+    </ul>
+<?php endif; ?>
+    <div class="bildaktionen">
+<?php if (count($eintraege) < LISTE_HOECHSTENS): ?>
+        <a class="knopf" href="<?= e($ziel) ?>"><?= symbol('plus') ?>Hinzufügen</a>
+<?php endif; ?>
+<?php if (seitentext_geaendert($schluessel, $name)): ?>
+        <details class="klein-klappe"><summary>Ursprüngliche Liste wiederherstellen</summary>
+            <p class="hilfe">Alle eigenen Einträge verschwinden.</p>
+            <?php $zuruecksetzen($name) ?>
+        </details>
+<?php endif; ?>
+    </div>
+</section>
+<?php endforeach; ?>
 <form method="post" action="<?= e($hier) ?>" class="karte" novalidate>
     <h2>Titel und SEO</h2>
     <?= csrf_feld() ?>

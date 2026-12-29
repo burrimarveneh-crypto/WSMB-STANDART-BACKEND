@@ -63,7 +63,7 @@ function besuch_zaehlen(string $seite): void
         });
     } catch (Throwable $fehler) {
         // Eine Zählung darf nie die Website stören.
-        error_log((string) $fehler);
+        fehler_vermerken($fehler);
     }
 }
 
@@ -120,7 +120,7 @@ function fehlaufruf_zaehlen(string $adresse): void
             kennzahl_zaehlen('fehlt', $adresse);
         });
     } catch (Throwable $fehler) {
-        error_log((string) $fehler);
+        fehler_vermerken($fehler);
     }
 }
 

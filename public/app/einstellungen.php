@@ -51,6 +51,26 @@ function einstellungs_gruppen(): array
                     'hilfe' => 'Nur nötig, wenn du auch Bing auswerten möchtest.'],
             ],
         ],
+        // Eigene Seite unter Anfragen.
+        'eingangsbestaetigung' => [
+            'Eingangsbestätigung' => [
+                'bestaetigung_an' => ['Besuchern automatisch antworten', 'schalter', 'standard' => '0',
+                    'hilfe' => 'Wer ein Formular mit E-Mail-Adresse abschickt, bekommt diese Antwort. Höchstens eine am Tag je Adresse.'],
+                'bestaetigung_betreff' => ['Betreff', 'text', 'pflicht' => true, 'max' => 150, 'standard' => 'Vielen Dank für Ihre Nachricht'],
+                'bestaetigung_text' => ['Text', 'mehrzeilig', 'pflicht' => true,
+                    'standard' => "Guten Tag,\n\nvielen Dank für Ihre Nachricht. Wir haben sie erhalten und melden uns so schnell wie möglich.",
+                    'hilfe' => 'Firmenname, Telefon und E-Mail aus den Firmendaten stehen automatisch darunter.'],
+            ],
+        ],
+        // Eigene Seite unter System, nur für Administratoren.
+        'wartung' => [
+            'Wartungsmodus' => [
+                'wartung_an' => ['Wartungsmodus einschalten', 'schalter', 'standard' => '0',
+                    'hilfe' => 'Besucher sehen dann nur den Hinweis. Wer im Backend angemeldet ist, sieht die Website weiterhin.'],
+                'wartung_text' => ['Text für Besucher', 'mehrzeilig', 'pflicht' => true, 'max' => 1000,
+                    'standard' => 'Unsere Website wird gerade überarbeitet. Bitte schauen Sie bald wieder vorbei.'],
+            ],
+        ],
         'design' => [
             'Logo' => [
                 'logo' => ['Logo auf der Website', 'bild', 'hilfe' => 'Am besten ein PNG mit durchsichtigem Hintergrund.'],

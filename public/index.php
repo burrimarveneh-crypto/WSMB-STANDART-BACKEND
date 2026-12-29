@@ -7,6 +7,10 @@ require __DIR__ . '/app/bootstrap.php';
 require __DIR__ . '/app/frontend.php';
 require __DIR__ . '/app/besuche.php';
 
+// Ein laufendes Update ruft jede Seite einmal auf. Das soll weder umgeleitet noch gezählt werden.
+if (!ist_kernpruefung()) {
+    auf_hauptadresse_leiten();
+}
 $pfad = rawurldecode((string) strtok($_SERVER['REQUEST_URI'], '?'));
 $adresse = strtolower(trim($pfad, '/'));
 
@@ -16,6 +20,11 @@ if ($adresse === 'sitemap.xml') {
 }
 if ($adresse === 'robots.txt') {
     robots_ausgeben();
+    exit;
+}
+if (wartung_aktiv() && vorschau_restzeit() === 0 && !ist_kernpruefung()) {
+    wartungsseite_ausgeben($adresse);
+    tagesaufgaben_anstossen();
     exit;
 }
 if ($adresse === 'cookie-wahl') {
@@ -53,12 +62,15 @@ if (!$seite['google'] || !darf_zu_google()) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     formular_annehmen($seite);
 }
+// Erst sammeln, dann senden: Geht unterwegs etwas schief, erscheint eine ordentliche Fehlerseite.
+ob_start();
 seite_ausgeben($seite);
+ob_end_flush();
+if (ist_kernpruefung()) {
+    exit;
+}
 // Die Seite nach dem Absenden eines Formulars oder einer Cookie-Auswahl ist kein neuer Besuch.
 if (!isset($_GET['gesendet']) && !isset($_GET['cookies'])) {
     besuch_zaehlen($seite['schluessel']);
 }
-if (aufgaben_faellig()) {
-    verbindung_beenden();
-    taegliche_aufgaben();
-}
+tagesaufgaben_anstossen();

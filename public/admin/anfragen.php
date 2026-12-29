@@ -18,14 +18,16 @@ if (eingabe('aktion') === 'alte-loeschen') {
 
 const PRO_SEITE = 30;
 $seite = max(1, min(100000, (int) (is_string($_GET['seite'] ?? null) ? $_GET['seite'] : 1)));
-$anfragen = abfrage(
-    'SELECT * FROM anfragen ORDER BY id DESC LIMIT ? OFFSET ?',
-    [PRO_SEITE + 1, ($seite - 1) * PRO_SEITE]
-)->fetchAll();
+$suche = is_string($_GET['suche'] ?? null) ? mb_substr(trim(mb_scrub($_GET['suche'])), 0, 100) : '';
+$nur_neue = ($_GET['zeigen'] ?? '') === 'neue';
+$filter = array_filter(['suche' => $suche, 'zeigen' => $nur_neue ? 'neue' : '']);
+$adresse = fn (string $datei, array $mehr = []): string => e($datei . ($filter + $mehr ? '?' . http_build_query($filter + $mehr) : ''));
+$anfragen = anfragen_suchen($suche, $nur_neue, ($seite - 1) * PRO_SEITE, PRO_SEITE + 1);
+$vorhanden = (bool) abfrage('SELECT 1 FROM anfragen LIMIT 1')->fetchColumn();
 $weitere = count($anfragen) > PRO_SEITE;
 $anfragen = array_slice($anfragen, 0, PRO_SEITE);
 
-admin_kopf('Anfragen');
+admin_kopf('Anfragen', aktion: '<a class="knopf zweitrangig" href="/admin/eingangsbestaetigung.php">Eingangsbestätigung</a>');
 if (mail_einstellungen() === null): ?>
 <div class="tipp">
     <p><strong>Keine Anfrage verpassen</strong><br>Du kannst dich bei jeder neuen Anfrage per E-Mail benachrichtigen lassen.<?= ist_admin() ? '' : ' Einrichten kann das ein Administrator.' ?></p>
@@ -34,7 +36,29 @@ if (mail_einstellungen() === null): ?>
 <?php endif; ?>
 </div>
 <?php endif; ?>
-<?php if (!$anfragen): ?>
+<?php if ($vorhanden): ?>
+<form method="get" action="/admin/anfragen.php" class="suchleiste" role="search">
+    <input type="search" name="suche" value="<?= e($suche) ?>" placeholder="Name, E-Mail, Text oder Datum" aria-label="Anfragen durchsuchen" maxlength="100">
+    <select name="zeigen" aria-label="Welche Anfragen?">
+        <option value="">Alle</option>
+        <option value="neue"<?= $nur_neue ? ' selected' : '' ?>>Nur neue</option>
+    </select>
+    <button class="knopf"><?= symbol('suche') ?>Suchen</button>
+<?php if ($filter): ?>
+    <a class="knopf zweitrangig" href="/admin/anfragen.php">Alle zeigen</a>
+<?php endif; ?>
+<?php if ($anfragen): ?>
+    <a class="knopf zweitrangig" href="<?= $adresse('/admin/anfragen-tabelle.php') ?>"><?= symbol('download') ?><?= $filter ? 'Treffer als Tabelle' : 'Als Tabelle' ?></a>
+<?php endif; ?>
+</form>
+<?php endif; ?>
+<?php if (!$anfragen && $vorhanden): ?>
+<div class="leer">
+    <?= symbol('suche') ?>
+    <h2>Nichts gefunden</h2>
+    <p>Dazu gibt es keine Anfragen.</p>
+</div>
+<?php elseif (!$anfragen): ?>
 <div class="leer">
     <?= symbol('anfragen') ?>
     <h2>Noch keine Anfragen</h2>
@@ -42,7 +66,7 @@ if (mail_einstellungen() === null): ?>
 </div>
 <?php else: ?>
 <ul class="liste">
-<?php foreach ($anfragen as $zeile): $anfrage = anfrage_aufbereiten($zeile); ?>
+<?php foreach ($anfragen as $anfrage): ?>
     <li<?= $anfrage['gelesen'] ? '' : ' class="neu"' ?>>
 <a class="zeile" href="/admin/anfrage.php?id=<?= $anfrage['id'] ?>">
         <span class="zeilensymbol"><?= symbol('anfragen') ?></span>
@@ -56,10 +80,10 @@ if (mail_einstellungen() === null): ?>
 <?php if ($seite > 1 || $weitere): ?>
 <nav class="blaettern" aria-label="Seiten">
 <?php if ($seite > 1): ?>
-    <a class="knopf klein zweitrangig" href="?seite=<?= $seite - 1 ?>">Neuere</a>
+    <a class="knopf klein zweitrangig" href="<?= $adresse('/admin/anfragen.php', ['seite' => $seite - 1]) ?>">Neuere</a>
 <?php endif; ?>
 <?php if ($weitere): ?>
-    <a class="knopf klein zweitrangig" href="?seite=<?= $seite + 1 ?>">Ältere</a>
+    <a class="knopf klein zweitrangig" href="<?= $adresse('/admin/anfragen.php', ['seite' => $seite + 1]) ?>">Ältere</a>
 <?php endif; ?>
 </nav>
 <?php endif;

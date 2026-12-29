@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/../app/admin.php';
+require __DIR__ . '/../app/systempruefung.php';
 admin_starten();
 $benutzer = anmeldung_verlangen(nur_admin: true);
 
@@ -35,10 +36,17 @@ if (in_array($aktion, ['sichern', 'zurueckspielen'], true)) {
     }
 }
 
-$bytes = filesize(daten_pfad('website.sqlite'));
-foreach (glob(daten_pfad('medien') . '/*.webp') ?: [] as $bild) {
-    $bytes += filesize($bild);
+if ($aktion === 'fehler-leeren') {
+    fehler_behalten(fn (): bool => false);
+    protokollieren('Fehlerliste geleert');
+    hinweis_setzen('Die Fehlerliste ist leer.');
+    weiterleiten('/admin/system.php#fehler');
 }
+$punkte = system_pruefen();
+$offen = count(array_filter($punkte, fn (array $punkt): bool => !$punkt[0]));
+$letzte = letzte_fehler();
+$version_neu = neue_version();
+$version_bekannt = version_stand()['version'] !== '';
 
 $php = php_zustand();
 admin_kopf('System');
@@ -46,19 +54,50 @@ fehlermeldung($fehler);
 ?>
 <section class="karte">
     <h2><?= PRODUKT ?></h2>
-    <p>Version <?= VERSION ?><br>Belegter Speicher: <?= number_format($bytes / 1048576, 1, ',', '.') ?> MB</p>
+    <p>Version <?= VERSION ?></p>
 </section>
+<ul class="liste">
+    <li><a class="zeile" href="/admin/update.php">
+        <span class="zeilensymbol"><?= symbol('download') ?></span>
+        <span class="haupt"><strong>Updates</strong><span class="hilfe">Neue Versionen ansehen und einspielen</span></span>
+        <span class="neben"><span class="marker<?= $version_neu || !$version_bekannt ? '' : ' gut' ?>"><?= $version_neu ? 'Version ' . e($version_neu) . ' ist da' : ($version_bekannt ? 'Aktuell' : 'Noch nicht geprüft') ?></span></span>
+        <?= symbol('weiter') ?>
+    </a></li>
+    <li><a class="zeile" href="/admin/wartung.php">
+        <span class="zeilensymbol"><?= symbol('einstellungen') ?></span>
+        <span class="haupt"><strong>Wartungsmodus</strong><span class="hilfe">Die Website für Besucher vorübergehend schließen</span></span>
+        <span class="neben"><span class="marker<?= wartung_aktiv() ? '' : ' gut' ?>"><?= wartung_aktiv() ? 'Eingeschaltet' : 'Aus' ?></span></span>
+        <?= symbol('weiter') ?>
+    </a></li>
+</ul>
 <section class="karte">
     <h2>PHP <?= e(PHP_VERSION) ?><span class="marker<?= $php['gut'] ? ' gut' : '' ?>"><?= $php['schild'] ?></span></h2>
     <p><?= e($php['text']) ?></p>
     <p class="hilfe">Getestet mit PHP <?= php_empfohlen() ?>.</p>
-<?php if ($ohne = php_erweiterungen_fehlen()): ?>
-    <p>Auf diesem Server fehlen Erweiterungen. Schalte sie in der Verwaltung des Hostings ein:</p>
-    <ul>
-<?php foreach ($ohne as $erweiterung => $wofuer): ?>
-        <li><strong><?= $erweiterung ?></strong>: <?= $wofuer ?></li>
+</section>
+<section class="karte" id="pruefung">
+    <h2>Systemprüfung<span class="marker<?= $offen ? '' : ' gut' ?>"><?= $offen ? $offen . ' offen' : 'Alles in Ordnung' ?></span></h2>
+    <ul class="fehlliste">
+<?php foreach ($punkte as [$gut, $name, $text]): ?>
+        <li><span><strong><?= e($name) ?></strong><br><span class="hilfe"><?= e($text) ?></span></span><span class="marker<?= $gut ? ' gut' : '' ?>"><?= $gut ? 'In Ordnung' : 'Prüfen' ?></span></li>
 <?php endforeach; ?>
     </ul>
+</section>
+<section class="karte" id="fehler">
+    <h2>Letzte Fehler<?= $letzte ? '' : '<span class="marker gut">Keine</span>' ?></h2>
+<?php if (!$letzte): ?>
+    <p>In den letzten <?= FEHLER_TAGE ?> Tagen ist nichts schiefgegangen.</p>
+<?php else: ?>
+    <p>Technische Meldungen der letzten <?= FEHLER_TAGE ?> Tage. Sie helfen dem, der die Website betreut.</p>
+    <ul class="fehlliste">
+<?php foreach ($letzte as $eintrag): ?>
+        <li><span><strong><?= e($eintrag['text']) ?></strong><br><span class="hilfe"><?= date('d.m.Y, H:i', $eintrag['zeit']) ?> Uhr, <?= e($eintrag['seite']) ?><br><?= e($eintrag['ort']) ?></span></span><?= $eintrag['anzahl'] > 1 ? '<span class="marker">' . $eintrag['anzahl'] . '×</span>' : '' ?></li>
+<?php endforeach; ?>
+    </ul>
+    <form method="post">
+        <?= csrf_feld() ?>
+        <button class="knopf klein zweitrangig weg" name="aktion" value="fehler-leeren"><?= symbol('loeschen') ?>Liste leeren</button>
+    </form>
 <?php endif; ?>
 </section>
 <section class="karte">

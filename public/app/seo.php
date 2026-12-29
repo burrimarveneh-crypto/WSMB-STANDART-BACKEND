@@ -95,6 +95,47 @@ function robots_ausgeben(): void
     echo "User-agent: *\nDisallow:\n", darf_zu_google() ? "\nSitemap: " . basis_adresse() . "/sitemap.xml\n" : '';
 }
 
+/* ---------- Hauptadresse ---------- */
+
+/** Dieselbe Domain mit statt ohne „www“ oder umgekehrt. null auf Testadressen und dem eigenen PC. */
+function adresse_mit_oder_ohne_www(string $host): ?string
+{
+    if (ist_testadresse() || !preg_match('/^(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]+$/D', $host) || str_ends_with($host, '.localhost')) {
+        return null;
+    }
+    return str_starts_with($host, 'www.') ? substr($host, 4) : 'www.' . $host;
+}
+
+/** Festgelegte Schreibweise der Domain, z. B. „www.example.com“, sonst leer. */
+function hauptadresse(): string
+{
+    return (string) abfrage("SELECT wert FROM einstellungen WHERE schluessel = 'hauptadresse'")->fetchColumn();
+}
+
+/** Der Hostname dieses Aufrufs. */
+function aktueller_host(): string
+{
+    return (string) preg_replace('~^https?://~', '', basis_adresse());
+}
+
+/**
+ * Führt Besucher von „www.example.com“ auf „example.com“ oder umgekehrt. Das Backend bleibt unter beiden Adressen
+ * erreichbar, damit man sich nicht aussperren kann. Andere Domains bleiben unberührt, z. B. nach einem Umzug.
+ */
+function auf_hauptadresse_leiten(): void
+{
+    $haupt = hauptadresse();
+    $ziel = $_SERVER['REQUEST_URI'] ?? '';
+    if ($haupt === '' || !in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true) || !str_starts_with($ziel, '/')
+        || adresse_mit_oder_ohne_www(aktueller_host()) !== $haupt) {
+        return;
+    }
+    // Browser merken sich 301 sonst unbegrenzt, auch wenn die Einstellung später geändert wird.
+    header('Cache-Control: max-age=3600');
+    header('Location: ' . (ist_lokal() ? 'http://' : 'https://') . $haupt . $ziel, true, 301);
+    exit;
+}
+
 /* ---------- Weiterleitungen ---------- */
 
 /** Einheitliche Schreibweise: ohne Domain, Parameter und Schrägstriche am Rand, klein geschrieben. */
@@ -138,6 +179,11 @@ function seo_pruefen(): array
             'Wichtig, damit man die Firma in der Umgebung findet.', '/admin/firmendaten.php#strasse'],
         [einstellung('google_bestaetigung') !== '', 'Google Search Console', 'Dort siehst du, mit welchen Suchbegriffen man dich findet.', $seo . 'google_bestaetigung'],
     ];
+    $andere = adresse_mit_oder_ohne_www(aktueller_host());
+    if ($andere !== null) {
+        $punkte[] = [in_array(hauptadresse(), [aktueller_host(), $andere], true), 'Feste Hauptadresse',
+            'Google kann die Website mit und ohne „www“ doppelt führen.', '/admin/hauptadresse.php'];
+    }
     $fehlend = count(fehlende_adressen());
     $punkte[] = [$fehlend === 0, 'Alte und falsche Adressen', ($fehlend === 1 ? '1 aufgerufene Adresse gibt' : $fehlend . ' aufgerufene Adressen gibt') . ' es nicht.', '/admin/weiterleitungen.php'];
 

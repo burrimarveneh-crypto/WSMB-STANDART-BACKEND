@@ -43,8 +43,9 @@ ok "Besucher bekommen kein Cookie" "$(curl -s -D - -o /dev/null -A "$U drei" "$B
 A=$(sql 'select salz from besucher_salz'); sql "update besucher_salz set tag='2020-01-01'; " >/dev/null; b "$U" /; ok "neuer Tag: Kennungen weg, neuer Zufallswert" "$(sql 'select count(*) from besucher_heute')$([ "$A" != "$(sql 'select salz from besucher_salz')" ] && echo neu)$(sql 'select count(*) from besucher_salz')" 2neu1
 sql "insert into besuche values('startseite',date('now','localtime','-10 days'),100,1500),('startseite',date('now','localtime','-100 days'),1000,2000)" >/dev/null
 z(){ req r "$H&zeitraum=$1" >/dev/null; grep -o '<dd>[^<]*' "$T/out" | tr -d '\n' | sed 's/<dd>/ /g'; }
-ok "Auswertung 7 Tage, 30 Tage, 12 Monate" "$(z 7)|$(z 30)|$(z jahr)" " 4 5 $("$D/php.exe" -r 'echo ["So","Mo","Di","Mi","Do","Fr","Sa"][date("w")],date(", d.m.");')| 104 1.505 Fr, 18.12.| 1.104 3.505 September 2026"
+TAG=$("$D/php.exe" -r 'echo ["So","Mo","Di","Mi","Do","Fr","Sa"][date("w",strtotime("-10 days"))],date(", d.m.",strtotime("-10 days"));'); MONAT=$("$D/php.exe" -r 'echo ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"][date("n",strtotime("-100 days"))-1],date(" Y",strtotime("-100 days"));')
+ok "Auswertung 7 Tage, 30 Tage, 12 Monate" "$(z 7)|$(z 30)|$(z jahr)" " 4 5 $("$D/php.exe" -r 'echo ["So","Mo","Di","Mi","Do","Fr","Sa"][date("w")],date(", d.m.");')| 104 1.505 $TAG| 1.104 3.505 $MONAT"
 ok "Balken und Tabelle" "$(z 30 >/dev/null; grep -c '<g data-text' "$T/out")$(hat ': 100 Besucher, 1.500 Aufrufe')$(z jahr >/dev/null; grep -c '<g data-text' "$T/out")" 30ja12
-ok "leere Auswertung, falscher Zeitraum" "$(req r "/admin/seite.php?seite=ueber-uns&zeitraum[]=x")$(z quatsch)" "200  104 1.505 Fr, 18.12."
+ok "leere Auswertung, falscher Zeitraum" "$(req r "/admin/seite.php?seite=ueber-uns&zeitraum[]=x")$(z quatsch)" "200  104 1.505 $TAG"
 sql "update medien set id=id" >/dev/null; seq 1 20 | xargs -P 8 -I{} curl -s -o /dev/null -A "$U p{}" "$B/ueber-uns"; ok "20 Besucher gleichzeitig" "$(sql "select besucher from besuche where seite='ueber-uns'")" 21
 echo "--- PHP-Fehler:"; head -20 "$T/php.log" 2>/dev/null; echo fertig

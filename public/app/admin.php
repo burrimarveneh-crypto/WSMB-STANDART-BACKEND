@@ -176,6 +176,9 @@ function anmeldung_verlangen(bool $nur_admin = false, bool $zwei_faktor_pflicht 
     if (ist_admin()) {
         backend_adresse_merken();
     }
+    if (wartung_aktiv()) {
+        vorschau_erlauben();
+    }
     $frei = !$bereich || array_filter((array) $bereich, darf(...));
     if (($nur_admin && !ist_admin()) || !$frei) {
         http_response_code(403);
@@ -257,6 +260,7 @@ function wartet_auf_zweiten_faktor(): ?array
 function abmelden(): void
 {
     geraet_vergessen();
+    vorschau_beenden();
     $_SESSION = [];
     session_regenerate_id(true);
 }

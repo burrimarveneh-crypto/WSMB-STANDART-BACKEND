@@ -19,7 +19,7 @@ const MENUESYMBOLE = [
 function website_menue(): array
 {
     $menue = ['/admin/' => 'Übersicht'];
-    foreach (array_filter(BEREICHE, darf(...), ARRAY_FILTER_USE_KEY) as $bereich => [$name]) {
+    foreach (array_filter(array_diff_key(BEREICHE, array_flip(BEREICHE_KONTOMENUE)), darf(...), ARRAY_FILTER_USE_KEY) as $bereich => [$name]) {
         $menue['/admin/' . $bereich . '.php'] = $name;
     }
     return $menue;
@@ -34,6 +34,9 @@ function konto_menue(): array
         $menue['/admin/protokoll.php'] = 'Protokoll';
         $menue['/admin/system.php'] = 'System';
     }
+    foreach (array_filter(BEREICHE_KONTOMENUE, darf(...)) as $bereich) {
+        $menue['/admin/' . $bereich . '.php'] = BEREICHE[$bereich][0];
+    }
     return $menue;
 }
 
@@ -44,9 +47,10 @@ function menue_links(array $menue): void
         '/admin/benutzer-bearbeiten.php' => '/admin/benutzer.php',
         '/admin/zwei-faktor.php' => '/admin/konto.php',
         '/admin/bild.php' => '/admin/medien.php',
-        '/admin/anfrage.php' => '/admin/anfragen.php',
-        '/admin/seite.php' => '/admin/seiten.php',
-        '/admin/weiterleitungen.php' => '/admin/suchmaschinen.php',
+        '/admin/anfrage.php', '/admin/eingangsbestaetigung.php' => '/admin/anfragen.php',
+        '/admin/seite.php', '/admin/liste.php' => '/admin/seiten.php',
+        '/admin/wartung.php' => '/admin/system.php',
+        '/admin/weiterleitungen.php', '/admin/hauptadresse.php' => '/admin/suchmaschinen.php',
         '/admin/rechtstext.php', '/admin/dienste.php' => '/admin/rechtliches.php',
         default => $_SERVER['SCRIPT_NAME'],
     };
@@ -69,6 +73,8 @@ function darstellung(): string
 /** $zurueck: [Adresse, Text] für den Pfeil vor der Überschrift. $aktion: fertiges HTML rechts neben der Überschrift. */
 function admin_kopf(string $titel, bool $mit_menue = true, ?array $zurueck = null, string $aktion = ''): void
 {
+    // Erst sammeln, dann senden, damit bei einem Fehler die Fehlerseite erscheinen kann.
+    ob_start();
     ?>
 <!doctype html>
 <html lang="de" data-darstellung="<?= darstellung() ?>">

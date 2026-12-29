@@ -1,19 +1,30 @@
 # WSMB-Digital: neue Kundenwebsite einrichten
 
-Jeder Kunde bekommt ein eigenes Repository und eine eigene Website bei Hostinger. Inhalte, Konten und Bilder liegen nur dort.
+Backend und Design kommen getrennt auf den Server:
+
+| | Woher | Wohin |
+| --- | --- | --- |
+| **Backend** (der Kern) | für alle aus dem offiziellen Repository, per Klick unter **Updates** | `public_html` |
+| **Design** | eigenes Repository pro Kunde | `public_html/design` |
+| **Inhalte, Konten, Bilder** | entstehen im Backend | `daten`, neben `public_html` |
 
 ## 1. Projekt anlegen
-1. Auf GitHub die Vorlage öffnen und **Use this template → Create a new repository** wählen.
-2. Einen Namen vergeben, z. B. `kunde-mueller`, und **Private** auswählen.
+1. Im Ordner von WSMB-Digital ausführen, mit dem Namen des neuen Ordners:
+
+       bash werkzeuge/neuer-kunde.sh ../kunde-mueller
+
+   Der neue Ordner enthält das Beispieldesign, den Kern für die Vorschau und die Datei `installation.zip`.
+2. Auf GitHub ein leeres, **privates** Repository anlegen, z. B. `kunde-mueller`, und den Ordner dorthin hochladen. Der Kern bleibt dabei von selbst draußen.
 
 ## 2. Website bei Hostinger anlegen
 1. Neue Website vom Typ **PHP/HTML** anlegen, zuerst mit einer vorläufigen Domain.
-2. PHP **8.5** einstellen, mindestens nötig ist 8.3. Welche Versionen getestet sind, steht im Backend unter **System**. Dort steht auch, ob Erweiterungen fehlen.
-3. Unter **Git** das neue Repository verbinden:
+2. PHP **8.5** einstellen, mindestens nötig ist 8.3. Welche Versionen getestet sind, steht im Backend unter **System**. Dort zeigt die Systemprüfung auch, ob Erweiterungen fehlen.
+3. `installation.zip` im Dateimanager nach `public_html` hochladen, dort entpacken und die ZIP-Datei löschen. Das ist nur einmal nötig.
+4. Unter **Git** das Repository des Kunden verbinden:
    - Branch: `main`
-   - Quellverzeichnis: `public` (**wichtig**, sonst liegen alle Projektdateien offen im Netz)
-   - Zielverzeichnis: leer lassen (`public_html`)
-4. Bereitstellen.
+   - Quellverzeichnis: `public/design`
+   - Zielverzeichnis: `design` (**wichtig**, bleibt das Feld leer, überschreibt Hostinger das Backend)
+5. Bereitstellen. Vorher zeigt die Website nur „Hier entsteht eine neue Website“.
 
 ## 3. Einrichten
 1. `https://DOMAIN/admin/` öffnen.
@@ -26,24 +37,40 @@ Jeder Kunde bekommt ein eigenes Repository und eine eigene Website bei Hostinger
 2. Das Projekt in Claude Code öffnen und das Frontend beauftragen. Claude liest `CLAUDE.md`, `PROJEKT.md` und das Handbuch `DESIGN.md`.
 3. Zum Schluss prüfen lassen: `php werkzeuge/design-pruefen.php`
 4. Logo und Symbol für den Browser-Tab im Backend unter **Design** hochladen.
-5. Den E-Mail-Versand unter **Einstellungen** einrichten. Dafür bei Hostinger ein Postfach anlegen, z. B. `website@DOMAIN`. Darüber laufen neue Anfragen, Einladungen und „Passwort vergessen“.
+5. Den E-Mail-Versand unter **Einstellungen** einrichten. Dafür bei Hostinger ein Postfach anlegen, z. B. `website@DOMAIN`. Darüber laufen neue Anfragen, Einladungen und „Passwort vergessen“. Benachrichtigungen können an bis zu fünf Adressen gehen. Eine automatische Antwort an Besucher lässt sich unter **Anfragen** → **Eingangsbestätigung** einschalten.
 
 ## 5. Online gehen
 1. Die richtige Domain verbinden und sich einmal unter der neuen Adresse als Administrator anmelden. Erst dann führen Links aus „Passwort vergessen“ dorthin.
-2. Unter **Rechtliches** die Angaben ausfüllen, Impressum, Datenschutzerklärung und, falls vorhanden, den Cookie-Text prüfen und übernehmen. Dort auch festlegen, wann alte Anfragen automatisch gelöscht werden. Danach angemeldet alle Seiten der Website einmal öffnen und unter **Cookies und Dienste** nachsehen, ob etwas blockiert wurde. Die Textbausteine einmal von einem Anwalt prüfen lassen, bevor der erste Kunde sie nutzt.
-3. Ersetzt die Website eine alte: unter **SEO** → **Weiterleitungen** die alten Adressen auf die neuen Seiten leiten.
-4. Unter **SEO** die offenen Punkte im SEO-Check erledigen und die Website für Google freigeben.
+2. Die Domain im Hosting mit und ohne „www“ einrichten. Dann das Backend unter der gewünschten Schreibweise öffnen und sie unter **SEO** → **Hauptadresse** festlegen.
+3. Unter **Rechtliches** die Angaben ausfüllen, Impressum, Datenschutzerklärung und, falls vorhanden, den Cookie-Text prüfen und übernehmen. Dort auch festlegen, wann alte Anfragen automatisch gelöscht werden. Danach angemeldet alle Seiten der Website einmal öffnen und unter **Cookies und Dienste** nachsehen, ob etwas blockiert wurde. Die Textbausteine einmal von einem Anwalt prüfen lassen, bevor der erste Kunde sie nutzt.
+4. Ersetzt die Website eine alte: unter **SEO** → **Weiterleitungen** die alten Adressen auf die neuen Seiten leiten.
+5. Unter **SEO** die offenen Punkte im SEO-Check erledigen und die Website für Google freigeben.
 
 ## Updates
-Im Projekt des Kunden ausführen:
+Jedes Backend sieht einmal am Tag im offiziellen Repository nach, ob es eine neue Version gibt, und zeigt sie Administratoren in der Übersicht. Eingespielt wird nie etwas von selbst.
 
-    bash werkzeuge/kern-aktualisieren.sh ADRESSE-DER-VORLAGE
+**Einspielen:** im Backend unter **Updates** die Neuerungen ansehen, das Passwort eingeben und aktualisieren. Einrichten muss man dafür nichts. Das passiert dann:
+1. Das Backend lädt die neue Version herunter und prüft sie.
+2. Es sichert die Datenbank und tauscht den Kern aus. Besucher sehen solange einen kurzen Hinweis.
+3. Es ruft jede Seite einmal auf. Läuft eine nicht mehr, kommt der alte Stand zurück.
 
-Vorher unter **System** eine Datensicherung herunterladen. Danach lokal testen, committen und pushen. Die Datenbank wird beim ersten Aufruf gesichert und passt sich selbst an.
+Design, Inhalte und Bilder ändern sich nicht. Bricht der Server mittendrin ab, bringt sich das Backend nach zehn Minuten beim nächsten Aufruf selbst in Ordnung.
+
+Sollen auch Redakteure Updates einspielen, gib den Bereich unter **Benutzer** → **Was Redakteure sehen** frei.
+
+**Auf dem PC:** Bevor du am Design weiterarbeitest, im Projekt des Kunden den neuesten Kern für die Vorschau holen. Dasselbe gilt, wenn du das Projekt auf einem anderen PC neu herunterlädst:
+
+    bash werkzeuge/kern-aktualisieren.sh
+
+**Sicherheit:** Alle Backends vertrauen dem offiziellen Repository. Das GitHub-Konto deshalb immer mit Zwei-Faktor-Anmeldung schützen.
+
+Für größere Umbauten lässt sich die Website unter **System** → **Wartungsmodus** vorübergehend schließen. Wer angemeldet ist, sieht sie weiterhin.
+
+Läuft etwas nicht, stehen unter **System** die letzten Fehler.
 
 ## PHP-Version wechseln
 Das Backend warnt ein halbes Jahr, bevor es für die eingestellte Version keine Sicherheitsupdates mehr gibt. Dann:
-1. Das Projekt auf die neueste Version von WSMB-Digital aktualisieren.
+1. Im Backend unter **Updates** die neueste Version einspielen.
 2. Bei Hostinger eine neuere, getestete PHP-Version einstellen. Dabei werden die Erweiterungen auf den Standard zurückgesetzt.
 3. Unter **System** nachsehen, ob etwas fehlt, und die Website einmal durchklicken.
 

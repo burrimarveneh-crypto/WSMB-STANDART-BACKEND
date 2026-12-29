@@ -13,6 +13,8 @@ lauf=$(mktemp -d)
 if command -v cygpath >/dev/null; then
     lauf=$(cygpath -m "$lauf")
 fi
+# Kein Test fragt das echte GitHub.
+export WSMB_GITHUB=aus
 export WSMB_ROUTER="$PWD/tests/router.php"
 if command -v cygpath >/dev/null; then
     WSMB_ROUTER=$(cygpath -m "$WSMB_ROUTER")
@@ -36,7 +38,7 @@ for php in "$@"; do
             continue
         fi
         # Jede Version bekommt eigene Ports.
-        sed -E "s/\b80([12][0-9])\b/8$nummer\1/g; s/\b25(2[56])\b/3$nummer\1/g" "$test" > "$WSMB_LAUF/$name.sh"
+        sed -E "s/\b80([12][0-9])\b/8$nummer\1/g; s/\b25(2[5-9])\b/3$nummer\1/g" "$test" > "$WSMB_LAUF/$name.sh"
         bash "$WSMB_LAUF/$name.sh" > "$WSMB_LAUF/$name.txt" 2>&1 &
         laufend+=($!)
     done

@@ -21,7 +21,7 @@ function seiten(): array
             $adresse = $seite['adresse'];
             if (!preg_match('/^[a-z0-9-]+$/D', (string) $schluessel) || !preg_match('/^[a-z0-9-]*$/D', $adresse)
                 || in_array($adresse, [...$adressen, 'cookie-wahl', 'blockiert'], true) || is_dir(dirname(__DIR__) . '/' . $adresse) !== ($adresse === '')
-                || !is_file(seitendatei((string) $schluessel))) {
+                || !is_file(seitendatei((string) $schluessel)) || !texte_gueltig($seite['texte'] ?? [])) {
                 throw new RuntimeException('Die Seite „' . $schluessel . '“ in design/seiten.php ist nicht richtig angelegt.');
             }
             $adressen[] = $adresse;
@@ -63,7 +63,7 @@ function seite_laden(string $schluessel): ?array
     }
     $angaben = abfrage('SELECT titel, beschreibung, google FROM seiten WHERE schluessel = ?', [$schluessel])->fetch()
         ?: ['titel' => $seite['titel'] ?? '', 'beschreibung' => $seite['beschreibung'] ?? '', 'google' => (int) ($seite['google'] ?? true)];
-    return ['schluessel' => $schluessel] + $angaben + $seite + ['medien' => []];
+    return ['schluessel' => $schluessel] + $angaben + $seite + ['medien' => [], 'texte' => []];
 }
 
 function seite_nach_adresse(string $adresse): ?array
@@ -91,7 +91,7 @@ function seite_speichern(string $schluessel, array $werte): void
  * Alle Bildplätze einer Seite. 'zustand' ist original (Bild aus dem Design), ersetzt oder geloescht,
  * 'html' das fertige img-Element oder leer.
  */
-function seitenmedien(array $seite, string $groesse = 'gross', string $klasse = ''): array
+function seitenmedien(array $seite, string $groesse = 'gross', string $klasse = '', string $sizes = ''): array
 {
     $geaendert = abfrage(
         'SELECT platz, medien.* FROM seitenmedien LEFT JOIN medien ON medien.id = medium WHERE seite = ?',
@@ -110,23 +110,34 @@ function seitenmedien(array $seite, string $groesse = 'gross', string $klasse = 
             },
         ];
         $medien[$platz]['html'] = match ($medien[$platz]['zustand']) {
-            'original' => designbild_html($medium['datei'], $medium['alt'] ?? '', $klasse),
-            'ersetzt' => bild_html($bild, $groesse, $klasse),
+            'original' => designbild_html($medium['datei'], $medium['alt'] ?? '', $klasse, $sizes),
+            'ersetzt' => bild_html($bild, $groesse, $klasse, $sizes),
             'geloescht' => '',
         };
     }
     return $medien;
 }
 
-/** img-Element für ein Bild, das mit dem Design ausgeliefert wird. */
-function designbild_html(string $datei, string $alt, string $klasse = ''): string
+/**
+ * img-Element für ein Bild, das mit dem Design ausgeliefert wird. Liegen daneben verkleinerte Fassungen
+ * (ofen-600.webp, ofen-1200.webp, siehe werkzeuge/bilder-verkleinern.php), lädt das Handy die passende.
+ */
+function designbild_html(string $datei, string $alt, string $klasse = '', string $sizes = ''): string
 {
-    $pfad = dirname(__DIR__) . '/design/bilder/' . $datei;
-    if (!is_file($pfad)) {
+    $ordner = dirname(__DIR__) . '/design/bilder/';
+    if (!is_file($ordner . $datei)) {
         throw new RuntimeException('Das Bild design/bilder/' . $datei . ' fehlt.');
     }
-    $info = @getimagesize($pfad);
-    return '<img src="/design/bilder/' . e($datei) . '?v=' . filemtime($pfad) . '" alt="' . e($alt) . '"'
+    $adresse = fn (string $name): string => '/design/bilder/' . $name . '?v=' . filemtime($ordner . $name);
+    $info = @getimagesize($ordner . $datei);
+    $fassungen = [];
+    foreach (array_diff(BILD_GROESSEN, [BILD_GROESSEN['gross']]) as $breite) {
+        $klein = pathinfo($datei, PATHINFO_FILENAME) . '-' . $breite . '.webp';
+        if ($info && $breite < $info[0] && is_file($ordner . $klein)) {
+            $fassungen[$breite] = $adresse($klein);
+        }
+    }
+    return '<img src="' . e($adresse($datei)) . '"' . ($fassungen ? bild_fassungen($fassungen + [$info[0] => $adresse($datei)], $sizes) : '') . ' alt="' . e($alt) . '"'
         . ($info ? ' width="' . $info[0] . '" height="' . $info[1] . '"' : '') . ' loading="lazy"'
         . ($klasse !== '' ? ' class="' . e($klasse) . '"' : '') . '>';
 }

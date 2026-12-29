@@ -98,6 +98,7 @@ function formular_annehmen(array $seite): void
             formular_fertig($seite, $schluessel);
             if ($id > 0) {
                 anfrage_melden($id);
+                anfrage_bestaetigen($id);
             }
             exit;
         }

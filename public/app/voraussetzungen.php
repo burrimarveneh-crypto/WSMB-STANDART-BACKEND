@@ -4,6 +4,8 @@
  * deshalb hier nur einfache Schreibweisen ohne Typen verwenden.
  */
 
+require_once dirname(__FILE__) . '/meldungsseite.php';
+
 const PHP_MINDESTENS = '8.3.0';
 
 /** Gibt eine Erklärung zurück oder '', wenn alles da ist. */
@@ -22,12 +24,12 @@ if ($voraussetzung !== '') {
         echo $voraussetzung . "\n";
         exit(1);
     }
-    http_response_code(503);
-    header('Content-Type: text/html; charset=utf-8');
-    header('Cache-Control: no-store');
-    echo '<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-        . '<title>Gerade nicht erreichbar</title><h1>Diese Website ist gerade nicht erreichbar</h1>'
-        . '<p>Bitte versuche es später noch einmal.</p><p>Für den Betreiber: ' . htmlspecialchars($voraussetzung) . '</p></html>';
+    meldungsseite_kopf(503);
+    echo meldungsseite_html(
+        'Diese Website ist gerade nicht erreichbar',
+        'Bitte versuche es später noch einmal.',
+        '<p>Für den Betreiber: ' . htmlspecialchars($voraussetzung) . '</p>'
+    );
     exit;
 }
 unset($voraussetzung);

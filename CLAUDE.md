@@ -1,6 +1,6 @@
 # WSMB-Digital
 
-Eigenes Backend für Kundenwebsites, komplett selbst entwickelt mit HTML, CSS, JavaScript und PHP. Es wird pro Kunde einmal bei Hostinger installiert (Ablauf in `ANLEITUNG.md`).
+Eigenes Backend für Kundenwebsites, komplett selbst entwickelt mit HTML, CSS, JavaScript und PHP. Es wird pro Kunde einmal bei Hostinger installiert und holt sich Updates danach selbst (Ablauf in `ANLEITUNG.md`).
 
 Diese Datei gehört zum Kern und ist bei jedem Kunden gleich. Alles zu diesem Projekt steht in `PROJEKT.md`:
 
@@ -17,23 +17,25 @@ Diese Datei gehört zum Kern und ist bei jedem Kunden gleich. Alles zu diesem Pr
 - Zugangsdaten nie committen. Sie liegen auf dem Server außerhalb von `public_html`.
 
 ## Kern und Design
-- **Kern** (bei jedem Kunden gleich): `public/admin/`, `public/app/`, `public/assets/admin/`, `public/index.php`, `public/bild.php`, `public/.htaccess`, `werkzeuge/`, `ANLEITUNG.md`, `CLAUDE.md`, `DESIGN.md`. Updates ersetzen ihn komplett.
-- **Projekt** (pro Kunde): `public/design/` und `PROJEKT.md`.
+- **Kern** (bei jedem Kunden gleich): `public/admin/`, `public/app/`, `public/assets/admin/`, `public/index.php`, `public/bild.php`, `public/.htaccess`, `werkzeuge/`, `ANLEITUNG.md`, `CLAUDE.md`, `DESIGN.md`, `NEUERUNGEN.md`. Updates ersetzen ihn komplett.
+- **Projekt** (pro Kunde): `public/design/` und `PROJEKT.md`. Nur das liegt im Repository des Kunden. Den Kern holt dort `bash werkzeuge/kern-aktualisieren.sh`, vor jeder Arbeit am Design einmal ausführen.
 - **Daten** (pro Kunde, nicht in Git): `daten/` neben `public`.
 - Im Kern steht nichts, was nur für einen Kunden gilt: kein Firmenname, keine Domain. So etwas ist eine Einstellung oder gehört ins Design.
 - Produktname, Version: `PRODUKT` und `VERSION` in `public/app/bootstrap.php`. Bei jeder Änderung am Kern die Version erhöhen.
-- Kommt ein neuer Kernpfad dazu, ihn auch in `werkzeuge/kern-aktualisieren.sh` eintragen.
+- Kommt ein neuer Kernpfad dazu, ihn auch in `public/app/kernpfade.txt` eintragen.
+- Neue Version veröffentlichen: `VERSION` erhöhen, in `NEUERUNGEN.md` oben einen Abschnitt in einfacher Sprache ergänzen, nach der Freigabe pushen und den Stand mit `vX.Y.Z` markieren. Erst die Markierung macht die Version für Kunden sichtbar. Eine veröffentlichte Markierung nie verschieben.
 
 ## Aufbau
 - `public/app/bootstrap.php` lädt die Grundlagen, `frontend.php` gibt mit `kopfdaten()` den Kopf für jedes Design aus, `admin.php` ist für Adminseiten.
 - Jede Adminseite beginnt mit `admin_starten()` und `anmeldung_verlangen()`. Jedes Formular braucht `csrf_feld()`.
 - Rollen: `admin` (wir), `redakteur` (der Kunde). Welche Bereiche Redakteure sehen, stellt ein Administrator unter „Benutzer“ ein.
 - Jede Seite eines Bereichs beginnt mit `anmeldung_verlangen(bereich: '…')`. Neue Menüpunkte links in `BEREICHE` (`public/app/rechte.php`) eintragen, anfangs nur freigeben, wenn sie für jeden Kunden passen. Daraus entstehen Menü, Sperre und Auswahl. Links in andere Bereiche nur mit `darf()` oder `darf_oeffnen()` zeigen.
+- Updates (`public/app/update.php`, `kernwechsel.php`): Jedes Backend holt neue Versionen direkt aus dem offiziellen Repository, nur auf Klick, nie von selbst. Danach ruft es jede Seite auf und nimmt das Update zurück, wenn eine nicht mehr läuft. `kernwechsel.php` läuft bei jedem Aufruf als Erstes, auch mitten im Austausch: dort nichts aus anderen Dateien benutzen. Ein altes Backend spielt die neue Version ein, deshalb Aufbau des Pakets, `kernpfade.txt`, `X-Kernpruefung` und `X-Kernversion` nicht ändern.
 - Benutzer, Protokoll, System und E-Mail-Versand nie freigeben: `anmeldung_verlangen(nur_admin: true)`.
 - Änderungen im Adminbereich mit `protokollieren()` festhalten, nie Passwörter, Codes oder Links.
 - Menü links (`website_menue()`): alles, was die Website betrifft, abgesetzt darunter die Einstellungen des Backends. Konto, Benutzer, Protokoll und System gehören in `konto_menue()` oben rechts.
 - Ausgaben immer mit `e()`, Datenbankzugriffe immer mit `abfrage()` und Platzhaltern.
-- Seiten: Aufbau, Texte, Menü und Kopf stehen nur im Design (`public/design/seiten.php` und `seiten/`). Im Backend gibt es pro Seite nur Titel und SEO, Seitenmedien und Besucherzahlen. Keine Bearbeitung von Layout, Menü oder Kopf einbauen.
+- Seiten: Aufbau, Texte, Menü und Kopf stehen nur im Design (`public/design/seiten.php` und `seiten/`). Im Backend gibt es pro Seite nur Titel und SEO, die vom Design freigegebenen Texte und Listen, Seitenmedien und Besucherzahlen. Keine Bearbeitung von Layout, Menü oder Kopf einbauen.
 - Jedes Bild einer Seite in `design/seiten.php` eintragen und mit `seitenbild()` ausgeben. Den Schlüssel einer Seite nie ändern, daran hängen Besucherzahlen und Bilder.
 - Besucherzählung (`public/app/besuche.php`): ohne Cookies für Besucher, ohne fremde Dienste, dauerhaft nur Tageszahlen ohne Personenbezug. Neue Kennzahlen nur über `kennzahl_zaehlen()` und dann den Datenschutz-Baustein anpassen.
 - Analysen (`public/app/analyse.php`): Seite und PDF zeigen dieselben Daten aus `analyse_daten()`. Das PDF schreibt `public/app/pdf.php` selbst, ohne Bibliothek.
@@ -42,12 +44,19 @@ Diese Datei gehört zum Kern und ist bei jedem Kunden gleich. Alles zu diesem Pr
 - Formulare: Das Design legt in `public/design/formulare.php` die Felder fest, alles andere macht `public/app/formulare.php`. Anfragen immer erst speichern, dann benachrichtigen.
 - Rechtstexte: feste Bausteine in `public/app/rechtstexte/`, ein Land pro Datei. Bei jeder Textänderung das Datum `BAUSTEINE_…` hochsetzen. Auf die Website kommt nur die übernommene Fassung. Verarbeitet der Kern neue Daten von Besuchern, den Baustein dazu im selben Schritt anpassen.
 - Cookies und fremde Dienste (`public/app/dienste.php`): Das Design trägt sie in `public/design/dienste.php` ein. Daraus entstehen Banner, Cookie-Text, Datenschutzerklärung, CSP und die Anleitung aus `php werkzeuge/dienste.php`. Vor jedem Einbau eines Dienstes oder Plugins diesen Befehl ausführen. Neue bekannte Dienste mit belegten Angaben in `BEKANNTE_DIENSTE` ergänzen. Setzt der Kern selbst ein neues Cookie bei Besuchern, die Rechtstexte anpassen.
-- Tägliche Aufgaben (`public/app/aufgaben.php`): Sicherung, Löschfristen und Aufräumen. Den Anstoß gibt der erste Besuch am Tag, einen Zeitplan auf dem Server gibt es nicht.
+- Tägliche Aufgaben (`public/app/aufgaben.php`): Sicherung, Löschfristen, Aufräumen und Nachsehen nach neuen Versionen. Den Anstoß gibt der erste Besuch am Tag, einen Zeitplan auf dem Server gibt es nicht.
 - Sicherungen (`public/app/sicherung.php`) enthalten nur die Datenbank. Gelöschte Bilder deshalb mit `bilddateien_weglegen()` entfernen, nie direkt.
+- Pflegbare Texte (`public/app/texte.php`): Der Kunde ändert nur, was das Design unter `texte` in `design/seiten.php` freigibt. Bilder in Listen zählen in `bild_verwendung()` mit.
+- Bilder liegen in den Größen aus `BILD_GROESSEN` vor. Neue Größen erzeugt `bilder_ergaenzen()` für vorhandene Bilder nach.
+- Fehler (`public/app/fehler.php`): Abgefangene Ausnahmen mit `fehler_vermerken()` festhalten, nie mit `error_log()`. In `daten/fehler.log` kommen nur Meldung, Stelle und Seite, nie Eingaben. Fehlertexte deshalb ohne persönliche Daten schreiben.
+- Störungs- und Wartungsseite (`public/app/meldungsseite.php`) brauchen weder Datenbank noch Design.
+- Hauptadresse: Nur die Website wird umgeleitet, nie das Backend. Festlegen lässt sich nur die Adresse, unter der das Backend gerade läuft.
+- Eingangsbestätigung: nie Eingaben aus dem Formular in die E-Mail an den Besucher übernehmen, sonst lässt sie sich für Spam missbrauchen.
 - Links in E-Mails, die jemand ohne Anmeldung auslöst, nur mit `backend_adresse()` bauen, nie mit `basis_adresse()`.
 - Fehlversuche nur mit `anmeldeversuch_erlaubt()` und `versuche_vergessen()` zählen. Bekannte Geräte zählen dort für sich.
 - `entwurf.js` schützt Eingaben in allen Adminformularen. Passwörter nie in andere Feldtypen legen, sonst würden sie zwischengespeichert.
-- E-Mails nur über `mail_senden()`. Die Zugangsdaten liegen in `daten/mailversand.json` und gehören nie ins Protokoll oder in Fehlermeldungen.
+- E-Mails nur über `mail_senden()`.
+- Die Zugangsdaten für E-Mails liegen in `daten/mailversand.json` und gehören nie ins Protokoll oder in Fehlermeldungen.
 - Neue Einstellung der Website: ein Eintrag in `public/app/einstellungen.php`. Die oberste Ebene dort ist die Adminseite (Firmendaten, Rechtliches, Design, SEO).
 - `public/admin/einstellungen.php` gilt nur für das Backend: Aussehen (pro Benutzer) und E-Mail-Versand (nur Administratoren).
 - Adminseite „Design“ bleibt ganz einfach: Logo und Symbol im Browser-Tab. Farben und Schriften der Website stehen nur in `public/design/style.css`.
@@ -59,7 +68,7 @@ Diese Datei gehört zum Kern und ist bei jedem Kunden gleich. Alles zu diesem Pr
 - Der Code muss mit allen Versionen in `PHP_UPDATES_BIS` (`public/app/php_version.php`) laufen, zurzeit PHP 8.3 bis 8.6. Nichts benutzen, was erst neuere Versionen kennen oder was als veraltet gilt.
 - Nach jeder Änderung am Kern `bash tests/alle.sh PHP-ORDNER …` mit allen diesen Versionen ausführen und für Neues Tests ergänzen. Den Ordner `tests/` gibt es nur im Hauptprojekt.
 - Jedes Jahr im Herbst erscheint eine neue PHP-Version: Liste der veralteten Funktionen durchgehen, testen, dann in `PHP_UPDATES_BIS` eintragen. Bekommt die älteste keine Sicherheitsupdates mehr, erst alle Kunden umstellen, dann `PHP_MINDESTENS` erhöhen.
-- `public/app/voraussetzungen.php` und `public/index.php` müssen auch sehr altes PHP lesen können.
+- `public/app/voraussetzungen.php`, `public/app/meldungsseite.php` und `public/index.php` müssen auch sehr altes PHP lesen können.
 
 ## Arbeitsablauf
 1. Änderungen nur lokal machen.
@@ -68,8 +77,8 @@ Diese Datei gehört zum Kern und ist bei jedem Kunden gleich. Alles zu diesem Pr
 4. Danach die Testseite prüfen.
 
 ## Veröffentlichung
-- Hostinger veröffentlicht bei jedem Push auf `main` den Ordner `public/` nach `public_html`.
-- Ein Push auf `main` geht also sofort online.
-- Der Zielordner wird dabei ersetzt: keine Dateien direkt auf dem Server ablegen.
+- Im Projekt eines Kunden: Hostinger veröffentlicht bei jedem Push auf `main` den Ordner `public/design` nach `public_html/design`. Ein Push geht also sofort online.
+- Der Zielordner wird dabei ersetzt: im Ordner `design` keine Dateien direkt auf dem Server ablegen.
+- Im Hauptprojekt: Ein Push geht nirgends online. Erst eine Markierung `vX.Y.Z` bietet allen Kunden die Version als Update an.
 - `public/app/` und die PHP-Dateien in `public/design/` sind für Besucher per `.htaccess` gesperrt.
 - Die Google-Freigabe ist eine Einstellung und anfangs aus. Nur der Nutzer schaltet sie ein.

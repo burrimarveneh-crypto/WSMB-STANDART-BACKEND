@@ -3,7 +3,7 @@
 Dieses Handbuch ist für alle, die das Frontend einer Kundenwebsite bauen, vor allem für Claude. Es gehört zum Kern und passt immer zur installierten Version. Was hier nicht steht, gibt es für das Design nicht.
 
 ## Grundsatz
-- Das Backend liefert Daten und Funktionen. Aufbau, Texte und Aussehen stehen komplett im Design.
+- Das Backend liefert Daten und Funktionen. Aufbau, Texte und Aussehen stehen komplett im Design. Einzelne Texte und Listen kann das Design für den Kunden freigeben, siehe „Texte und Listen für den Kunden“.
 - Geändert wird nur `public/design/`. **Der Kern bleibt unberührt.** Fehlt eine Funktion, dem Nutzer Bescheid geben, statt sie im Kern oder im Design nachzubauen.
 - Im Design ist jedes HTML, CSS und JavaScript erlaubt. Schriften, Skripte und Bilder liegen lokal. Von fremden Servern kommt nur, was in `dienste.php` steht, siehe „Cookies, fremde Dienste und Plugins“.
 - Kein direkter Zugriff auf Datenbank, `$_GET`, `$_POST` oder Cookies.
@@ -11,16 +11,16 @@ Dieses Handbuch ist für alle, die das Frontend einer Kundenwebsite bauen, vor a
 ## Ablauf
 1. `PROJEKT.md` lesen: Wer ist der Kunde, was ist besprochen?
 2. Fehlende Angaben und Texte beim Nutzer erfragen. Keine Fakten, Preise, Kundenstimmen oder rechtlichen Angaben erfinden.
-3. Seiten in `seiten.php` festlegen, Formulare in `formulare.php`, dann `kopf.php`, `fuss.php`, die Seiten und `style.css` bauen. Das mitgelieferte Beispiel wird dabei ganz ersetzt.
+3. Mit dem Nutzer klären, was der Kunde später selbst ändern soll (Preise, Team, Neuigkeiten), und genau das unter `texte` freigeben. Seiten in `seiten.php` festlegen, Formulare in `formulare.php`, dann `kopf.php`, `fuss.php`, die Seiten und `style.css` bauen. Das mitgelieferte Beispiel wird dabei ganz ersetzt.
 4. Braucht die Website Videos, Karten, Statistik, Plugins oder Cookies: `php werkzeuge/dienste.php` ausführen und die Anleitung befolgen.
-5. `php werkzeuge/design-pruefen.php` ausführen und alle Fehler beheben. Hinweise prüfen.
+5. `php werkzeuge/bilder-verkleinern.php` ausführen, dann `php werkzeuge/design-pruefen.php` ausführen und alle Fehler beheben. Hinweise prüfen.
 6. Im Browser ansehen: Handy und Desktop, mit und ohne Bilder, Formular mit Fehlern und nach dem Absenden.
 7. Dem Nutzer die lokale Vorschau zeigen. Veröffentlicht wird erst nach seiner Freigabe.
 
 ## Dateien in `public/design/`
 | Datei | Aufgabe |
 | --- | --- |
-| `seiten.php` | Liste aller Seiten mit Adresse und Bildern |
+| `seiten.php` | Liste aller Seiten mit Adresse, Bildern und freigegebenen Texten |
 | `seiten/SCHLÜSSEL.php` | das komplette HTML einer Seite |
 | `formulare.php` | Formulare und ihre Felder (weglassen, wenn es keine gibt) |
 | `dienste.php` | fremde Dienste, Plugins und Cookies (weglassen, wenn es keine gibt) |
@@ -44,6 +44,7 @@ return [
         'medien' => [                    // jedes Bild und Logo im Inhalt der Seite
             'titelbild' => ['name' => 'Titelbild', 'datei' => 'ofen.webp', 'alt' => 'Pizza im Holzofen'],
         ],
+        // 'texte' => […]                // optional: siehe „Texte und Listen für den Kunden“
     ],
 ];
 ```
@@ -78,7 +79,11 @@ return [
 | --- | --- |
 | `e($text)` | Text sicher für HTML. Für **jeden** Wert aus dem Backend verwenden |
 | `einstellung('telefon')` | Angabe aus dem Backend als Text, leer wenn nicht ausgefüllt |
-| `seitenbild('titelbild', 'klasse', 'gross')` | fertiges `<img>` eines Platzes aus `seiten.php`. Klasse und Größe (`gross` bis 2000 px, `klein` bis 600 px) sind optional. Leer, wenn das Bild im Backend gelöscht wurde |
+| `seitenbild('titelbild', 'klasse', 'gross', '100vw')` | fertiges `<img>` eines Platzes aus `seiten.php`. Optional: Klasse, Größe (`gross` bis 2000 px, `mittel` bis 1200, `klein` bis 600) und Anzeigebreite (`sizes`). Leer, wenn das Bild im Backend gelöscht wurde |
+| `seitentext('vorstellung')` | freigegebener Text aus `seiten.php`, immer mit `e()` oder `absaetze()` ausgeben. Mit zweitem Wert der Text einer anderen Seite: `seitentext('hinweis', 'startseite')` |
+| `seitenliste('preise')` | alle Einträge einer freigegebenen Liste, z. B. `[['name' => '…', 'preis' => '…'], …]`. Kann leer sein |
+| `listenbild($eintrag['foto'], 'klasse', 'mittel', '15rem')` | `<img>` für ein Bild aus einer Liste, leer ohne Bild |
+| `absaetze($text)` | mehrzeiliger Text als sichere `<p>`-Absätze |
 | `menue_aktiv('kontakt')` | Attribut `aria-current="page"`, wenn diese Seite gerade offen ist |
 | `formular('kontakt')` | komplettes Formular, nach dem Absenden der Dank |
 | `rechtstext('impressum')`, `rechtstext('datenschutz')` | fertiger Rechtstext aus dem Backend, ohne `<h1>` |
@@ -116,6 +121,43 @@ Der Kunde kann jedes Bild aus `seiten.php` austauschen oder löschen. Deshalb:
 - Reiner Schmuck darf direkt ins CSS.
 - `seitenbild()` lädt Bilder erst beim Scrollen. Bilder als WebP oder JPG in höchstens 2000 px Breite ablegen.
 
+### Bildgrößen für Handys
+Große Bilder gibt es in mehreren Größen, der Browser lädt von selbst die passende.
+- Bilder aus dem Backend verkleinert der Kern. Für Bilder in `bilder/` nach jeder Änderung `php werkzeuge/bilder-verkleinern.php` ausführen. Es legt z. B. `ofen-600.webp` und `ofen-1200.webp` an. Sie gehören mit ins Repository, aber nicht in `seiten.php`.
+- Steht ein Bild nicht über die ganze Breite, die Anzeigebreite angeben, sonst lädt der Browser zu viel: `seitenbild('titelbild', sizes: '(min-width: 60rem) 50vw, 100vw')`.
+
+## Texte und Listen für den Kunden
+Nur was hier freigegeben ist, kann der Kunde im Backend ändern. Aufbau und Aussehen bleiben im Design. In `seiten.php` bei der Seite:
+```php
+'texte' => [
+    'hinweis' => ['Hinweis über der Karte', 'mehrzeilig', 'standard' => 'Dienstags Ruhetag.', 'hilfe' => 'Leer lassen, um ihn auszublenden.'],
+    'preise' => ['Preise', 'liste', 'felder' => [
+        'name' => ['Gericht', 'text', 'pflicht' => true],
+        'preis' => ['Preis', 'text', 'hilfe' => 'Zum Beispiel 9,50 €'],
+        'foto' => ['Foto', 'bild'],
+    ], 'standard' => [
+        ['name' => 'Margherita', 'preis' => '9,50 €'],
+    ]],
+],
+```
+- Aufbau: `'feld' => ['Name im Backend', Typ, weitere Angaben]`. Feldnamen nur aus `a-z`, `0-9` und `_`, in Listen nicht `id`.
+- Typen: `text`, `mehrzeilig`, `email`, `telefon`, `url`, `auswahl` (mit `optionen`), `datum` (kommt als JJJJ-MM-TT), `schalter` (`'1'` oder `'0'`) und `liste`. Nur in Listen auch `bild`. Einzelne Bilder gehören in `medien`.
+- Weitere Angaben: `standard` (gilt, bis der Kunde etwas ändert), `hilfe`, `pflicht`, `max` (Zeichen, sonst 200, bei `mehrzeilig` 2000).
+- Standardtexte sind echte Texte, keine erfundenen Angaben. Was noch fehlt, leer lassen.
+- **Feldnamen nie ändern**, wenn die Website online ist, sonst geht der Text des Kunden verloren.
+- Alles kann leer oder viel länger sein als gedacht. Überschriften und Kästen dann weglassen:
+```php
+<?php if ($preise = seitenliste('preise')): ?>
+<h2>Preise</h2>
+<ul>
+<?php foreach ($preise as $gericht): ?>
+    <li><?= listenbild($gericht['foto'], groesse: 'mittel', sizes: '10rem') ?><?= e($gericht['name']) ?> <?= e($gericht['preis']) ?></li>
+<?php endforeach; ?>
+</ul>
+<?php endif; ?>
+```
+- Sparsam freigeben: nur, was sich wirklich regelmäßig ändert. Überschriften und Werbetexte bleiben im Design. Telefon, Adresse und Öffnungszeiten stehen schon in den Einstellungen.
+
 ## Formulare: `formulare.php`
 ```php
 return [
@@ -137,7 +179,7 @@ return [
 - Weitere Angaben je Feld: `pflicht`, `hilfe`, `max` (Zeichen), `autocomplete`, bei `auswahl` `optionen`.
 - Ausgabe in der Seite: `<?= formular('kontakt') ?>`, jedes Formular höchstens einmal pro Seite. Kein eigenes `<form>` bauen.
 - Prüfen, Spamschutz, Speichern unter „Anfragen“ und Benachrichtigen erledigt der Kern. Alles funktioniert ohne JavaScript.
-- Ein E-Mail-Feld einbauen, sonst kann der Kunde nicht per Klick antworten. Nur abfragen, was wirklich gebraucht wird.
+- Ein E-Mail-Feld einbauen, sonst kann der Kunde nicht per Klick antworten und keine Eingangsbestätigung verschicken. Nur abfragen, was wirklich gebraucht wird.
 - Neben das Formular gehört ein Link zur Datenschutzerklärung.
 
 Klassen für das Aussehen: `.formular`, darin `.feld` (zusätzlich `.feld-text`, `.feld-schalter` usw.), `label`, `.freiwillig`, `.hilfe`, `.feldfehler`, `[aria-invalid]`, `button`. Meldung oben: `.formular-fehler`. Nach dem Absenden: `.formular-danke`.

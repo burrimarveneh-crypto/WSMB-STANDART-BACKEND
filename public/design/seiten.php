@@ -14,6 +14,9 @@ declare(strict_types=1);
  * medien        jedes Bild und Logo der Seite: name, datei (in bilder/) und alt (Bildbeschreibung).
  *               In der Seite steht dafür seitenbild('platz').
  *
+ * texte         optional: Texte und Listen, die der Kunde im Backend ändern darf: 'feld' => ['Name im Backend', Typ, …].
+ *               In der Seite stehen dafür seitentext('feld') und seitenliste('feld'), siehe DESIGN.md.
+ *
  * Dies hier ist ein neutrales Beispiel.
  */
 return [
@@ -27,6 +30,14 @@ return [
     'ueber-uns' => [
         'name' => 'Über uns',
         'adresse' => 'ueber-uns',
+        'texte' => [
+            'vorstellung' => ['Vorstellung', 'mehrzeilig', 'standard' => 'Hier stellt sich die Firma vor.'],
+            'team' => ['Team', 'liste', 'felder' => [
+                'name' => ['Name', 'text', 'pflicht' => true],
+                'aufgabe' => ['Aufgabe', 'text'],
+                'foto' => ['Foto', 'bild'],
+            ]],
+        ],
     ],
     'kontakt' => [
         'name' => 'Kontakt',

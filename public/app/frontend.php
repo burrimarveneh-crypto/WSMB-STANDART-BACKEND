@@ -16,11 +16,48 @@ function seite_ausgeben(array $seite): void
     require seitendatei($seite['schluessel']);
 }
 
-/** Das Bild eines Platzes aus design/seiten.php als img-Element. Leer, wenn es im Backend gelöscht wurde. */
-function seitenbild(string $platz, string $klasse = '', string $groesse = 'gross'): string
+/**
+ * Das Bild eines Platzes aus design/seiten.php als img-Element. Leer, wenn es im Backend gelöscht wurde.
+ * $sizes sagt dem Browser, wie breit das Bild angezeigt wird, z. B. '(min-width: 60rem) 50vw, 100vw'.
+ */
+function seitenbild(string $platz, string $klasse = '', string $groesse = 'gross', string $sizes = ''): string
 {
-    return seitenmedien(aktuelle_seite(), $groesse, $klasse)[$platz]['html']
+    return seitenmedien(aktuelle_seite(), $groesse, $klasse, $sizes)[$platz]['html']
         ?? throw new InvalidArgumentException('Das Bild „' . $platz . '“ steht nicht in design/seiten.php.');
+}
+
+/** Ein Text, den der Kunde pflegt, siehe 'texte' in design/seiten.php. Immer mit e() oder absaetze() ausgeben. */
+function seitentext(string $name, ?string $seite = null): string
+{
+    $seite ??= aktuelle_seite()['schluessel'] ?? '';
+    if ((seiten()[$seite]['texte'][$name][1] ?? 'liste') === 'liste') {
+        throw new InvalidArgumentException('Den Text „' . $name . '“ gibt es bei der Seite „' . $seite . '“ in design/seiten.php nicht.');
+    }
+    return seitentext_wert($seite, $name);
+}
+
+/** Alle Einträge einer Liste, die der Kunde pflegt: [[Feld => Wert, …], …]. Kann leer sein. */
+function seitenliste(string $name, ?string $seite = null): array
+{
+    $seite ??= aktuelle_seite()['schluessel'] ?? '';
+    if ((seiten()[$seite]['texte'][$name][1] ?? '') !== 'liste') {
+        throw new InvalidArgumentException('Die Liste „' . $name . '“ gibt es bei der Seite „' . $seite . '“ in design/seiten.php nicht.');
+    }
+    return array_map(fn (array $eintrag): array => array_diff_key($eintrag, ['id' => 1]), seitentext_wert($seite, $name));
+}
+
+/** Ein Bild aus einer Liste, z. B. listenbild($person['foto']). Leer, wenn keins gewählt ist. */
+function listenbild(string $wert, string $klasse = '', string $groesse = 'gross', string $sizes = ''): string
+{
+    $bild = $wert === '' ? null : bild_finden($wert);
+    return $bild ? bild_html($bild, $groesse, $klasse, $sizes) : '';
+}
+
+/** Mehrzeiliger Text als HTML: Leerzeilen trennen Absätze, einfache Umbrüche bleiben. */
+function absaetze(string $text): string
+{
+    $teile = array_filter(array_map(trim(...), preg_split('/\n\s*\n/', str_replace("\r", '', $text))), fn (string $teil): bool => $teil !== '');
+    return implode("\n", array_map(fn (string $teil): string => '<p>' . nl2br(e($teil)) . '</p>', $teile));
 }
 
 /** Attribut für Menülinks: markiert die Seite, auf der man gerade ist. */

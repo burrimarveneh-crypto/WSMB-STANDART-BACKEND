@@ -10,8 +10,8 @@ const PHP_UPDATES_BIS = ['8.3' => '2027-12-31', '8.4' => '2028-12-31', '8.5' => 
 const PHP_VORWARNUNG = 180;
 /** Ohne sie läuft die Website, aber nicht alles: Erweiterung => was dann fehlt. */
 const PHP_ERWEITERUNGEN = [
-    'gd' => 'Bilder hochladen', 'exif' => 'Handyfotos richtig herum drehen', 'zip' => 'Sicherung herunterladen',
-    'openssl' => 'E-Mails verschicken', 'zlib' => 'Analyse als PDF',
+    'gd' => 'Bilder hochladen', 'exif' => 'Handyfotos richtig herum drehen', 'zip' => 'Sicherung herunterladen und Updates',
+    'openssl' => 'E-Mails verschicken und nach Updates sehen', 'zlib' => 'Analyse als PDF',
 ];
 
 /** ['gut' => bool, 'schild' => kurzer Text, 'text' => Erklärung] */
@@ -39,10 +39,4 @@ function php_empfohlen(): string
 {
     $zweige = array_map(strval(...), array_keys(PHP_UPDATES_BIS));
     return reset($zweige) . ' bis ' . end($zweige);
-}
-
-/** Was wegen fehlender Erweiterungen nicht geht: [Erweiterung => Funktion]. */
-function php_erweiterungen_fehlen(): array
-{
-    return array_filter(PHP_ERWEITERUNGEN, fn (string $name): bool => !extension_loaded($name), ARRAY_FILTER_USE_KEY);
 }

@@ -1,0 +1,11 @@
+public/admin
+public/app
+public/assets/admin
+public/index.php
+public/bild.php
+public/.htaccess
+werkzeuge
+ANLEITUNG.md
+CLAUDE.md
+DESIGN.md
+NEUERUNGEN.md

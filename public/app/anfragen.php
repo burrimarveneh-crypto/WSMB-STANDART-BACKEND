@@ -48,6 +48,41 @@ function neue_anfragen(): int
     return (int) abfrage('SELECT COUNT(*) FROM anfragen WHERE gelesen = 0')->fetchColumn();
 }
 
+/** Alle Wörter müssen vorkommen, egal ob groß oder klein, auch mit Umlauten. Durchsucht Inhalt, Formular und Datum. */
+function anfrage_passt(array $anfrage, array $woerter): bool
+{
+    $text = $anfrage['formular'] . "\n" . date('d.m.Y', $anfrage['zeit']);
+    foreach ($anfrage['inhalt'] as $feld) {
+        $text .= "\n" . anfrage_anzeigewert($feld);
+    }
+    $text = mb_strtolower($text);
+    return !array_filter($woerter, fn (string $wort): bool => !str_contains($text, $wort));
+}
+
+/** Datumsangaben wie gewohnt, alles andere wie eingegeben. */
+function anfrage_anzeigewert(array $feld): string
+{
+    return $feld['typ'] === 'datum' && $feld['wert'] !== '' ? date('d.m.Y', (int) strtotime($feld['wert'])) : $feld['wert'];
+}
+
+/** Die neuesten zuerst. Ohne $anzahl alle. */
+function anfragen_suchen(string $suche = '', bool $nur_neue = false, int $ueberspringen = 0, ?int $anzahl = null): array
+{
+    $woerter = preg_split('/\s+/u', mb_strtolower($suche), flags: PREG_SPLIT_NO_EMPTY) ?: [];
+    $treffer = [];
+    foreach (abfrage('SELECT * FROM anfragen' . ($nur_neue ? ' WHERE gelesen = 0' : '') . ' ORDER BY id DESC') as $zeile) {
+        $anfrage = anfrage_aufbereiten($zeile);
+        if (($woerter && !anfrage_passt($anfrage, $woerter)) || $ueberspringen-- > 0) {
+            continue;
+        }
+        $treffer[] = $anfrage;
+        if ($anzahl !== null && count($treffer) >= $anzahl) {
+            break;
+        }
+    }
+    return $treffer;
+}
+
 /** Schickt die Benachrichtigung. Die Anfrage ist da längst gespeichert, ein Fehler wird nur vermerkt. */
 function anfrage_melden(int $id): void
 {
@@ -71,8 +106,42 @@ function anfrage_melden(int $id): void
             anfrage_wert($anfrage, 'email')
         );
     } catch (Throwable $fehler) {
-        error_log((string) $fehler);
-        $grund = $fehler instanceof MailFehler ? $fehler->getMessage() : 'Unbekannter Fehler.';
-        abfrage('UPDATE anfragen SET mail_fehler = ? WHERE id = ?', [$grund, $id]);
+        fehler_vermerken($fehler);
+        anfrage_mailfehler($id, 'Benachrichtigung', $fehler);
+    }
+}
+
+function anfrage_mailfehler(int $id, string $mail, Throwable $fehler): void
+{
+    $grund = $fehler instanceof MailFehler ? $fehler->getMessage() : 'Unbekannter Fehler.';
+    abfrage("UPDATE anfragen SET mail_fehler = TRIM(mail_fehler || ' ' || ?) WHERE id = ?", [$mail . ': ' . $grund, $id]);
+}
+
+/**
+ * Automatische Antwort an den Besucher. Der Text ist fest und enthält nichts aus dem Formular, und jede Adresse bekommt
+ * höchstens eine am Tag: So kann niemand über das Formular fremde Postfächer mit eigenen Texten füllen.
+ */
+function anfrage_bestaetigen(int $id): void
+{
+    $einstellungen = mail_einstellungen();
+    $email = strtolower(anfrage_wert(anfrage_laden($id), 'email'));
+    if ($einstellungen === null || $email === '' || einstellung('bestaetigung_an') !== '1') {
+        return;
+    }
+    foreach (abfrage('SELECT * FROM anfragen WHERE id < ? AND zeit > ?', [$id, time() - 86400]) as $zeile) {
+        if (strtolower(anfrage_wert(anfrage_aufbereiten($zeile), 'email')) === $email) {
+            return;
+        }
+    }
+    $text = einstellung('bestaetigung_text') . "\n\n" . implode("\n", array_filter([
+        einstellung('firmenname'),
+        einstellung('telefon') === '' ? '' : 'Telefon: ' . einstellung('telefon'),
+        einstellung('email') === '' ? '' : 'E-Mail: ' . einstellung('email'),
+    ])) . "\n";
+    try {
+        mail_senden(['an' => $email] + $einstellungen, einstellung('bestaetigung_betreff'), $text, einstellung('email'), true);
+    } catch (Throwable $fehler) {
+        fehler_vermerken($fehler);
+        anfrage_mailfehler($id, 'Eingangsbestätigung', $fehler);
     }
 }

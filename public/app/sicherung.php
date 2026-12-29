@@ -62,7 +62,8 @@ function sicherungen_ordner(): string
     return $ordner;
 }
 
-function sicherung_anlegen(PDO $db, string $art): void
+/** Gibt den Dateinamen zurück. */
+function sicherung_anlegen(PDO $db, string $art): string
 {
     $ziel = sicherungen_ordner() . '/' . date('Y-m-d-His') . '-' . $art . '.sqlite';
     $neu = $ziel . '.' . bin2hex(random_bytes(4)) . '.neu';
@@ -72,6 +73,7 @@ function sicherung_anlegen(PDO $db, string $art): void
         if (!rename($neu, $ziel)) {
             throw new RuntimeException('Sicherung kann nicht gespeichert werden.');
         }
+        return basename($ziel);
     } finally {
         if (is_file($neu)) {
             unlink($neu);
@@ -121,8 +123,10 @@ function sicherungen_aufraeumen(): void
 /**
  * Ersetzt alle Inhalte durch den Stand einer Sicherung, ganz oder gar nicht. Vorher wird der jetzige Stand gesichert.
  * Danach sind alle abgemeldet: Sonst könnten alte Sitzungen und Zugangslinks wieder gelten.
+ * Ein abgebrochenes Update nimmt mit $nach_update nur seine eigenen Änderungen zurück. Dann bleibt man angemeldet, und die
+ * Datenbank wird nicht wieder angepasst: In migrationen/ liegen zu dem Zeitpunkt noch die Dateien der neuen Version.
  */
-function sicherung_zurueckspielen(string $name): void
+function sicherung_zurueckspielen(string $name, bool $nach_update = false): void
 {
     if (!isset(sicherungen()[$name])) {
         throw new InvalidArgumentException('Diese Sicherung gibt es nicht.');
@@ -135,7 +139,7 @@ function sicherung_zurueckspielen(string $name): void
         if ($db->query('PRAGMA sicherung.integrity_check')->fetchColumn() !== 'ok') {
             throw new RuntimeException('Die Sicherung ist beschädigt.');
         }
-        transaktion($db, function () use ($db): void {
+        transaktion($db, function () use ($db, $nach_update): void {
             $tabellen = "type = 'table' AND name NOT LIKE 'sqlite_%'";
             foreach ($db->query("SELECT name FROM main.sqlite_master WHERE $tabellen")->fetchAll(PDO::FETCH_COLUMN) as $tabelle) {
                 $db->exec('DROP TABLE main."' . $tabelle . '"');
@@ -148,17 +152,21 @@ function sicherung_zurueckspielen(string $name): void
                 $db->exec($sql);
             }
             $db->exec('PRAGMA main.user_version = ' . (int) $db->query('PRAGMA sicherung.user_version')->fetchColumn());
-            abfrage(
-                'UPDATE benutzer SET sitzungsversion = ? + id, einladung_hash = NULL, einladung_bis = NULL',
-                [random_int(1000000, 1000000000000)]
-            );
+            if (!$nach_update) {
+                abfrage(
+                    'UPDATE benutzer SET sitzungsversion = ? + id, einladung_hash = NULL, einladung_bis = NULL',
+                    [random_int(1000000, 1000000000000)]
+                );
+            }
         });
     } finally {
         $db->exec('DETACH DATABASE sicherung');
         $db->exec('PRAGMA foreign_keys = ON');
     }
-    // Die Sicherung kann von einer älteren Version stammen.
-    migrieren($db);
+    if (!$nach_update) {
+        // Die Sicherung kann von einer älteren Version stammen.
+        migrieren($db);
+    }
     alle_einstellungen(true);
     bilder_zurueckholen();
 }

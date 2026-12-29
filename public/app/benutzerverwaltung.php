@@ -41,7 +41,7 @@ function mail_an(string $email, string $betreff, string $text): true|null|string
         mail_senden(['an' => $email] + $einstellungen, $betreff, $text);
         return true;
     } catch (Throwable $fehler) {
-        error_log((string) $fehler);
+        fehler_vermerken($fehler);
         return $fehler instanceof MailFehler ? $fehler->getMessage() : 'Unbekannter Fehler.';
     }
 }

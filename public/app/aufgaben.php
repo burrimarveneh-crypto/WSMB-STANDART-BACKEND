@@ -2,8 +2,8 @@
 declare(strict_types=1);
 
 /*
- * Einmal am Tag: Sicherung anlegen, alte Sicherungen, Bilder und Anfragen löschen. Ein Zeitplan auf dem Server ist
- * nicht nötig, den Anstoß gibt der erste Besuch der Website oder der Übersicht im Backend.
+ * Einmal am Tag: Sicherung anlegen, alte Sicherungen, Bilder, Anfragen und Fehlermeldungen löschen, fehlende Bildgrößen
+ * ergänzen und nach einer neuen Version sehen. Ein Zeitplan auf dem Server ist nicht nötig, den Anstoß gibt der erste Besuch der Website oder der Übersicht im Backend.
  */
 
 /** Auswahl unter „Rechtliches“ => Monate. Ohne Auswahl wird nichts gelöscht. */
@@ -27,11 +27,11 @@ function taegliche_aufgaben(): void
     }
     if (aufgaben_faellig()) {
         file_put_contents(daten_pfad('letzter-lauf.txt'), date('Y-m-d'));
-        foreach (['taegliche_sicherung', 'alte_anfragen_loeschen', 'sicherungen_aufraeumen', 'bilder_aufraeumen'] as $aufgabe) {
+        foreach (['taegliche_sicherung', 'alte_anfragen_loeschen', 'sicherungen_aufraeumen', 'bilder_aufraeumen', 'bilder_ergaenzen', 'alte_fehler_loeschen', 'version_pruefen'] as $aufgabe) {
             try {
                 $aufgabe();
             } catch (Throwable $fehler) {
-                error_log((string) $fehler);
+                fehler_vermerken($fehler);
             }
         }
     }
@@ -56,6 +56,15 @@ function alte_anfragen_loeschen(): void
             "INSERT INTO protokoll (zeit, wer, aktion, details, ip) VALUES (?, 'Automatisch', 'Alte Anfragen gelöscht', ?, '')",
             [time(), 'Anzahl: ' . $anzahl]
         );
+    }
+}
+
+/** Am Ende eines Besuchs der Website. Niemand wartet darauf. */
+function tagesaufgaben_anstossen(): void
+{
+    if (aufgaben_faellig()) {
+        verbindung_beenden();
+        taegliche_aufgaben();
     }
 }
 

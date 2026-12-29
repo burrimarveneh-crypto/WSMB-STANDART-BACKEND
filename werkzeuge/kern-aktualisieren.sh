@@ -1,26 +1,46 @@
 #!/usr/bin/env bash
-# Holt den aktuellen Kern von WSMB-Digital in ein Kundenprojekt.
-# Aufruf im Projektordner: bash werkzeuge/kern-aktualisieren.sh ADRESSE-DER-VORLAGE
-# Design, PROJEKT.md und Inhalte bleiben unberührt. Es wird nichts committet und nichts veröffentlicht.
+# Holt den Kern von WSMB-Digital in ein Kundenprojekt auf dem PC, zum Beispiel für die Vorschau beim Bauen des Designs.
+# Aufruf im Projektordner: bash werkzeuge/kern-aktualisieren.sh [VERSION]
+# Ohne VERSION (z. B. v0.2.0) die neueste. Design, PROJEKT.md und Daten bleiben unberührt. Die Website wird davon nicht verändert:
+# Dort spielt man Updates im Backend unter „Updates“ ein.
 set -euo pipefail
 
 main() {
-    local vorlage="${1:?Bitte die Adresse der Vorlage angeben}"
-    local kern=(public/admin public/app public/assets/admin public/index.php public/bild.php public/.htaccess werkzeuge ANLEITUNG.md CLAUDE.md DESIGN.md)
+    local vorlage="${WSMB_VORLAGE:-https://github.com/burrimarveneh-crypto/WSMB-STANDART-BACKEND.git}"
+    local version="${1:-}" pfad liste
     cd "$(git rev-parse --show-toplevel)"
-    if [ -n "$(git status --porcelain)" ]; then
-        echo "Es gibt nicht gesicherte Änderungen. Bitte zuerst committen." >&2
+    if git ls-files --error-unmatch public/app/bootstrap.php > /dev/null 2>&1; then
+        echo "In diesem Repository gehört der Kern selbst dazu. Hier wird nichts ersetzt." >&2
         exit 1
     fi
-    git fetch --quiet "$vorlage" main
-    # Erst prüfen, ob alles da ist, dann ersetzen. So verschwinden auch gelöschte Dateien.
-    for pfad in "${kern[@]}"; do
-        git cat-file -e "FETCH_HEAD:$pfad"
-    done
-    git rm -r --quiet --ignore-unmatch -- "${kern[@]}"
-    git checkout FETCH_HEAD -- "${kern[@]}"
-    grep -o "VERSION = '[^']*'" public/app/bootstrap.php
-    git status --short
+    if [ -z "$version" ]; then
+        version=$(git ls-remote --tags --refs "$vorlage" 'v*' | sed 's#.*refs/tags/##' | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V | tail -n 1)
+    fi
+    if ! [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        echo "Das ist keine Version: „$version“. Richtig ist zum Beispiel v0.2.0." >&2
+        exit 1
+    fi
+    zwischen=$(mktemp -d)
+    trap 'rm -rf -- "$zwischen"' EXIT
+    git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$version" "$vorlage" "$zwischen/kern"
+    liste="$zwischen/kern/public/app/kernpfade.txt"
+    if ! grep -qF "const VERSION = '${version#v}';" "$zwischen/kern/public/app/bootstrap.php" || [ ! -s "$liste" ]; then
+        echo "$version ist unvollständig. Es wurde nichts geändert." >&2
+        exit 1
+    fi
+    # Erst prüfen, ob alles da ist, dann ersetzen. So verschwinden auch Dateien, die es nicht mehr gibt.
+    while IFS= read -r pfad; do
+        if [ ! -e "$zwischen/kern/$pfad" ] || [[ "$pfad" == *..* || "$pfad" == /* || "$pfad" == public/design* ]]; then
+            echo "$version ist unvollständig: $pfad. Es wurde nichts geändert." >&2
+            exit 1
+        fi
+    done < <(tr -d '\r' < "$liste" | grep .)
+    while IFS= read -r pfad; do
+        mkdir -p "$(dirname "$pfad")"
+        rm -rf -- "./$pfad"
+        cp -R "$zwischen/kern/$pfad" "$pfad"
+    done < <(tr -d '\r' < "$liste" | grep .)
+    echo "Kern $version liegt bereit."
 }
 
 # Als Funktion, weil das Skript sich beim Aktualisieren selbst ersetzt.

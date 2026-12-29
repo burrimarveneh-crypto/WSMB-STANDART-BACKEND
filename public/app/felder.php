@@ -4,7 +4,7 @@ declare(strict_types=1);
 /*
  * Felder für Formulare: [Beschriftung, Typ, weitere Angaben].
  * Typen: text, mehrzeilig, email, telefon, url, bild, schalter ('1' oder '0'),
- * auswahl ('optionen'), nur für Formulare der Website auch datum.
+ * auswahl ('optionen'), datum (JJJJ-MM-TT).
  * Weitere Angaben: pflicht, hilfe, standard, max (Zeichen), muster ([regulärer Ausdruck, Fehlertext]).
  */
 

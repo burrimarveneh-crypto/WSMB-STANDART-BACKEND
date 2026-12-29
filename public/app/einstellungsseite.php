@@ -1,11 +1,14 @@
 <?php
 declare(strict_types=1);
 
-/** Komplette Adminseite für eine Gruppe aus einstellungs_gruppen(), z. B. 'firmendaten'. $davor gibt etwas über dem Formular aus. */
-function einstellungsseite(string $titel, string $seite, ?callable $davor = null): void
+/**
+ * Komplette Adminseite für eine Gruppe aus einstellungs_gruppen(), z. B. 'firmendaten'. $davor gibt etwas über dem Formular aus.
+ * $bereich nennt den Bereich aus BEREICHE, wenn er anders heißt als die Seite.
+ */
+function einstellungsseite(string $titel, string $seite, ?callable $davor = null, bool $nur_admin = false, ?string $bereich = null, ?array $zurueck = null): void
 {
     admin_starten();
-    anmeldung_verlangen(bereich: $seite);
+    $nur_admin ? anmeldung_verlangen(nur_admin: true) : anmeldung_verlangen(bereich: $bereich ?? $seite);
 
     $gruppen = einstellungs_gruppen()[$seite];
     $felder = array_merge(...array_values($gruppen));
@@ -27,7 +30,7 @@ function einstellungsseite(string $titel, string $seite, ?callable $davor = null
         }
     }
 
-    admin_kopf($titel);
+    admin_kopf($titel, zurueck: $zurueck);
     fehlermeldung($fehler ? 'Noch nicht gespeichert. Bitte prüfe die markierten Felder.' : null);
     if ($davor) {
         $davor();
