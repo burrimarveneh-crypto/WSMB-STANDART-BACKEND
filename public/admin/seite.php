@@ -10,7 +10,7 @@ $seite = seite_laden($schluessel) ?? weiterleiten('/admin/seiten.php');
 $hier = '/admin/seite.php?seite=' . $schluessel;
 $werte = ['google' => (string) $seite['google']] + $seite;
 $fehler = [];
-$meldung = null;
+$meldung = $schutzfehler = null;
 $platz = eingabe('platz');
 $medium = $seite['medien'][$platz] ?? null;
 // Texte und Listen, die das Design freigibt. Der Vorsatz verhindert doppelte Feldnamen auf dieser Seite.
@@ -70,6 +70,24 @@ switch (eingabe('aktion')) {
             protokollieren('Reihenfolge geändert', $seite['name'] . ': ' . $listen[$feldname][0]);
         }
         weiterleiten($hier . '#liste-' . (isset($listen[$feldname]) ? $feldname : ''));
+    case 'schutz':
+        if (!schutz_moeglich($schluessel)) {
+            weiterleiten($hier);
+        }
+        if (mb_strlen(eingabe('seitenpasswort')) < SCHUTZ_MINDESTLAENGE) {
+            $schutzfehler = 'Bitte mindestens ' . SCHUTZ_MINDESTLAENGE . ' Zeichen eingeben.';
+            $meldung = 'Noch nicht gespeichert. Das Passwort ist zu kurz.';
+            break;
+        }
+        schutz_setzen($schluessel, eingabe('seitenpasswort'));
+        protokollieren('Passwortschutz gesetzt', $seite['name']);
+        hinweis_setzen('Die Seite ist jetzt mit diesem Passwort geschützt.');
+        weiterleiten($hier . '#schutz');
+    case 'schutz-aufheben':
+        schutz_setzen($schluessel, '');
+        protokollieren('Passwortschutz aufgehoben', $seite['name']);
+        hinweis_setzen('Die Seite ist wieder für alle offen.');
+        weiterleiten($hier . '#schutz');
     case 'bild':
         [$bild, $problem] = feld_pruefen(['Bild', 'bild', 'pflicht' => true], $_POST['bild'] ?? '');
         if (!$medium || $problem !== null) {
@@ -220,6 +238,30 @@ foreach ($listen as $name => $feld):
 <?php endforeach; ?>
     </ul>
 </section>
+
+<?php if (schutz_moeglich($schluessel)): $geschuetzt = ist_geschuetzt($schluessel); ?>
+<section class="karte" id="schutz">
+    <h2>Passwortschutz<?= $geschuetzt ? '<span class="marker gut">Geschützt</span>' : '' ?></h2>
+    <p><?= $geschuetzt ? 'Besucher sehen diese Seite und ihre Dateien nur mit dem Passwort. Google zeigt sie nicht.' : 'Mit einem Passwort sehen nur die Leute diese Seite, denen du es gibst. Das gilt auch für Einträge und Dateien, die zu ihr gehören.' ?></p>
+    <form method="post" action="<?= e($hier) ?>#schutz" novalidate>
+        <?= csrf_feld() ?>
+<?php formularfeld('seitenpasswort', $geschuetzt ? 'Neues Passwort' : 'Passwort', '', ['typ' => 'password', 'pflicht' => true, 'autocomplete' => 'new-password', 'fehler' => $schutzfehler,
+    'hilfe' => 'Mindestens ' . SCHUTZ_MINDESTLAENGE . ' Zeichen, nicht dein eigenes. Notiere es dir, es lässt sich später nicht mehr anzeigen.' . ($geschuetzt ? ' Nach einer Änderung müssen alle das neue eingeben.' : '')]); ?>
+        <button class="knopf" name="aktion" value="schutz"><?= $geschuetzt ? 'Passwort ändern' : 'Seite schützen' ?></button>
+    </form>
+    <p class="hilfe">Bilder sind nicht geschützt, wenn jemand ihre genaue Adresse kennt. Vertrauliches deshalb nur als Text oder Datei.<?= $geschuetzt ? '' : ' Beim ersten Mal ändert sich auch die Datenschutzerklärung. ' . (darf('rechtliches') ? 'Prüfe und übernimm sie danach unter „Rechtliches“.' : 'Sag dem Bescheid, der sich um die Rechtstexte kümmert.') ?></p>
+<?php if ($geschuetzt): ?>
+    <details>
+        <summary>Schutz aufheben</summary>
+        <p>Danach kann jeder diese Seite und ihre Dateien sehen.</p>
+        <form method="post" action="<?= e($hier) ?>">
+            <?= csrf_feld() ?>
+            <button class="knopf gefahr" name="aktion" value="schutz-aufheben">Für alle öffnen</button>
+        </form>
+    </details>
+<?php endif; ?>
+</section>
+<?php endif; ?>
 
 <section class="karte" id="besucher">
     <h2>Besucher</h2>

@@ -33,7 +33,11 @@ if ($adresse === 'cookie-wahl') {
 if ($adresse === 'blockiert') {
     blockiert_melden();
 }
-$seite = seite_nach_adresse($adresse === 'index.php' ? '' : $adresse);
+if (preg_match('~^dateien/(\d{1,9})/([a-z][a-z0-9_]*)$~D', $adresse, $teile)) {
+    // Gibt es die Datei nicht oder ist sie geschützt, geht es unten mit der Fehlerseite weiter.
+    eintragsdatei_ausliefern((int) $teile[1], $teile[2]);
+}
+$seite = seite_nach_adresse($adresse === 'index.php' ? '' : $adresse) ?? seite_zu_eintrag($adresse);
 
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
@@ -56,8 +60,12 @@ if ($pfad !== '/' . $seite['adresse']) {
     header('Location: /' . $seite['adresse'], true, 301);
     exit;
 }
-if (!$seite['google'] || !darf_zu_google()) {
+if (!seite_bei_google($seite)) {
     header('X-Robots-Tag: noindex, nofollow');
+}
+if (!seite_offen($seite['schluessel'])) {
+    schutz_ausgeben($seite);
+    exit;
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     formular_annehmen($seite);
@@ -71,6 +79,6 @@ if (ist_kernpruefung()) {
 }
 // Die Seite nach dem Absenden eines Formulars oder einer Cookie-Auswahl ist kein neuer Besuch.
 if (!isset($_GET['gesendet']) && !isset($_GET['cookies'])) {
-    besuch_zaehlen($seite['schluessel']);
+    besuch_zaehlen($seite['zaehlen'] ?? $seite['schluessel']);
 }
 tagesaufgaben_anstossen();

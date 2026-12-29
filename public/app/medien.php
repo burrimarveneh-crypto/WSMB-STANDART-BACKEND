@@ -254,7 +254,7 @@ function bild_verwendung(int $id): array
             $orte[] = $feld[0];
         }
     }
-    return [...$orte, ...bild_in_listen($id)];
+    return [...$orte, ...bild_in_listen($id), ...bild_in_eintraegen($id)];
 }
 
 /** Nimmt alle Dateien aus dem Formularfeld bilder[] an. Gibt [Anzahl, Fehlertexte] zurück. */

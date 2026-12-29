@@ -19,8 +19,8 @@ const MENUESYMBOLE = [
 function website_menue(): array
 {
     $menue = ['/admin/' => 'Übersicht'];
-    foreach (array_filter(array_diff_key(BEREICHE, array_flip(BEREICHE_KONTOMENUE)), darf(...), ARRAY_FILTER_USE_KEY) as $bereich => [$name]) {
-        $menue['/admin/' . $bereich . '.php'] = $name;
+    foreach (array_filter(array_diff_key(bereiche(), array_flip(BEREICHE_KONTOMENUE)), darf(...), ARRAY_FILTER_USE_KEY) as $bereich => [$name]) {
+        $menue[bereichsadresse($bereich)] = $name;
     }
     return $menue;
 }
@@ -51,6 +51,7 @@ function menue_links(array $menue): void
         '/admin/bild.php' => '/admin/medien.php',
         '/admin/anfrage.php', '/admin/eingangsbestaetigung.php' => '/admin/anfragen.php',
         '/admin/seite.php', '/admin/liste.php' => '/admin/seiten.php',
+        '/admin/inhalte.php', '/admin/inhalt.php' => '/admin/inhalte.php?art=' . (is_string($_GET['art'] ?? null) ? $_GET['art'] : ''),
         '/admin/wartung.php' => '/admin/system.php',
         '/admin/weiterleitungen.php', '/admin/hauptadresse.php' => '/admin/suchmaschinen.php',
         '/admin/rechtstext.php', '/admin/dienste.php' => '/admin/rechtliches.php',
@@ -59,7 +60,7 @@ function menue_links(array $menue): void
     $neu = darf('anfragen') ? neue_anfragen() : 0;
     foreach ($menue as $pfad => $text) {
         echo '<a href="' . e($pfad) . '"' . ($pfad === $aktuell ? ' aria-current="page"' : '') . '>'
-            . (isset(MENUESYMBOLE[$pfad]) ? symbol(MENUESYMBOLE[$pfad]) : '') . '<span>' . e($text) . '</span>'
+            . (str_starts_with($pfad, '/admin/inhalte.php') ? symbol('inhalte') : (isset(MENUESYMBOLE[$pfad]) ? symbol(MENUESYMBOLE[$pfad]) : '')) . '<span>' . e($text) . '</span>'
             . ($pfad === '/admin/anfragen.php' && $neu ? '<span class="anzahl">' . $neu . '<span class="unsichtbar"> neu</span></span>' : '')
             . "</a>\n";
     }

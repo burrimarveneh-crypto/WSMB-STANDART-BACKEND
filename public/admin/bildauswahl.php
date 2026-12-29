@@ -3,7 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/../app/admin.php';
 admin_starten();
 // Alle Bereiche, in denen man ein Bild aussuchen kann.
-anmeldung_verlangen(bereich: ['medien', 'seiten', 'design', 'suchmaschinen']);
+anmeldung_verlangen(bereich: ['medien', 'seiten', 'design', 'suchmaschinen', ...inhaltsbereiche()]);
 
 // Inhalt des Auswahlfensters, wird von bildauswahl.js geladen.
 $fehler = [];

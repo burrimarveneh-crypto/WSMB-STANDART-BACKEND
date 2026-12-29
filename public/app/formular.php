@@ -15,8 +15,9 @@ function formularfeld(string $name, string $beschriftung, string $wert = '', arr
         . ($fehler ? ' aria-invalid="true"' : '');
 
     echo '<div class="feld"><label for="' . e($name) . '">' . e($beschriftung) . '</label>';
-    if ($typ === 'mehrzeilig') {
-        echo '<textarea rows="4"' . $attribute . ">\n" . e($wert) . '</textarea>';
+    if (in_array($typ, ['mehrzeilig', 'formatiert'], true)) {
+        // Die Knöpfe zum Formatieren setzt admin.js dazu.
+        echo '<textarea rows="' . ($typ === 'formatiert' ? '12" data-formatieren' : '4"') . $attribute . ">\n" . e($wert) . '</textarea>';
     } elseif ($typ === 'auswahl') {
         echo '<select' . $attribute . '><option value="">Bitte wählen</option>';
         foreach ($optionen['optionen'] as $option) {
@@ -35,6 +36,8 @@ function formularfeld(string $name, string $beschriftung, string $wert = '', arr
     echo "</div>\n";
 }
 
+const FORMAT_HILFE = '## am Zeilenanfang macht eine Zwischenüberschrift, - einen Listenpunkt, **Text** fett und [Text](https://…) einen Link. Eine Leerzeile beginnt einen neuen Absatz.';
+
 /** Gibt Formularfelder aus einer Felddefinition aus, siehe felder.php. */
 function felder_ausgeben(array $felder, array $werte, array $fehler): void
 {
@@ -43,7 +46,7 @@ function felder_ausgeben(array $felder, array $werte, array $fehler): void
         $optionen = [
             'typ' => ['telefon' => 'tel', 'datum' => 'date'][$feld[1]] ?? $feld[1],
             'pflicht' => $feld['pflicht'] ?? false,
-            'hilfe' => $feld['hilfe'] ?? null,
+            'hilfe' => trim(($feld['hilfe'] ?? '') . ($feld[1] === 'formatiert' ? ' ' . FORMAT_HILFE : '')) ?: null,
             'fehler' => $fehler[$name] ?? null,
             'optionen' => $feld['optionen'] ?? [],
         ];
@@ -60,6 +63,31 @@ function schalter(string $name, string $beschriftung, bool $an, ?string $hilfe =
     echo '<div class="feld"><label class="haken"><input type="checkbox" id="' . e($name) . '" name="' . e($name) . '" value="1"'
         . ($an ? ' checked' : '') . ($hilfe ? ' aria-describedby="' . e($name) . '-hilfe"' : '') . '> ' . e($beschriftung) . '</label>'
         . ($hilfe ? '<p class="hilfe" id="' . e($name) . '-hilfe">' . e($hilfe) . '</p>' : '') . "</div>\n";
+}
+
+/** Feld zum Hochladen. $datei ist die vorhandene Datei oder null, $adresse öffnet sie. */
+function dateifeld(string $name, string $beschriftung, ?array $datei, string $adresse, array $optionen): void
+{
+    $fehler = $optionen['fehler'];
+    $pflicht = $optionen['pflicht'];
+    $endungen = implode(',', array_map(fn (string $endung): string => '.' . $endung, array_keys(DATEI_TYPEN)));
+    ?>
+<div class="feld">
+    <label for="<?= e($name) ?>"><?= e($beschriftung) ?></label>
+<?php if ($datei): ?>
+    <p class="datei-da"><?= symbol('seiten') ?><a href="<?= e($adresse) ?>" target="_blank" rel="noopener"><?= e($datei['name']) ?></a> <span class="hilfe"><?= datei_groesse($datei['groesse']) ?>, <?= date('d.m.Y, H:i', $datei['erstellt_am']) ?> Uhr</span></p>
+<?php endif; ?>
+    <input type="file" id="<?= e($name) ?>" name="<?= e($name) ?>" accept="<?= e($endungen) ?>"<?= $fehler ? ' aria-invalid="true"' : '' ?> aria-describedby="<?= e($name) ?>-hilfe">
+    <p class="hilfe" id="<?= e($name) ?>-hilfe"><?= e(trim(($optionen['hilfe'] ?? '') . ($datei ? ' Eine neue Datei ersetzt die alte, der Link bleibt gleich.' : '')
+        . ' PDF, Word, Excel, PowerPoint, Bild, Text oder ZIP, höchstens ' . datei_groesse(datei_hoechstgroesse()) . '.')) ?></p>
+<?php if ($datei && !$pflicht): ?>
+    <label class="haken"><input type="checkbox" name="<?= e($name) ?>_weg" value="1"> Datei entfernen</label>
+<?php endif; ?>
+<?php if ($fehler): ?>
+    <p class="feldfehler"><?= e($fehler) ?></p>
+<?php endif; ?>
+</div>
+    <?php
 }
 
 /** Zeigt das gewählte Bild. Die Auswahl öffnet bildauswahl.js als Fenster mit allen Medien. */

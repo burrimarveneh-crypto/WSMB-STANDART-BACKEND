@@ -12,7 +12,7 @@ function analyse_daten(string $zeitraum): array
 {
     [$von, $bis, $vorher_von, $vorher_bis] = zeitraum_grenzen($zeitraum);
     $aufrufe = fn (string $a, string $b): int => (int) abfrage('SELECT SUM(aufrufe) FROM besuche WHERE tag BETWEEN ? AND ?', [$a, $b])->fetchColumn();
-    $name = fn (int|string $schluessel): string => seiten()[$schluessel]['name'] ?? $schluessel . ' (gelöscht)';
+    $name = fn (int|string $schluessel): string => seiten()[$schluessel]['name'] ?? eintragsname((string) $schluessel) ?? $schluessel . ' (gelöscht)';
 
     $seiten = [];
     foreach (abfrage('SELECT seite, SUM(aufrufe) FROM besuche WHERE tag BETWEEN ? AND ? GROUP BY seite ORDER BY 2 DESC, seite', [$von, $bis])->fetchAll(PDO::FETCH_KEY_PAIR) as $schluessel => $anzahl) {

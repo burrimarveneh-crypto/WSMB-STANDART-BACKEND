@@ -88,8 +88,8 @@ function csrf_pruefen(): void
     if (!$_POST && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
         http_response_code(413);
         admin_kopf('Zu viele Daten', false);
-        echo '<p>Die Dateien sind zusammen zu groß. Bitte lade weniger Bilder auf einmal hoch.</p>'
-            . '<p><a class="knopf" href="/admin/medien.php">Zurück zu den Medien</a></p>';
+        echo '<p>Die Dateien sind zusammen zu groß. Bitte lade weniger oder kleinere Dateien auf einmal hoch.</p>'
+            . '<p><a class="knopf" href="' . e($_SERVER['SCRIPT_NAME'] . (empty($_SERVER['QUERY_STRING']) ? '' : '?' . $_SERVER['QUERY_STRING'])) . '">Zurück</a></p>';
         admin_fuss();
         exit;
     }

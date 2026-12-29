@@ -73,9 +73,9 @@ Das Backend warnt ein halbes Jahr, bevor es für die eingestellte Version keine 
 3. Unter **System** nachsehen, ob etwas fehlt, und die Website einmal durchklicken.
 
 ## Datensicherung zurückspielen
-Einmal am Tag und vor jedem Update entsteht automatisch eine Sicherung in `daten/sicherungen/`, 14 Tage lang. Zurückspielen: im Backend unter **System**.
+Einmal am Tag und vor jedem Update entsteht automatisch eine Sicherung der Datenbank in `daten/sicherungen/`, 14 Tage lang. Zurückspielen: im Backend unter **System**.
 
-Diese Sicherungen liegen auf demselben Server. Deshalb regelmäßig auch unter **System** eine ZIP-Datei herunterladen. So wird sie zurückgespielt:
+Diese Sicherungen liegen auf demselben Server. Hochgeladene Bilder und Dateien sind darin nicht enthalten, gelöschte bleiben aber ebenso lange erhalten. Deshalb regelmäßig auch unter **System** eine ZIP-Datei herunterladen, sie enthält alles. So wird sie zurückgespielt:
 1. Im Dateimanager den Ordner `daten` umbenennen, z. B. in `daten-alt`.
 2. Einen neuen Ordner `daten` anlegen und die ZIP-Datei darin entpacken.
 3. Alle melden sich neu an.

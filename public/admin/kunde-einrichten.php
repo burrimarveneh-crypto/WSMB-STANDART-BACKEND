@@ -19,7 +19,7 @@ if (eingabe('aktion') === 'ohne') {
     hinweis_setzen('Der Hinweis ist ausgeblendet. Einladen kannst du jederzeit unter „Benutzer“.');
     weiterleiten('/admin/');
 } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $auswahl = gewaehlte_bereiche(array_keys(BEREICHE));
+    $auswahl = gewaehlte_bereiche(array_keys(bereiche()));
     $fehler = benutzerdaten_fehler($name, $email);
     if ($fehler === null) {
         kundenfreigabe_speichern($auswahl);
@@ -43,7 +43,7 @@ fehlermeldung($fehler);
     <?= csrf_feld() ?>
     <section class="karte">
         <h2>1. Was der Kunde sieht</h2>
-<?php bereichsauswahl('Alles andere erscheint bei ihm nicht und lässt sich nicht öffnen. Ändern kannst du das jederzeit.', array_keys(BEREICHE), $auswahl); ?>
+<?php bereichsauswahl('Alles andere erscheint bei ihm nicht und lässt sich nicht öffnen. Ändern kannst du das jederzeit.', array_keys(bereiche()), $auswahl); ?>
     </section>
     <section class="karte">
         <h2>2. Konto für den Kundenadmin</h2>

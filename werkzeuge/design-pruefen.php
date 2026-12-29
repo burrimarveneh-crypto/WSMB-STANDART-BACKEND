@@ -72,11 +72,24 @@ function seite_rendern(string $public, string $schluessel, bool $ohne_bilder, bo
     if ($schluessel === '--liste') {
         $daten = ['seiten' => array_map(fn (array $s): array => $s + ['medien' => [], 'texte' => []], seiten()), 'formulare' => formulare(),
             'dienste' => array_map(fn (array $d): array => $d['hosts'], array_diff_key(dienste(), dienste_mit_einwilligung())),
-            'einwilligung' => array_keys(dienste_mit_einwilligung()), 'funde' => dienste_pruefen()];
+            'einwilligung' => array_keys(dienste_mit_einwilligung()), 'funde' => dienste_pruefen(),
+            'arten' => inhaltsarten(), 'passwort' => is_file($public . '/design/passwort.php')];
         echo json_encode($daten, JSON_THROW_ON_ERROR);
         return;
     }
     texte_setzen($texte);
+    $art = str_starts_with($schluessel, '--eintrag-') ? inhaltsart(substr($schluessel, strlen('--eintrag-'))) : null;
+    $eintraege = eintraege_setzen($texte, $art !== null);
+    if ($art) {
+        // „leer“ zeigt einen Eintrag, bei dem nur die Pflichtfelder ausgefüllt sind.
+        seite_ausgeben(eintragsseite($art, eintrag_laden($art['schluessel'], $eintraege[$art['schluessel']])));
+        return;
+    }
+    if ($schluessel === '--passwort') {
+        aktuelle_seite(seite_laden((string) array_key_first(seiten())));
+        require $public . '/design/passwort.php';
+        return;
+    }
     if ($schluessel === '--404') {
         require $public . '/design/nicht-gefunden.php';
         return;
@@ -86,6 +99,40 @@ function seite_rendern(string $public, string $schluessel, bool $ohne_bilder, bo
         $ohne_bilder ? seitenbild_setzen($schluessel, $platz, null) : seitenbild_zuruecksetzen($schluessel, $platz);
     }
     seite_ausgeben($seite);
+}
+
+/**
+ * Legt zu jeder Inhaltsart Einträge an und gibt je Art die Nummer des ersten zurück. Bei „leer“ gibt es keine, außer $immer
+ * verlangt welche. Neben dem vollen Eintrag steht einer, bei dem alles Freiwillige fehlt.
+ */
+function eintraege_setzen(string $texte, bool $immer): array
+{
+    abfrage('DELETE FROM eintraege');
+    abfrage('DELETE FROM dateien');
+    $nummern = [];
+    foreach ($texte === 'leer' && !$immer ? [] : inhaltsarten() as $schluessel => $art) {
+        foreach ($texte === 'leer' ? [false] : [true, false] as $voll) {
+            $werte = $dateien = [];
+            foreach ($art['felder'] as $name => $feld) {
+                $da = $voll || ($feld['pflicht'] ?? false);
+                $werte[$name] = match (true) {
+                    !$da => '',
+                    in_array($feld[1], ['text', 'mehrzeilig', 'formatiert'], true) => $texte === 'probe' ? "Probe<wsmb inhalte.$schluessel.$name>" : 'Probe',
+                    $feld[1] === 'auswahl' => $feld['optionen'][0],
+                    default => ['schalter' => '1', 'datum' => date('Y-m-d'), 'email' => 'probe@example.com', 'telefon' => '0123 456789', 'url' => 'https://example.com/'][$feld[1]] ?? '',
+                };
+                if ($da && $feld[1] === 'datei') {
+                    $dateien[] = $name;
+                }
+            }
+            $id = eintrag_speichern($art, 0, $werte, true, '', '', array_keys($art['stellen']));
+            $nummern[$schluessel] ??= $id;
+            foreach ($dateien as $name) {
+                abfrage('INSERT INTO dateien (bezug, ablage, name, groesse, erstellt_am) VALUES (?, ?, ?, 1000, ?)', [dateibezug($id, $name), "$id-$name", 'probe.pdf', time()]);
+            }
+        }
+    }
+    return $nummern;
 }
 
 function texte_setzen(string $texte): void
@@ -158,7 +205,7 @@ if ($problem !== null) {
     echo "FEHLER   $problem\n";
     exit(1);
 }
-['seiten' => $seiten, 'formulare' => $formulare, 'dienste' => $notwendig, 'einwilligung' => $einwilligung, 'funde' => $funde] = json_decode($liste, true);
+['seiten' => $seiten, 'formulare' => $formulare, 'dienste' => $notwendig, 'einwilligung' => $einwilligung, 'funde' => $funde, 'arten' => $arten, 'passwort' => $passwort] = json_decode($liste, true);
 $adressen = array_map(fn (array $seite): string => '/' . $seite['adresse'], $seiten);
 $benutzte_formulare = [];
 $ohne_zustimmung = array_merge([], ...array_values($notwendig));
@@ -170,9 +217,25 @@ foreach ($funde as $text => $sicher) {
     }
 }
 $alles = $probe = '';
-$pflegbar = (bool) array_filter(array_column($seiten, 'texte'));
+$pflegbar = $arten || array_filter(array_column($seiten, 'texte'));
+// Neben den Seiten auch die Fehlerseite, die Passwortseite und die eigenen Seiten von Einträgen: Schlüssel => Datei im Design.
+$dateien = [];
+foreach (array_keys($seiten) as $schluessel) {
+    $dateien[$schluessel] = 'seiten/' . $schluessel . '.php';
+}
+$dateien['--404'] = 'nicht-gefunden.php';
+if ($passwort) {
+    $dateien['--passwort'] = 'passwort.php';
+}
+$vorne = ['/dateien/'];
+foreach ($arten as $schluessel => $art) {
+    if ($art['eigene_seite']) {
+        $dateien['--eintrag-' . $schluessel] = 'inhalte/' . $schluessel . '.php';
+        $vorne[] = $adressen[$art['seite']] . '/';
+    }
+}
 $auftraege = [];
-foreach ([...array_map(strval(...), array_keys($seiten)), '--404'] as $schluessel) {
+foreach (array_map(strval(...), array_keys($dateien)) as $schluessel) {
     $auftraege[] = [$schluessel, 0, 0, ''];
     if ($seiten[$schluessel]['medien'] ?? []) {
         $auftraege[] = [$schluessel, 1, 0, ''];
@@ -182,14 +245,13 @@ foreach ([...array_map(strval(...), array_keys($seiten)), '--404'] as $schluesse
     }
 }
 foreach ($pflegbar ? ['leer', 'probe'] : [] as $texte) {
-    foreach ([...array_map(strval(...), array_keys($seiten)), '--404'] as $schluessel) {
+    foreach (array_map(strval(...), array_keys($dateien)) as $schluessel) {
         $auftraege[] = [$schluessel, 0, 0, $texte];
     }
 }
 $ausfuehren($auftraege);
 
-foreach ([...array_keys($seiten), '--404'] as $schluessel) {
-    $name = $schluessel === '--404' ? 'nicht-gefunden.php' : 'seiten/' . $schluessel . '.php';
+foreach ($dateien as $schluessel => $name) {
     $medien = $seiten[$schluessel]['medien'] ?? [];
     [$html, $problem] = $ausgeben((string) $schluessel);
     if ($problem === null && $medien) {
@@ -256,7 +318,8 @@ foreach ([...array_keys($seiten), '--404'] as $schluessel) {
     }
     foreach ($finde('//a/@href') as $ziel) {
         $pfad = preg_split('/[?#]/', $ziel->value)[0];
-        if (str_starts_with($ziel->value, '/') && !in_array($pfad, $adressen, true) && !is_file($public . $pfad)) {
+        if (str_starts_with($ziel->value, '/') && !in_array($pfad, $adressen, true) && !is_file($public . $pfad)
+            && !array_filter($vorne, fn (string $v): bool => str_starts_with($pfad, $v))) {
             $fehler[] = "$name: Der Link {$ziel->value} führt ins Leere.";
         } elseif ($ziel->value === '' || $ziel->value === '#') {
             $fehler[] = "$name: Es gibt einen Link ohne Ziel.";
@@ -281,7 +344,7 @@ foreach ([...array_keys($seiten), '--404'] as $schluessel) {
         }
     }
     foreach ($finde('//form') as $form) {
-        if ($form->getAttribute('class') === 'cookie-wahl') {
+        if (in_array($form->getAttribute('class'), ['cookie-wahl', 'formular formular-passwort'], true)) {
             continue;
         }
         if ($form->getAttribute('class') !== 'formular') {
@@ -292,9 +355,8 @@ foreach ([...array_keys($seiten), '--404'] as $schluessel) {
     }
 }
 
-foreach ($pflegbar ? [...array_keys($seiten), '--404'] : [] as $schluessel) {
-    $name = $schluessel === '--404' ? 'nicht-gefunden.php' : 'seiten/' . $schluessel . '.php';
-    foreach (['leer' => 'Funktioniert nicht, wenn im Backend alle Texte und Listen leer sind: ', 'probe' => 'Funktioniert nicht mit geänderten Texten: '] as $art => $vorsatz) {
+foreach ($pflegbar ? $dateien : [] as $schluessel => $name) {
+    foreach (['leer' => 'Funktioniert nicht, wenn im Backend Texte, Listen und Einträge leer sind: ', 'probe' => 'Funktioniert nicht mit geänderten Texten: '] as $art => $vorsatz) {
         [$html, $problem] = $ausgeben((string) $schluessel, texte: $art);
         if ($problem !== null) {
             $fehler[] = "$name: $vorsatz$problem";
@@ -316,6 +378,28 @@ foreach ($pflegbar ? $seiten : [] as $schluessel => $seite) {
             }
         }
     }
+}
+foreach ($pflegbar ? $arten : [] as $schluessel => $art) {
+    foreach ($art['felder'] as $feld => $angaben) {
+        if (!match ($angaben[1]) {
+            'text', 'mehrzeilig', 'formatiert' => str_contains($probe, "wsmb inhalte.$schluessel.$feld"),
+            'datei' => (bool) preg_match('~/dateien/\d+/' . $feld . '"~', $probe),
+            default => true,
+        }) {
+            $fehler[] = "inhalte.php: Das Feld „{$feld}“ der Inhaltsart „{$schluessel}“ kommt nirgends vor.";
+        }
+    }
+}
+$quelltext = implode('', array_map(fn (string $datei): string => (string) @file_get_contents($design . '/' . $datei), [...$dateien, 'kopf.php', 'fuss.php']));
+foreach ($arten as $schluessel => $art) {
+    foreach (array_keys($art['stellen']) as $stelle) {
+        if (!preg_match('~inhalte_stelle\(\s*[\'"]' . $schluessel . '[\'"]\s*,\s*[\'"]' . $stelle . '[\'"]~', $quelltext)) {
+            $hinweise[] = "inhalte.php: Die Stelle „{$stelle}“ der Inhaltsart „{$schluessel}“ wird anscheinend nirgends mit inhalte_stelle() ausgegeben.";
+        }
+    }
+}
+if ($passwort && !str_contains($ausgeben('--passwort')[0], 'name="seitenpasswort"')) {
+    $fehler[] = 'passwort.php: Das Eingabefeld fehlt. Dafür gibt es passwort_formular().';
 }
 if (in_array(true, array_map(fn (string $datei): bool => !preg_match('~-(600|1200)\.webp$~', $datei) && (@getimagesize($datei)[0] ?? 0) > 1200
     && !is_file(preg_replace('~\.\w+$~', '-600.webp', $datei)), glob($design . '/bilder/*') ?: []), true)) {
@@ -350,6 +434,9 @@ foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($design, F
     }
     if (preg_match('~^seiten/([^/]+)\.php$~', $kurz, $treffer) && !isset($seiten[$treffer[1]])) {
         $fehler[] = "$kurz: Die Seite steht nicht in seiten.php.";
+    }
+    if (preg_match('~^inhalte/([^/]+)\.php$~', $kurz, $treffer) && !($arten[$treffer[1]]['eigene_seite'] ?? false)) {
+        $fehler[] = "$kurz: Dazu gibt es in inhalte.php keine Inhaltsart mit „eigene_seite“.";
     }
 }
 

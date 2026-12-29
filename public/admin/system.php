@@ -32,6 +32,7 @@ if (in_array($aktion, ['sichern', 'zurueckspielen'], true)) {
         set_time_limit(300);
         $zip = sicherung_erstellen();
         protokollieren('Datensicherung heruntergeladen');
+        sicherung_geladen_merken();
         sicherung_senden($zip);
     }
 }
@@ -102,7 +103,7 @@ fehlermeldung($fehler);
 </section>
 <section class="karte">
     <h2>Automatische Sicherungen<?= sicherung_fehlt() ? '<span class="marker">Keine aktuelle</span>' : '<span class="marker gut">Aktiv</span>' ?></h2>
-    <p>Einmal am Tag und vor jedem Update werden alle Inhalte und Einstellungen gesichert und <?= SICHERUNG_TAGE ?> Tage aufbewahrt.
+    <p>Einmal am Tag und vor jedem Update werden alle Texte und Einstellungen gesichert und <?= SICHERUNG_TAGE ?> Tage aufbewahrt. Gelöschte Bilder und Dateien bleiben genauso lange erhalten.
         Die Sicherungen liegen auf demselben Server. Lade deshalb ab und zu auch selbst eine herunter.</p>
 <?php if ($sicherungen): ?>
     <p>Letzte Sicherung: <?= date('d.m.Y, H:i', reset($sicherungen)['zeit']) ?> Uhr</p>
@@ -131,7 +132,7 @@ fehlermeldung($fehler);
 </section>
 <form method="post" class="karte">
     <h2>Sicherung herunterladen</h2>
-    <p>Lädt eine ZIP-Datei mit Inhalten, Bildern, Anfragen, Einstellungen und Konten herunter.
+    <p>Lädt eine ZIP-Datei mit Inhalten, Bildern, Dateien, Anfragen, Einstellungen und Konten herunter.
         Bewahre sie sicher auf: Sie enthält auch vertrauliche Daten. Nur das Passwort für den E-Mail-Versand ist nicht dabei.</p>
     <?= csrf_feld() ?>
     <input type="hidden" name="aktion" value="sichern">

@@ -13,7 +13,7 @@ $art = ist_admin() ? eingabe('art') : 'mitarbeiter';
 $rechte = [];
 
 if (eingabe('aktion') === 'freigabe' && ist_admin()) {
-    $freigabe = gewaehlte_bereiche(array_keys(BEREICHE));
+    $freigabe = gewaehlte_bereiche(array_keys(bereiche()));
     kundenfreigabe_speichern($freigabe);
     protokollieren('Freigabe für den Kunden geändert', bereichsnamen($freigabe));
     hinweis_setzen('Die Freigabe ist gespeichert und gilt sofort.');
@@ -66,7 +66,7 @@ zugangslink_anzeigen();
 <form method="post" class="karte" id="freigabe">
     <h2>Was der Kunde sieht</h2>
     <?= csrf_feld() ?>
-<?php bereichsauswahl('Der Kundenadmin sieht genau diese Bereiche. Seine Mitarbeiter sehen davon, was bei ihrem Konto angekreuzt ist. Alles andere erscheint nicht und lässt sich nicht öffnen.', array_keys(BEREICHE), $freigabe); ?>
+<?php bereichsauswahl('Der Kundenadmin sieht genau diese Bereiche. Seine Mitarbeiter sehen davon, was bei ihrem Konto angekreuzt ist. Alles andere erscheint nicht und lässt sich nicht öffnen.', array_keys(bereiche()), $freigabe); ?>
     <p class="hilfe">Protokoll, System und E-Mail-Versand bleiben immer Administratoren vorbehalten. Ihr eigenes Konto und das Aussehen des Backends können alle einstellen.</p>
     <button class="knopf" name="aktion" value="freigabe">Speichern</button>
 </form>

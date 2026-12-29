@@ -305,7 +305,7 @@ function blockiert_melden(): never
     $seite = $lesen('document-uri', PHP_URL_PATH);
     $bekannt = array_merge([], ...array_column(dienste(), 'hosts'));
     if (is_array($bericht) && preg_match('/^[a-z0-9-]+(\.[a-z0-9-]+)+$/D', $host) && strlen($host) <= 200
-        && preg_match('~^/[a-z0-9-]*$~D', $seite) && !host_passt($host, $bekannt)) {
+        && preg_match('~^/[a-z0-9-]*(/[a-z0-9-]+)?$~D', $seite) && !host_passt($host, $bekannt)) {
         abfrage(
             'INSERT INTO blockierte_server (host, seite, zeit) SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM blockierte_server) < ?
              ON CONFLICT (host) DO UPDATE SET seite = excluded.seite, zeit = excluded.zeit',

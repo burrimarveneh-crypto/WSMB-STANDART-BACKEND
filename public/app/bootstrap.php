@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/voraussetzungen.php';
 
 const PRODUKT = 'WSMB-Digital';
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 
 date_default_timezone_set('Europe/Berlin');
 mb_internal_encoding('UTF-8');
@@ -24,6 +24,8 @@ require __DIR__ . '/einstellungen.php';
 require __DIR__ . '/medien.php';
 require __DIR__ . '/seiten.php';
 require __DIR__ . '/texte.php';
+require __DIR__ . '/dateien.php';
+require __DIR__ . '/inhalte.php';
 require __DIR__ . '/formulare.php';
 require __DIR__ . '/anfragen.php';
 require __DIR__ . '/mail.php';
@@ -32,6 +34,7 @@ require __DIR__ . '/seo.php';
 require __DIR__ . '/dienste.php';
 require __DIR__ . '/rechtliches.php';
 require __DIR__ . '/wartung.php';
+require __DIR__ . '/schutz.php';
 
 // Das Design kommt getrennt vom Kern auf den Server. Bis dahin gibt es nichts zu zeigen.
 if (PHP_SAPI !== 'cli' && !is_file(dirname(__DIR__) . '/design/seiten.php')) {

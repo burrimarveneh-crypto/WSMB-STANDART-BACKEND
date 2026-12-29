@@ -41,9 +41,9 @@ function seitenbeschreibung(?array $seite): string
 function seo_kopf(array $seite, string $titel, string $beschreibung): string
 {
     $adresse = basis_adresse() . '/' . $seite['adresse'];
-    $angaben = ['og:type' => 'website', 'og:locale' => 'de_DE', 'og:site_name' => einstellung('firmenname'),
+    $angaben = ['og:type' => isset($seite['eintrag']) ? 'article' : 'website', 'og:locale' => 'de_DE', 'og:site_name' => einstellung('firmenname'),
         'og:title' => $titel, 'og:description' => $beschreibung, 'og:url' => $adresse];
-    if ($bild = bild_finden(einstellung('teilen_bild'))) {
+    if ($bild = bild_finden(($seite['teilen_bild'] ?? '') ?: einstellung('teilen_bild'))) {
         $angaben += ['og:image' => basis_adresse() . bild_adresse($bild, 'teilen'), 'og:image:width' => '1200', 'og:image:height' => '630', 'og:image:alt' => $bild['alt']];
     }
     $html = '';

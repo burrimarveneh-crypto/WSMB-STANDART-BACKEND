@@ -17,7 +17,7 @@ function seitenzweig(string $schluessel, int $ebene, array $besucher): void
 <li>
     <a class="zeile" href="/admin/seite.php?seite=<?= e($schluessel) ?>">
         <span class="zeilensymbol"><?= symbol($ebene === 0 ? 'startseite' : 'seiten') ?></span>
-        <span class="haupt"><strong><?= e($seite['name']) ?></strong><span class="hilfe">/<?= e($seite['adresse']) ?></span></span>
+        <span class="haupt"><strong><?= e($seite['name']) ?></strong><span class="hilfe">/<?= e($seite['adresse']) ?><?= ist_geschuetzt($schluessel) ? ', mit Passwort geschützt' : '' ?></span></span>
         <span class="neben"><strong><?= zahl((int) ($besucher[$schluessel] ?? 0)) ?> Besucher</strong><span class="hilfe">letzte 30 Tage</span></span>
         <?= symbol('weiter') ?>
     </a>

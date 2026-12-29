@@ -39,6 +39,14 @@ return [
             ]],
         ],
     ],
+    'neuigkeiten' => [
+        'name' => 'Neuigkeiten',
+        'adresse' => 'neuigkeiten',
+    ],
+    'downloads' => [
+        'name' => 'Downloads',
+        'adresse' => 'downloads',
+    ],
     'kontakt' => [
         'name' => 'Kontakt',
         'adresse' => 'kontakt',

@@ -51,13 +51,19 @@ admin_kopf('Hallo ' . $benutzer['name'] . '!');
     <a class="knopf klein zweitrangig" href="/admin/system.php">Ansehen</a>
 </div>
 <?php endif; ?>
+<?php if (ist_admin() && !sicherung_fehlt() && sicherung_erinnern()): ?>
+<div class="tipp">
+    <p><strong>Zeit für eine Sicherung auf deinem PC</strong><br>Hochgeladene Dateien liegen nur auf dem Server. Lade einmal im Monat eine Sicherung herunter.</p>
+    <a class="knopf klein zweitrangig" href="/admin/system.php">Zur Sicherung</a>
+</div>
+<?php endif; ?>
 <?php if (ist_admin() && !($php = php_zustand())['gut']): ?>
 <div class="tipp">
     <p><strong>PHP-Version prüfen</strong><br><?= e($php['text']) ?></p>
     <a class="knopf klein zweitrangig" href="/admin/system.php">Ansehen</a>
 </div>
 <?php endif; ?>
-<?php if (!array_filter(array_keys(BEREICHE), darf(...))): ?>
+<?php if (!array_filter(array_keys(bereiche()), darf(...))): ?>
 <p>Für dich ist noch kein Bereich freigegeben. <?= leitet_team() ? 'Ein Administrator' : 'Wer dich eingeladen hat,' ?> kann das ändern.</p>
 <?php endif; ?>
 <div class="kacheln">

@@ -66,6 +66,12 @@ function seite_laden(string $schluessel): ?array
     return ['schluessel' => $schluessel] + $angaben + $seite + ['medien' => [], 'texte' => []];
 }
 
+/** Darf Google diese Seite zeigen? Was ein Passwort braucht, nie. */
+function seite_bei_google(array $seite): bool
+{
+    return $seite['google'] && darf_zu_google() && !ist_geschuetzt($seite['schluessel']);
+}
+
 function seite_nach_adresse(string $adresse): ?array
 {
     foreach (seiten() as $schluessel => $seite) {

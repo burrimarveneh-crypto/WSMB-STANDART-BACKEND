@@ -11,10 +11,10 @@ Dieses Handbuch ist für alle, die das Frontend einer Kundenwebsite bauen, vor a
 ## Ablauf
 1. `PROJEKT.md` lesen: Wer ist der Kunde, was ist besprochen?
 2. Fehlende Angaben und Texte beim Nutzer erfragen. Keine Fakten, Preise, Kundenstimmen oder rechtlichen Angaben erfinden.
-3. Mit dem Nutzer klären, was der Kunde später selbst ändern soll (Preise, Team, Neuigkeiten), und genau das unter `texte` freigeben. Seiten in `seiten.php` festlegen, Formulare in `formulare.php`, dann `kopf.php`, `fuss.php`, die Seiten und `style.css` bauen. Das mitgelieferte Beispiel wird dabei ganz ersetzt.
+3. Mit dem Nutzer klären, was der Kunde später selbst ändern soll. Feste kleine Dinge (Preise, Team) unter `texte` freigeben, laufend Neues (Neuigkeiten, Stundenpläne, Dateien) als Inhaltsart in `inhalte.php` anlegen. Seiten in `seiten.php` festlegen, Formulare in `formulare.php`, dann `kopf.php`, `fuss.php`, die Seiten und `style.css` bauen. Das mitgelieferte Beispiel wird dabei ganz ersetzt.
 4. Braucht die Website Videos, Karten, Statistik, Plugins oder Cookies: `php werkzeuge/dienste.php` ausführen und die Anleitung befolgen.
 5. `php werkzeuge/bilder-verkleinern.php` ausführen, dann `php werkzeuge/design-pruefen.php` ausführen und alle Fehler beheben. Hinweise prüfen.
-6. Im Browser ansehen: Handy und Desktop, mit und ohne Bilder, Formular mit Fehlern und nach dem Absenden.
+6. Im Browser ansehen: Handy und Desktop, mit und ohne Bilder, mit keinem, einem und vielen Einträgen, Formular mit Fehlern und nach dem Absenden.
 7. Dem Nutzer die lokale Vorschau zeigen. Veröffentlicht wird erst nach seiner Freigabe.
 
 ## Dateien in `public/design/`
@@ -22,6 +22,9 @@ Dieses Handbuch ist für alle, die das Frontend einer Kundenwebsite bauen, vor a
 | --- | --- |
 | `seiten.php` | Liste aller Seiten mit Adresse, Bildern und freigegebenen Texten |
 | `seiten/SCHLÜSSEL.php` | das komplette HTML einer Seite |
+| `inhalte.php` | Inhaltsarten: was der Kunde laufend veröffentlicht (weglassen, wenn es keine gibt) |
+| `inhalte/SCHLÜSSEL.php` | das komplette HTML der eigenen Seite eines Eintrags |
+| `passwort.php` | optional: Seite, die nach dem Passwort einer geschützten Seite fragt |
 | `formulare.php` | Formulare und ihre Felder (weglassen, wenn es keine gibt) |
 | `dienste.php` | fremde Dienste, Plugins und Cookies (weglassen, wenn es keine gibt) |
 | `nicht-gefunden.php` | Fehlerseite 404, Pflicht |
@@ -85,6 +88,15 @@ return [
 | `listenbild($eintrag['foto'], 'klasse', 'mittel', '15rem')` | `<img>` für ein Bild aus einer Liste, leer ohne Bild |
 | `absaetze($text)` | mehrzeiliger Text als sichere `<p>`-Absätze |
 | `menue_aktiv('kontakt')` | Attribut `aria-current="page"`, wenn diese Seite gerade offen ist |
+| `inhalte('neuigkeiten')` | alle sichtbaren Einträge einer Inhaltsart aus `inhalte.php`. Mit zweitem Wert höchstens so viele. Kann leer sein |
+| `inhalte_stelle('neuigkeiten', 'slider')` | Einträge für eine Stelle, so wie der Kunde sie im Backend eingestellt hat. Kann leer sein |
+| `eintrag()` | der Eintrag, dessen eigene Seite offen ist, nur in `inhalte/` |
+| `formatiert($text)` | Text aus einem Feld vom Typ `formatiert` als sicheres HTML, Zwischenüberschriften als `<h2>`. Mit zweitem Wert andere Ebene: `formatiert($text, 3)` |
+| `kurztext($text, 160)` | Anfang eines Textes ohne Formatierung, mit `e()` ausgeben |
+| `dateilink($eintrag['plan'], 'Stundenplan')` | fertiger `<a>` mit Art und Größe der Datei. Optional: Klasse. Leer ohne Datei |
+| `dateiadresse($eintrag['plan'])` | nur die Adresse der Datei, mit `e()` ausgeben |
+| `datum_text($eintrag['tag'])` | aus `2026-01-31` wird „31. Januar 2026“ |
+| `passwort_formular()` | Eingabe des Passworts, nur in `passwort.php` |
 | `formular('kontakt')` | komplettes Formular, nach dem Absenden der Dank |
 | `rechtstext('impressum')`, `rechtstext('datenschutz')` | fertiger Rechtstext aus dem Backend, ohne `<h1>` |
 | `rechtstext('cookies')` | fertiger Text für die Cookie-Seite |
@@ -157,6 +169,59 @@ Nur was hier freigegeben ist, kann der Kunde im Backend ändern. Aufbau und Auss
 <?php endif; ?>
 ```
 - Sparsam freigeben: nur, was sich wirklich regelmäßig ändert. Überschriften und Werbetexte bleiben im Design. Telefon, Adresse und Öffnungszeiten stehen schon in den Einstellungen.
+
+## Inhalte, die der Kunde veröffentlicht: `inhalte.php`
+Für alles, was laufend dazukommt oder sich ändert: Neuigkeiten, Veranstaltungen, Stundenpläne, Speisekarten als PDF, Stellenangebote. Jede Inhaltsart bekommt im Backend von selbst einen Menüpunkt mit genau diesen Feldern. Kleine feste Listen, z. B. Preise oder Team, gehören weiter zu `texte`.
+```php
+return [
+    'neuigkeiten' => [
+        'name' => 'Neuigkeiten',         // Name im Menü des Backends
+        'eintrag' => 'Neuigkeit',        // optional: ein einzelner Eintrag
+        'hilfe' => 'Veranstaltungen und Termine der Schule.', // optional: Hinweis für den Kunden
+        'seite' => 'neuigkeiten',        // Schlüssel der Seite aus seiten.php, auf der die Einträge stehen
+        'eigene_seite' => true,          // optional: jeder Eintrag bekommt eine Seite, z. B. /neuigkeiten/sommerfest
+        'sortierung' => 'neueste',       // optional: 'neueste', 'hand' (Kunde sortiert) oder ein Datumsfeld (nächster Termin zuerst)
+        'ablauf' => 'tag',               // optional: Datumsfeld, nach diesem Tag verschwindet der Eintrag von selbst
+        'felder' => [
+            'titel' => ['Titel', 'text', 'pflicht' => true],
+            'tag' => ['Datum der Veranstaltung', 'datum'],
+            'text' => ['Text', 'formatiert', 'pflicht' => true],
+            'bild' => ['Bild', 'bild'],
+        ],
+        'stellen' => [                   // optional: weitere Orte, an denen Einträge erscheinen
+            'slider' => ['name' => 'Slider auf der Startseite', 'anzahl' => 5],
+        ],
+    ],
+    'stundenplaene' => [
+        'name' => 'Stundenpläne',
+        'seite' => 'stundenplaene',
+        'sortierung' => 'hand',
+        'felder' => [
+            'klasse' => ['Klasse', 'text', 'pflicht' => true],
+            'stand' => ['Gültig ab', 'datum'],
+            'plan' => ['Stundenplan', 'datei', 'pflicht' => true],
+        ],
+    ],
+];
+```
+- Felder wie bei den Listen, zusätzlich `formatiert` (längerer Text mit Zwischenüberschriften, Listen, fett und Links) und `datei`. Das **erste Feld** ist die Überschrift: Typ `text` oder `auswahl`, mit `pflicht`.
+- Nicht erlaubte Feldnamen: `id`, `adresse`, `seit`, `stand`. Diese vier Angaben hat jeder Eintrag von selbst: `adresse` für Links, `seit` (veröffentlicht am) und `stand` (zuletzt geändert) für `datum_text()`.
+- **Schlüssel und Feldnamen nie ändern**, wenn die Website online ist. Fehlt eine Inhaltsart im Design, bleiben ihre Einträge gespeichert und sind nur nicht zu sehen.
+- Entwürfe, Vorschau, Zeitplan, Löschen, Adressen, Sitemap, Titel für Google und Besucherzahlen macht der Kern. Der Administrator muss jede neue Inhaltsart erst unter „Benutzer“ für den Kunden freigeben.
+
+Ausgabe auf der Seite:
+```php
+<?php foreach (inhalte('stundenplaene') as $eintrag): ?>
+<li><?= dateilink($eintrag['plan'], $eintrag['klasse']) ?></li>
+<?php endforeach; ?>
+```
+Bilder mit `listenbild($eintrag['bild'])`, alles andere mit `e()`, `absaetze()` oder `formatiert()`. Bei `eigene_seite` steht das HTML in `inhalte/neuigkeiten.php`, aufgebaut wie jede Seite, mit `$eintrag = eintrag()` und der Überschrift in `<h1>`.
+
+**Stellen:** Bei jedem Eintrag kann der Kunde ankreuzen, ob er dort erscheint. Mit `'auswahl' => false` erscheinen immer die ersten Einträge der Liste. An, aus und Anzahl stellt der Kunde im Backend ein. Liefert `inhalte_stelle()` nichts, den ganzen Bereich samt Überschrift weglassen. Ein Slider muss auch ohne JavaScript, mit Tastatur und mit nur einem Eintrag funktionieren und darf nicht von selbst weiterlaufen.
+
+**Dateien** liegen geschützt auf dem Server. Links nur mit `dateilink()` oder `dateiadresse()` bauen. Der Link bleibt gleich, wenn der Kunde die Datei austauscht.
+
+**Passwortschutz:** Der Kunde kann im Backend jede Seite außer Startseite und Rechtstexten mit einem Passwort schützen, samt Einträgen und Dateien. Das Design braucht dafür nichts zu tun. Mit `passwort.php` sieht die Abfrage aus wie die Website: aufgebaut wie `nicht-gefunden.php`, mit `<h1><?= e(aktuelle_seite()['name']) ?></h1>` und `<?= passwort_formular() ?>`.
 
 ## Formulare: `formulare.php`
 ```php

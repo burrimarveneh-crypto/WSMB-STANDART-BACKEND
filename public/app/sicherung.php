@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/** Packt Datenbank und Bilder in eine ZIP-Datei im Datenordner und gibt den Pfad zurück. */
+/** Packt Datenbank, Bilder und Dateien in eine ZIP-Datei im Datenordner und gibt den Pfad zurück. */
 function sicherung_erstellen(): string
 {
     $basis = daten_pfad('sicherung-' . bin2hex(random_bytes(8)));
@@ -27,6 +27,11 @@ function sicherung_erstellen(): string
         $archiv->addFile($bild, 'medien/' . basename($bild));
         $archiv->setCompressionName('medien/' . basename($bild), ZipArchive::CM_STORE);
     }
+    foreach (abfrage('SELECT ablage FROM dateien')->fetchAll(PDO::FETCH_COLUMN) as $ablage) {
+        if (is_file(dateien_ordner() . '/' . $ablage)) {
+            $archiv->addFile(dateien_ordner() . '/' . $ablage, 'dateien/' . $ablage);
+        }
+    }
     if (!$archiv->close()) {
         throw new RuntimeException('Sicherung kann nicht geschrieben werden.');
     }
@@ -48,8 +53,26 @@ function sicherung_senden(string $zip): never
     exit;
 }
 
+/** Merkt sich, wann zuletzt jemand eine Sicherung heruntergeladen hat. */
+function sicherung_geladen_merken(): void
+{
+    abfrage(
+        "INSERT INTO einstellungen (schluessel, wert) VALUES ('sicherung_geladen', ?) ON CONFLICT (schluessel) DO UPDATE SET wert = excluded.wert",
+        [(string) time()]
+    );
+}
+
+/** Hochgeladene Dateien stecken nur in der heruntergeladenen Sicherung. Deshalb einmal im Monat daran erinnern. */
+function sicherung_erinnern(): bool
+{
+    $seit = max((int) abfrage("SELECT wert FROM einstellungen WHERE schluessel = 'sicherung_geladen'")->fetchColumn(),
+        (int) abfrage('SELECT MIN(erstellt_am) FROM dateien')->fetchColumn());
+    return $seit > 0 && $seit < time() - SICHERUNG_ERINNERN_TAGE * 86400 && abfrage('SELECT EXISTS (SELECT 1 FROM dateien)')->fetchColumn();
+}
+
 /* ---------- Automatische Sicherungen der Datenbank ---------- */
 
+const SICHERUNG_ERINNERN_TAGE = 30;
 const SICHERUNG_TAGE = 14;
 const SICHERUNG_ARTEN = ['taeglich' => 'täglich', 'update' => 'vor einem Update', 'zurueck' => 'vor dem Zurückspielen'];
 
@@ -169,4 +192,5 @@ function sicherung_zurueckspielen(string $name, bool $nach_update = false): void
     }
     alle_einstellungen(true);
     bilder_zurueckholen();
+    dateien_zurueckholen();
 }

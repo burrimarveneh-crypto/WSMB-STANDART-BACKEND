@@ -13,7 +13,7 @@ function aktuelle_seite(?array $setzen = null): ?array
 function seite_ausgeben(array $seite): void
 {
     aktuelle_seite($seite);
-    require seitendatei($seite['schluessel']);
+    require $seite['vorlage'] ?? seitendatei($seite['schluessel']);
 }
 
 /**
@@ -60,6 +60,72 @@ function absaetze(string $text): string
     return implode("\n", array_map(fn (string $teil): string => '<p>' . nl2br(e($teil)) . '</p>', $teile));
 }
 
+/** Alle sichtbaren Einträge einer Inhaltsart aus design/inhalte.php in der eingestellten Reihenfolge. Kann leer sein. */
+function inhalte(string $art, ?int $hoechstens = null): array
+{
+    $angaben = inhaltsart($art) ?? throw new InvalidArgumentException('Die Inhaltsart „' . $art . '“ steht nicht in design/inhalte.php.');
+    if (!seite_offen($angaben['seite'])) {
+        return [];
+    }
+    $eintraege = array_filter(eintraege_laden($art), eintrag_sichtbar(...));
+    return array_map(fn (array $eintrag): array => eintrag_fuer_design($angaben, $eintrag), array_values(array_slice($eintraege, 0, $hoechstens)));
+}
+
+/** Die Einträge für eine Stelle, z. B. einen Slider, so wie der Kunde sie im Backend eingestellt hat. Leer heißt: nichts anzeigen. */
+function inhalte_stelle(string $art, string $stelle): array
+{
+    $angaben = inhaltsart($art);
+    if (!isset($angaben['stellen'][$stelle])) {
+        throw new InvalidArgumentException('Die Stelle „' . $stelle . '“ gibt es bei der Inhaltsart „' . $art . '“ in design/inhalte.php nicht.');
+    }
+    ['eingeschaltet' => $an, 'anzahl' => $anzahl, 'neueste' => $neueste] = stelle_einstellungen($angaben, $stelle);
+    if (!$an || !seite_offen($angaben['seite'])) {
+        return [];
+    }
+    $alle = !$angaben['stellen'][$stelle]['auswahl'] || $neueste;
+    $eintraege = array_filter(eintraege_laden($art), fn (array $eintrag): bool => eintrag_sichtbar($eintrag) && ($alle || in_array($stelle, $eintrag['stellen'], true)));
+    return array_map(fn (array $eintrag): array => eintrag_fuer_design($angaben, $eintrag), array_values(array_slice($eintraege, 0, $anzahl)));
+}
+
+/** Der Eintrag, dessen eigene Seite gerade offen ist. Nur in design/inhalte/. */
+function eintrag(): array
+{
+    return aktuelle_seite()['eintrag'] ?? throw new InvalidArgumentException('eintrag() gibt es nur auf der eigenen Seite eines Eintrags.');
+}
+
+/** Adresse einer Datei aus einem Feld vom Typ „datei“. Sie bleibt gleich, auch wenn der Kunde die Datei austauscht. */
+function dateiadresse(string $wert): string
+{
+    [$id, $feld] = explode('/', $wert, 2) + ['', ''];
+    return match (true) {
+        $wert === '' => '',
+        // In der Vorschau ist der Eintrag für Besucher vielleicht noch gar nicht da.
+        (int) $id === vorschau_eintrag() => '/admin/datei.php?' . http_build_query(['eintrag' => $id, 'feld' => $feld]),
+        default => '/dateien/' . $wert,
+    };
+}
+
+/** Fertiger Link auf eine Datei mit Art und Größe, z. B. „Klasse 5a (PDF, 240 KB)“. Leer ohne Datei. */
+function dateilink(string $wert, string $text = 'Herunterladen', string $klasse = ''): string
+{
+    $datei = $wert === '' ? null : datei_finden('eintrag/' . $wert);
+    return $datei ? '<a href="' . e(dateiadresse($wert)) . '"' . ($klasse !== '' ? ' class="' . e($klasse) . '"' : '') . '>' . e($text)
+        . ' <span class="dateiangabe">(' . e(strtoupper(dateiendung($datei['name']))) . ', ' . datei_groesse($datei['groesse']) . ')</span></a>' : '';
+}
+
+/** Anfang eines längeren Textes ohne Formatierung, für Übersichten. Mit e() ausgeben. */
+function kurztext(string $text, int $zeichen = 160): string
+{
+    return mb_strimwidth(ohne_formatierung($text), 0, $zeichen, '…');
+}
+
+/** Aus 2026-01-31 wird „31. Januar 2026“. Leer bleibt leer. */
+function datum_text(string $tag): string
+{
+    $monate = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+    return preg_match('/^(\d{4})-(\d\d)-(\d\d)$/D', $tag, $teile) ? (int) $teile[3] . '. ' . $monate[(int) $teile[2] - 1] . ' ' . $teile[1] : '';
+}
+
 /** Attribut für Menülinks: markiert die Seite, auf der man gerade ist. */
 function menue_aktiv(string $schluessel): string
 {
@@ -76,7 +142,7 @@ function kopfdaten(string $titel = ''): void
     ?>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-<?php if (!$seite || !$seite['google'] || !darf_zu_google()): ?>
+<?php if (!$seite || !seite_bei_google($seite)): ?>
     <meta name="robots" content="noindex, nofollow">
 <?php else: ?>
     <link rel="canonical" href="<?= e(basis_adresse() . '/' . $seite['adresse']) ?>">
@@ -105,9 +171,12 @@ function sitemap_ausgeben(): void
     echo '<?xml version="1.0" encoding="UTF-8"?>', "\n", '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', "\n";
     foreach (array_keys(seiten()) as $schluessel) {
         $seite = seite_laden((string) $schluessel);
-        if ($seite['google']) {
+        if (seite_bei_google($seite)) {
             echo '<url><loc>', e(basis_adresse() . '/' . $seite['adresse']), "</loc></url>\n";
         }
+    }
+    foreach (eintragsadressen() as $adresse => $stand) {
+        echo '<url><loc>', e(basis_adresse() . '/' . $adresse), '</loc><lastmod>', $stand, "</lastmod></url>\n";
     }
     echo "</urlset>\n";
 }

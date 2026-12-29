@@ -219,7 +219,8 @@ function datenschutz_deutschland(): array
     array_push(
         $text,
         ['titel', 'Besucherzählung'],
-        ['absatz', 'Wir zählen, wie oft unsere Seiten aufgerufen werden. Dafür nutzen wir ein eigenes Programm auf unserem Server und keine fremden Dienste. Dauerhaft speichern wir nur Zahlen pro Tag, die sich keiner Person zuordnen lassen: Besucher und Aufrufe je Seite, von welcher Website die Besucher kommen, ob sie Computer, Handy oder Tablet nutzen, auf welcher Seite sie beginnen, wie viele Anfragen eingehen und welche nicht vorhandenen Adressen aufgerufen werden.'],
+        ['absatz', 'Wir zählen, wie oft unsere Seiten aufgerufen werden. Dafür nutzen wir ein eigenes Programm auf unserem Server und keine fremden Dienste. Dauerhaft speichern wir nur Zahlen pro Tag, die sich keiner Person zuordnen lassen: Besucher und Aufrufe je Seite, von welcher Website die Besucher kommen, ob sie Computer, Handy oder Tablet nutzen, auf welcher Seite sie beginnen, wie viele Anfragen eingehen und welche nicht vorhandenen Adressen aufgerufen werden.'
+            . (array_filter(inhaltsarten(), dateifelder(...)) ? ' Außerdem zählen wir, wie oft unsere Dateien heruntergeladen werden.' : '')],
         ['absatz', 'Damit niemand am selben Tag doppelt gezählt wird, bilden wir aus IP-Adresse und Browserkennung mit einem täglich wechselnden Zufallswert eine verschlüsselte Kennung. Die IP-Adresse selbst speichern wir dafür nicht. Kennungen und Zufallswert werden beim ersten Seitenaufruf an einem folgenden Tag gelöscht. Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. f DSGVO. Unser berechtigtes Interesse ist, unser Angebot zu verbessern.']
     );
 
@@ -258,10 +259,12 @@ function datenschutz_deutschland(): array
 function datenschutz_cookies(): array
 {
     $verwaltung = 'Personen, die sich im geschützten Verwaltungsbereich anmelden, erhalten dafür notwendige Cookies.';
+    $geschuetzt = geschuetzte_seiten() ? [['absatz', 'Einzelne Seiten sind mit einem Passwort geschützt. Nach der Eingabe speichern wir auf Ihrem Gerät ein Cookie, dessen Name mit „' . SCHUTZ_COOKIE . '“ beginnt, damit Sie das Passwort nicht auf jeder Seite neu eingeben müssen. Es gilt, bis Sie den Browser schließen, und ist für diese Funktion notwendig (§ 25 Abs. 2 Nr. 2 TDDDG). Bei einer falschen Eingabe speichern wir Ihre IP-Adresse kurzzeitig, um Angriffe abzuwehren. Rechtsgrundlage ist jeweils Art. 6 Abs. 1 Buchst. f DSGVO. Unser berechtigtes Interesse ist der Schutz dieser Inhalte.']] : [];
     if (!array_filter(dienste(), fn (array $dienst): bool => $dienst['cookies'] !== []) && !dienste_mit_einwilligung()) {
-        return [['absatz', 'Wir setzen beim Besuch dieser Website keine Cookies und speichern nichts auf Ihrem Gerät. ' . $verwaltung]];
+        return $geschuetzt ? [...$geschuetzt, ['absatz', 'Sonst setzen wir beim Besuch dieser Website keine Cookies und speichern nichts auf Ihrem Gerät. ' . $verwaltung]]
+            : [['absatz', 'Wir setzen beim Besuch dieser Website keine Cookies und speichern nichts auf Ihrem Gerät. ' . $verwaltung]];
     }
-    $text = [['absatz', 'Welche Cookies und ähnlichen Speicher diese Website nutzt, wozu und wie lange, steht auf unserer Cookie-Seite. ' . $verwaltung]];
+    $text = [['absatz', 'Welche Cookies und ähnlichen Speicher diese Website nutzt, wozu und wie lange, steht auf unserer Cookie-Seite. ' . $verwaltung], ...$geschuetzt];
     if (dienste_mit_einwilligung()) {
         $text[] = ['absatz', 'Dienste, die Ihre Einwilligung brauchen, laden wir erst, wenn Sie zugestimmt haben. Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. a DSGVO und, soweit etwas auf Ihrem Gerät gespeichert oder dort ausgelesen wird, § 25 Abs. 1 TDDDG. Die Einwilligung ist freiwillig. Sie können sie jederzeit unter „Cookie-Einstellungen“ für die Zukunft widerrufen.'];
         $text[] = ['absatz', 'Ihre Entscheidung speichern wir in dem Cookie „' . COOKIE_WAHL . '“ für ' . COOKIE_WAHL_TAGE . ' Tage auf Ihrem Gerät. Das ist nötig, damit wir sie beachten können (§ 25 Abs. 2 Nr. 2 TDDDG, Art. 6 Abs. 1 Buchst. f DSGVO). Unser berechtigtes Interesse ist, Ihre Entscheidung einzuhalten und Sie nicht auf jeder Seite neu zu fragen.'];
@@ -308,6 +311,9 @@ function cookies_deutschland(): array
         array_push($text, ['titel', $name], ['absatz', $erklaerung]);
         if ($gruppe === 'notwendig') {
             $eigene = dienste_mit_einwilligung() ? [COOKIE_WAHL . ': Merkt sich Ihre Entscheidung zu Cookies. Dauer: ' . COOKIE_WAHL_TAGE . ' Tage.'] : [];
+            if (geschuetzte_seiten()) {
+                $eigene[] = SCHUTZ_COOKIE . '…: Merkt sich, dass Sie das Passwort einer geschützten Seite eingegeben haben. Dauer: bis Sie den Browser schließen.';
+            }
             array_push($text, ['wichtig', 'Diese Website'], ['liste', [...$eigene, 'Anmeldung im Verwaltungsbereich: Nur wer sich dort anmeldet, erhält dafür notwendige Cookies.']]);
         }
         foreach ($eintraege as $dienst) {

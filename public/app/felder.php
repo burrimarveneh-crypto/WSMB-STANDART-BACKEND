@@ -4,7 +4,7 @@ declare(strict_types=1);
 /*
  * Felder für Formulare: [Beschriftung, Typ, weitere Angaben].
  * Typen: text, mehrzeilig, email, telefon, url, bild, schalter ('1' oder '0'),
- * auswahl ('optionen'), datum (JJJJ-MM-TT).
+ * auswahl ('optionen'), datum (JJJJ-MM-TT), formatiert (Text mit einfacher Formatierung, siehe inhalte.php).
  * Weitere Angaben: pflicht, hilfe, standard, max (Zeichen), muster ([regulärer Ausdruck, Fehlertext]).
  */
 
@@ -20,13 +20,13 @@ function feld_pruefen(array $feld, mixed $eingabe): array
         return ['', 'Ungültige Eingabe.'];
     }
     $wert = trim(str_replace(["\r\n", "\r"], "\n", $eingabe));
-    if ($typ !== 'mehrzeilig') {
+    if (!in_array($typ, ['mehrzeilig', 'formatiert'], true)) {
         $wert = (string) preg_replace('/\s+/u', ' ', $wert);
     }
     if ($wert === '') {
         return ['', ($feld['pflicht'] ?? false) ? 'Bitte ausfüllen.' : null];
     }
-    $max = $feld['max'] ?? ($typ === 'mehrzeilig' ? 2000 : 200);
+    $max = $feld['max'] ?? ['mehrzeilig' => 2000, 'formatiert' => 20000][$typ] ?? 200;
     if (mb_strlen($wert) > $max) {
         return [$wert, 'Der Text ist zu lang (höchstens ' . $max . ' Zeichen).'];
     }

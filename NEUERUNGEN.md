@@ -2,6 +2,15 @@
 
 Das Backend zeigt diese Punkte vor einem Update an. Pro Version ein Abschnitt, die neueste oben, jeder Punkt in einer Zeile.
 
+## 0.3.0
+- Inhalte wie Neuigkeiten oder Stundenpläne: Welche es gibt, legt das Design fest. Jede Art bekommt einen eigenen Menüpunkt mit den passenden Feldern.
+- Einträge als Entwurf speichern, vorher ansehen, sofort oder an einem bestimmten Tag veröffentlichen und von selbst ablaufen lassen.
+- Einträge können an mehreren Stellen erscheinen, zum Beispiel zusätzlich in einem Slider auf der Startseite.
+- Dateien wie PDF, Word oder Excel hochladen. Beim Austauschen bleibt der Link gleich, Downloads werden gezählt.
+- Einzelne Seiten lassen sich mit einem Passwort schützen, samt ihren Dateien.
+- Die heruntergeladene Sicherung enthält auch alle Dateien. Das Backend erinnert einmal im Monat daran.
+- An bestehenden Websites ändert sich nichts, bis ihr Design solche Inhalte bekommt. Der Kunde sieht sie erst nach der Freigabe unter „Benutzer“.
+
 ## 0.2.0
 - Kundenadmins sehen genau, was für den Kunden freigegeben ist, und laden ihre Mitarbeiter selbst ein.
 - Jeder Mitarbeiter hat eigene Rechte. Bisherige Redakteure sind jetzt Mitarbeiter und sehen dasselbe wie vorher.

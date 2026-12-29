@@ -30,6 +30,38 @@ const KONTOARTEN = [
     'admin' => ['Administrator', 'Darf alles, auch System und Freigabe. Nicht für Kunden gedacht. Braucht die Zwei-Faktor-Anmeldung.'],
 ];
 
+/** Alle Bereiche dieser Website: die festen und für jede Inhaltsart aus dem Design einer. Neue sind gesperrt, bis ein Administrator sie freigibt. */
+function bereiche(): array
+{
+    static $bereiche = null;
+    if ($bereiche === null) {
+        $inhalte = [];
+        try {
+            foreach (inhaltsarten() as $schluessel => $art) {
+                $inhalte[BEREICH_INHALT . $schluessel] = [$art['name'], 'Einträge schreiben, ändern, veröffentlichen und löschen', false];
+            }
+        } catch (Throwable $fehler) {
+            // Ein Fehler im Design darf das Backend nicht mitreißen, sonst ließe er sich nicht mehr beheben.
+            fehler_vermerken($fehler);
+        }
+        $platz = array_search('seiten', array_keys(BEREICHE), true) + 1;
+        $bereiche = array_slice(BEREICHE, 0, $platz) + $inhalte + BEREICHE;
+    }
+    return $bereiche;
+}
+
+/** Die Adminseite, die ein Bereich öffnet. */
+function bereichsadresse(string $bereich): string
+{
+    return str_starts_with($bereich, BEREICH_INHALT) ? '/admin/inhalte.php?art=' . substr($bereich, strlen(BEREICH_INHALT)) : '/admin/' . $bereich . '.php';
+}
+
+/** Schlüssel aller Bereiche, die zu Inhaltsarten gehören. */
+function inhaltsbereiche(): array
+{
+    return array_values(array_filter(array_keys(bereiche()), fn (string $bereich): bool => str_starts_with($bereich, BEREICH_INHALT)));
+}
+
 function kontoart(array $konto): string
 {
     return match (true) {
@@ -44,15 +76,15 @@ function kundenfreigabe(): array
 {
     $wert = abfrage('SELECT wert FROM einstellungen WHERE schluessel = ?', [FREIGABE_SCHLUESSEL])->fetchColumn();
     return $wert === false
-        ? array_keys(array_filter(BEREICHE, fn (array $bereich): bool => $bereich[2]))
-        : array_values(array_intersect(array_keys(BEREICHE), explode(',', $wert)));
+        ? array_keys(array_filter(bereiche(), fn (array $bereich): bool => $bereich[2]))
+        : array_values(array_intersect(array_keys(bereiche()), explode(',', $wert)));
 }
 
 function kundenfreigabe_speichern(array $bereiche): void
 {
     abfrage(
         'INSERT INTO einstellungen (schluessel, wert) VALUES (?, ?) ON CONFLICT (schluessel) DO UPDATE SET wert = excluded.wert',
-        [FREIGABE_SCHLUESSEL, implode(',', array_intersect(array_keys(BEREICHE), $bereiche))]
+        [FREIGABE_SCHLUESSEL, implode(',', array_intersect(array_keys(bereiche()), $bereiche))]
     );
 }
 
@@ -71,7 +103,7 @@ function gewaehlte_bereiche(array $erlaubt): array
 
 function bereichsnamen(array $bereiche): string
 {
-    return $bereiche ? implode(', ', array_map(fn (string $bereich): string => BEREICHE[$bereich][0], $bereiche)) : 'Kein Bereich';
+    return $bereiche ? implode(', ', array_map(fn (string $bereich): string => bereiche()[$bereich][0], $bereiche)) : 'Kein Bereich';
 }
 
 /** Kundenadmins und Administratoren verwalten Konten. Welche genau, sagt darf_konto_aendern(). */
@@ -84,7 +116,7 @@ function leitet_team(): bool
 /** Darf der angemeldete Benutzer diesen Bereich sehen? Gilt sofort, auch für schon Angemeldete. */
 function darf(string $bereich): bool
 {
-    if (!isset(BEREICHE[$bereich])) {
+    if (!isset(bereiche()[$bereich])) {
         throw new InvalidArgumentException('Den Bereich „' . $bereich . '“ gibt es nicht.');
     }
     $benutzer = benutzer();

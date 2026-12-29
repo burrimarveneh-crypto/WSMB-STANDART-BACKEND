@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /*
- * Einmal am Tag: Sicherung anlegen, alte Sicherungen, Bilder, Anfragen und Fehlermeldungen löschen, fehlende Bildgrößen
+ * Einmal am Tag: Sicherung anlegen, alte Sicherungen, Bilder, Dateien, Anfragen und Fehlermeldungen löschen, fehlende Bildgrößen
  * ergänzen und nach einer neuen Version sehen. Ein Zeitplan auf dem Server ist nicht nötig, den Anstoß gibt der erste Besuch der Website oder der Übersicht im Backend.
  */
 
@@ -27,7 +27,7 @@ function taegliche_aufgaben(): void
     }
     if (aufgaben_faellig()) {
         file_put_contents(daten_pfad('letzter-lauf.txt'), date('Y-m-d'));
-        foreach (['taegliche_sicherung', 'alte_anfragen_loeschen', 'sicherungen_aufraeumen', 'bilder_aufraeumen', 'bilder_ergaenzen', 'alte_fehler_loeschen', 'version_pruefen'] as $aufgabe) {
+        foreach (['taegliche_sicherung', 'alte_anfragen_loeschen', 'sicherungen_aufraeumen', 'bilder_aufraeumen', 'dateien_aufraeumen', 'bilder_ergaenzen', 'alte_fehler_loeschen', 'version_pruefen'] as $aufgabe) {
             try {
                 $aufgabe();
             } catch (Throwable $fehler) {

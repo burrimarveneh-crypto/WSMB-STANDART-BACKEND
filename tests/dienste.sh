@@ -22,7 +22,7 @@ sed -i 's#^        <a href="/datenschutz"#        <a href="/cookies">Cookies</a>
 sed -i "s#</main>#<?= dienst_inhalt('youtube','https://www.youtube-nocookie.com/embed/abc','Unser Video') ?><?= dienst_inhalt('google_maps','https://www.google.com/maps/embed?pb=1','Karte') ?><?php if (dienst_erlaubt('chat')): ?><script src=\"https://a.chat.example/c.js\"></script><?php endif; ?></main>#" "$DE/seiten/kontakt.php"
 csp(){ grep -i '^content-security-policy' "$T/h" | tr -d '\r'; }; wahl(){ req "$1" /cookie-wahl "${@:2}"; }
 ck(){ grep cookie_wahl "$T/$1" | awk '{print $7}' | sed 's/^[0-9a-f]*//'; }
-ok "Pruefbefehl mit Diensten" "$("${P[@]}" "$T/p/werkzeuge/design-pruefen.php" | tail -1)" "Keine Fehler, 6 Seiten geprüft."
+ok "Pruefbefehl mit Diensten" "$("${P[@]}" "$T/p/werkzeuge/design-pruefen.php" | tail -1)" "Keine Fehler, 8 Seiten geprüft."
 "${P[@]}" "$T/p/werkzeuge/dienste.php" > "$T/out"; ok "Anleitung" "$(hat 'Google Analytics fügt `kopfdaten()`')$(hat 'Chat <X>')$(hat '*.chat.example')$(hat '## Cookie-Seite')$(hat 'Es wurde nichts Unbekanntes')" jajajajaja
 req v /kontakt >/dev/null; ok "erster Besuch: Banner, nichts Fremdes" "$(hat 'id="cookie-banner"')$(hat '<iframe')$(hat 'gtag')$(hat 'c.js')$(hat 'Chat &lt;X&gt;')$(hat 'checked>')$(grep -c dienst-platzhalter "$T/out")$(csp | grep -c 'youtube\|google\|chat')$(grep -ic '^set-cookie' "$T/h")" janeinneinneinjanein100
 ok "auch auf 404" "$(req v /gibtsnicht)$(hat 'id="cookie-banner"')$(csp | grep -c "default-src 'self';")" "404 ja1"

@@ -169,7 +169,7 @@ function bereichsauswahl(string $titel, array $bereiche, array $gewaehlt): void
 {
     echo '<fieldset class="feld bereiche"><legend>' . e($titel) . '</legend>';
     foreach ($bereiche as $bereich) {
-        [$name, $erklaerung] = BEREICHE[$bereich];
+        [$name, $erklaerung] = bereiche()[$bereich];
         echo '<label><input type="checkbox" name="bereiche[]" value="' . $bereich . '"' . (in_array($bereich, $gewaehlt, true) ? ' checked' : '') . '>'
             . '<span><strong>' . e($name) . '</strong><span class="hilfe">' . e($erklaerung) . "</span></span></label>\n";
     }

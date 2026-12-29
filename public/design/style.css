@@ -57,3 +57,14 @@ h1 { font-size: clamp(1.6rem, 7.5vw, 2.25rem); }
 
 .team { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: 1.5rem; padding: 0; list-style: none; }
 .team img { display: block; width: 100%; aspect-ratio: 1; margin-bottom: .5rem; object-fit: cover; border-radius: 6px; }
+
+.slider { display: flex; gap: 1.25rem; margin: 0; padding: 0 0 1rem; overflow-x: auto; scroll-snap-type: x mandatory; list-style: none; }
+.slider li { flex: 0 0 min(20rem, 85%); padding: 1rem; border: 1px solid var(--farbe-linie); border-radius: 6px; scroll-snap-align: start; }
+.slider img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; }
+.slider h3 { margin: .75rem 0 .25rem; }
+.slider p { margin: 0; }
+.eintraege { padding: 0; list-style: none; }
+.eintraege li { padding: 1.25rem 0; border-top: 1px solid var(--farbe-linie); }
+.eintraege h2 { margin: 0; }
+.eintraege p { margin: .25rem 0; }
+.datum, .dateiangabe { color: #555; }

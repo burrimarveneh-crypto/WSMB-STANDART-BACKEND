@@ -508,3 +508,17 @@ form:has(input[name="art"]:checked:not([value="mitarbeiter"])) .nur-mitarbeiter 
 .fehlliste + form { margin-top: 1rem; }
 .fehlliste .marker { flex: none; }
 .seitenkopf h1 { hyphens: auto; }
+
+/* Inhalte */
+.datei-da { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .6rem; margin: 0 0 .5rem; overflow-wrap: anywhere; }
+.datei-da .symbol { flex: none; color: var(--aktion); }
+.datei-da .hilfe { margin: 0; }
+.feld .hilfe + .haken { margin-top: .6rem; }
+.nebeneinander { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0 1.5rem; }
+.formatleiste { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .5rem; }
+.zeile .neben .marker { align-self: flex-end; }
+@media (max-width: 40rem) {
+    .sortierbar .zeile { flex-direction: column; align-items: flex-start; gap: .25rem; }
+    .sortierbar .zeile > .symbol { display: none; }
+    .zeile .neben .marker { align-self: auto; }
+}

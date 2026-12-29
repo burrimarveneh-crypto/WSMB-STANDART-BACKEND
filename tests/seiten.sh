@@ -15,7 +15,7 @@ for p in seiten seite bildauswahl; do ok "ohne Login: $p" "$(req x /admin/$p.php
 t=$(tok r /admin/anmelden.php); req r /admin/anmelden.php -d "csrf=$t&email=rita@example.com&passwort=langes-passwort-1" >/dev/null; r=$(tok r /admin/konto.php)
 ok "Seiten kommen aus dem Design" "$(req r /admin/seiten.php)$(hat 'Startseite')$(hat '/ueber-uns')$(hat 'Neue Seite')" "200 jajanein"
 ok "nichts zu Layout oder Menü" "$(req r "$H")$(grep -cE 'name="(vorlage|menue|adresse|sichtbar|inhalt)' "$T/out")" "200 0"
-ok "alte Adressen weg" "$(ls public/admin | grep -cE "seite-neu|vorschau")" 0
+ok "alte Adressen weg" "$(ls public/admin | grep -cE "seite-neu|^vorschau")" 0
 ok "unbekannte Seite" "$(req r '/admin/seite.php?seite=xx')$(req r '/admin/seite.php?seite[]=x')" "303 /admin/seiten.php303 /admin/seiten.php"
 req x / >/dev/null; ok "Startseite: Titel, Bild, aktives Menü" "$(hat '<title>Pizzeria Roma</title>')$(hat '/design/bilder/beispiel.webp')$(hat '<a href="/" aria-current')" jajaja
 req x /ueber-uns >/dev/null; ok "Unterseite: Titel aus dem Namen" "$(hat 'Über uns – Pizzeria Roma</title>')$(req x /Ueber-Uns/)" "ja301 /ueber-uns"
@@ -26,7 +26,7 @@ ok "zu lang, ohne CSRF" "$(req r "$H" -d "csrf=$r&aktion=speichern&titel=$(print
 sql "insert into einstellungen values('indexierbar','1')" >/dev/null
 req r '/admin/seite.php?seite=ueber-uns' -d "csrf=$r&aktion=speichern&titel=" >/dev/null
 ok "eine Seite von Google ausnehmen" "$(req x /ueber-uns)$(hat 'noindex')$(grep -ci 'x-robots-tag: noindex' "$T/h")$(req x /)$(hat 'noindex')$(hat 'rel="canonical"')" "200 ja1200 neinja"
-"${P[@]}" -r '$_SERVER["HTTP_HOST"]="a.de"; require "public/app/bootstrap.php"; require "public/app/frontend.php"; sitemap_ausgeben();' > "$T/out"; ok "Sitemap ohne ausgenommene Seite" "$(grep -c '<loc>' "$T/out")$(hat ueber-uns)" 4nein
+"${P[@]}" -r '$_SERVER["HTTP_HOST"]="a.de"; require "public/app/bootstrap.php"; require "public/app/frontend.php"; sitemap_ausgeben();' > "$T/out"; ok "Sitemap ohne ausgenommene Seite" "$(grep -c '<loc>' "$T/out")$(hat ueber-uns)" 6nein
 req r /admin/bildauswahl.php -F csrf=$r -F "bilder[]=@$T/foto.jpg" >/dev/null
 ok "Bild ändern" "$(req r "$H" -d "csrf=$r&aktion=bild&platz=titelbild&bild=1")$(req x /)$(hat '/bild.php?d=')$(hat 'beispiel.webp')" "303 ${H}#medien200 janein"
 ok "benutztes Bild geschützt" "$(req r '/admin/bild.php?id=1' -d "csrf=$r&aktion=loeschen")$(hat 'Seite „Startseite“: Titelbild')" "200 ja"
