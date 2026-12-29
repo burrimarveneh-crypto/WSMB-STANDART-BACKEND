@@ -171,11 +171,11 @@ Nur was hier freigegeben ist, kann der Kunde im Backend ändern. Aufbau und Auss
 - Sparsam freigeben: nur, was sich wirklich regelmäßig ändert. Überschriften und Werbetexte bleiben im Design. Telefon, Adresse und Öffnungszeiten stehen schon in den Einstellungen.
 
 ## Inhalte, die der Kunde veröffentlicht: `inhalte.php`
-Für alles, was laufend dazukommt oder sich ändert: Neuigkeiten, Veranstaltungen, Stundenpläne, Speisekarten als PDF, Stellenangebote. Jede Inhaltsart bekommt im Backend von selbst einen Menüpunkt mit genau diesen Feldern. Kleine feste Listen, z. B. Preise oder Team, gehören weiter zu `texte`.
+Für alles, was laufend dazukommt oder sich ändert: Neuigkeiten, Veranstaltungen, Stundenpläne, Speisekarten als PDF, Stellenangebote. Jede Inhaltsart erscheint im Backend von selbst unter „Inhalte“, mit genau diesen Feldern. Kleine feste Listen, z. B. Preise oder Team, gehören weiter zu `texte`.
 ```php
 return [
     'neuigkeiten' => [
-        'name' => 'Neuigkeiten',         // Name im Menü des Backends
+        'name' => 'Neuigkeiten',         // Name im Backend unter „Inhalte“
         'eintrag' => 'Neuigkeit',        // optional: ein einzelner Eintrag
         'hilfe' => 'Veranstaltungen und Termine der Schule.', // optional: Hinweis für den Kunden
         'seite' => 'neuigkeiten',        // Schlüssel der Seite aus seiten.php, auf der die Einträge stehen

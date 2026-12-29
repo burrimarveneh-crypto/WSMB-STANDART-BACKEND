@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /*
  * Inhaltsarten: Was der Kunde laufend veröffentlicht, z. B. Neuigkeiten oder Stundenpläne. Welche es gibt, welche Felder ein
- * Eintrag hat und wo er erscheint, legt das Design in design/inhalte.php fest. Das Backend baut daraus Menüpunkt, Recht und
+ * Eintrag hat und wo er erscheint, legt das Design in design/inhalte.php fest. Das Backend baut daraus Übersicht, Recht und
  * Eingabemaske. Aufbau und Aussehen bleiben im Design.
  */
 const INHALT_TYPEN = [...TEXT_TYPEN, 'formatiert', 'bild', 'datei'];

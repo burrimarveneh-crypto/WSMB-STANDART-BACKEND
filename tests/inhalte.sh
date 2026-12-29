@@ -21,11 +21,12 @@ r=$(ein r rita); d=$(ein d dora); n=$(ein n nele)
 heute=$(date +%F); gestern=$(date -d yesterday +%F); morgen=$(date -d tomorrow +%F)
 # Rechte
 ok "ohne Anmeldung" "$(req x "$LN")$(req x "$N")$(req x '/admin/datei.php?eintrag=1&feld=datei')$(req x '/admin/inhalt-vorschau.php?art=neuigkeiten&id=1')" "303 /admin/anmelden.php303 /admin/anmelden.php303 /admin/anmelden.php303 /admin/anmelden.php"
-ok "neue Inhaltsart ist gesperrt, bis sie freigegeben ist" "$(req r /admin/)$(hat 'inhalte.php?art=downloads')$(hat 'art=neuigkeiten')$(req r "$LN")$(req r "$N" -d "csrf=$r&aktion=sichtbar&feld_titel=x&feld_text=x")$(sql 'select count(*) from eintraege')" "200 janein403 403 0"
+ok "neue Inhaltsart ist gesperrt, bis sie freigegeben ist" "$(req r /admin/)$(hat 'href="/admin/inhalte.php"')$(req r /admin/inhalte.php)$(hat art=downloads)$(hat art=neuigkeiten)$(req r "$LN")$(req r "$N" -d "csrf=$r&aktion=sichtbar&feld_titel=x&feld_text=x")$(sql 'select count(*) from eintraege')" "200 ja200 janein403 403 0"
 ok "nur wer den Bereich hat" "$(req n "$LW")$(req n "$W")$(req n "/admin/inhalt-vorschau.php?art=downloads&id=1")" "403 403 403 "
-ok "unbekannte Art" "$(req r '/admin/inhalte.php?art=quatsch')$(req r '/admin/inhalte.php?art[]=x')$(req r /admin/inhalt.php)" "303 /admin/303 /admin/303 /admin/"
+ok "ohne Freigabe kein Menuepunkt" "$(req n /admin/)$(hat inhalte.php)$(req n /admin/inhalte.php)" "200 nein403 "
+ok "unbekannte Art" "$(req r '/admin/inhalte.php?art=quatsch')$(req r '/admin/inhalte.php?art[]=x')$(req r /admin/inhalt.php)" "303 /admin/inhalte.php303 /admin/inhalte.php303 /admin/inhalte.php"
 sql "update einstellungen set wert='seiten,medien,inhalt-downloads,inhalt-neuigkeiten' where schluessel='rechte_redakteur'" >/dev/null
-ok "Menue, aktiver Punkt, leere Liste" "$(req r "$LN")$(hat 'art=neuigkeiten" aria-current="page"')$(hat 'Noch keine Einträge')$(req d /admin/)$(hat 'art=neuigkeiten')" "200 jaja200 nein"
+ok "ein Menuepunkt fuer alles, leere Liste" "$(req r "$LN")$(hat 'href="/admin/inhalte.php" aria-current="page"')$(hat 'Noch keine Einträge')$(req d /admin/inhalte.php)$(hat art=neuigkeiten)$(hat '<strong>0 sichtbar')" "200 jaja200 neinja"
 ok "leere Seiten" "$(req x /neuigkeiten)$(hat 'nichts Neues')$(req x /downloads)$(hat 'keine Dateien')$(req x /)$(hat 'class="slider"')" "200 ja200 ja200 nein"
 # Entwurf und Veroeffentlichen
 s(){ req r "$N${1:+&id=$1}" -d "csrf=$r" "${@:2}"; }
@@ -42,6 +43,7 @@ ok "Uebersicht und Slider" "$(req x /neuigkeiten)$(hat 'href="/neuigkeiten/somme
 s 1 -d 'aktion=sichtbar&feld_titel=Neuer+Titel&feld_text=x&stellen[]=slider' >/dev/null; ok "Adresse bleibt danach gleich" "$(req x /neuigkeiten/sommerfest)$(hat 'Neuer Titel')$(req x /Neuigkeiten/Sommerfest/)" "200 ja301 /neuigkeiten/sommerfest"
 s '' -d 'aktion=sichtbar&feld_titel=Sommerfest&feld_text=zwei' >/dev/null; ok "doppelter Titel" "$(sql 'select adresse from eintraege order by id')$(req x /)$(hat zwei)" "sommerfest,sommerfest-2200 nein"
 ok "neueste zuerst" "$(sql "update eintraege set veroeffentlicht_am=1000000 where id=1" >/dev/null; curl -s $B/neuigkeiten | grep -o 'href="/neuigkeiten/[^"]*' | tr '\n' ' ')" 'href="/neuigkeiten/sommerfest-2 href="/neuigkeiten/sommerfest '
+s "" -d "aktion=entwurf&feld_titel=Nur+Entwurf" >/dev/null; ok "Uebersicht zaehlt" "$(req r /admin/inhalte.php)$(hat '<strong>2 sichtbar')$(hat '1 Entwurf')$(hat 'Slider auf der Startseite')" "200 jajaja"; sql "delete from eintraege where id=3" >/dev/null; sql "update sqlite_sequence set seq=2 where name='eintraege'" >/dev/null
 # Zeitplan
 s 2 -d "aktion=sichtbar&feld_titel=Zwei&feld_text=zwei&ab=$morgen" >/dev/null; ok "geplant" "$(req x /neuigkeiten/sommerfest-2)$(req r "$LN")$(hat 'Erscheint am')" "404 200 ja"
 s 2 -d "aktion=sichtbar&feld_titel=Zwei&feld_text=zwei&bis=$gestern" >/dev/null; ok "abgelaufen" "$(req x /neuigkeiten/sommerfest-2)$(req r "$LN")$(hat 'Abgelaufen (1)')" "404 200 ja"
@@ -98,9 +100,11 @@ php "sicherung_zurueckspielen('$SI');"; ok "Sicherung bringt Eintrag und Datei z
 "$D/php.exe" -r 'foreach(glob("daten/dateien/geloescht/*") as $f) touch($f,time()-16*86400);'; php 'dateien_aufraeumen();'; ok "alte geloeschte Dateien verschwinden, andere bleiben" "$(ls daten/dateien/geloescht | wc -l | tr -d ' ')$(req x /dateien/4/datei)" "0200 "
 ok "Erinnerung an die Sicherung" "$(php 'echo (int)sicherung_erinnern(); abfrage("UPDATE dateien SET erstellt_am=?",[time()-40*86400]); echo (int)sicherung_erinnern(); sicherung_geladen_merken(); echo (int)sicherung_erinnern();')" 010
 # Umgang mit dem Design
+code(){ "$D/php.exe" -r 'require "public/app/zwei_faktor.php"; echo totp_code("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", intdiv(time(),30));'; }
+php 'abfrage("INSERT INTO benutzer(email,name,passwort_hash,erstellt_am,rolle,totp_geheimnis) VALUES(?,?,?,?,?,?)",["chef@example.com","Chefin",password_hash("langes-passwort-1",PASSWORD_DEFAULT),time(),"admin","GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"]);'; ein c chef >/dev/null; t=$(tok c /admin/bestaetigen.php); req c /admin/bestaetigen.php -d "csrf=$t&code=$(code)" >/dev/null
 r=$(ein r rita)
 cp public/design/inhalte.php weg.php; sed -i "/^    'downloads'/,/^    \],/d" public/design/inhalte.php; sed -i 's/<?php \$dateien = .*/<?php $dateien = [] ?>/' public/design/seiten/downloads.php; sleep 3
 ok "Art aus dem Design entfernt: Eintraege bleiben" "$(req r /admin/)$(hat 'art=downloads')$(req x /dateien/4/datei)$(sql "select count(*) from eintraege where art='downloads'")" "200 nein404 3"
-echo '<?php return ["x"=>["name"=>"X"]];' > public/design/inhalte.php; sleep 3; ok "Fehler im Design: Backend laeuft weiter" "$(req r /admin/)$(req r /admin/seiten.php)" "200 200 "
-rm public/design/inhalte.php; echo '<?php require __DIR__."/../kopf.php" ?>' > public/design/seiten/startseite.php; sleep 3; ok "Design ohne Inhaltsarten" "$(req r /admin/)$(req x /)" "200 200 "
+echo '<?php return ["x"=>["name"=>"X"]];' > public/design/inhalte.php; sleep 3; ok "Fehler im Design: Backend laeuft weiter" "$(req r /admin/)$(req r /admin/seiten.php)$(req c /admin/inhalte.php)$(hat 'falsch eingerichtet')" "200 200 200 ja"
+rm public/design/inhalte.php; echo '<?php require __DIR__."/../kopf.php" ?>' > public/design/seiten/startseite.php; sleep 3; ok "Design ohne Inhaltsarten" "$(req r /admin/)$(hat inhalte.php)$(req x /)$(req c /admin/)$(hat inhalte.php)$(req c /admin/inhalte.php)$(hat 'nicht eingerichtet')$(req r /admin/inhalte.php)" "200 nein200 200 ja200 ja403 "
 echo "--- PHP-Fehler:"; grep -v '^\(Stack\|#\|  thrown\)' "$T/php.log" 2>/dev/null | cut -c1-300 | grep -v 'nicht richtig angelegt' | head; echo fertig

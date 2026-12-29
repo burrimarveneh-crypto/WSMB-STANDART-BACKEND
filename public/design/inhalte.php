@@ -1,5 +1,5 @@
 <?php
-// Was der Kunde im Backend laufend veröffentlicht. Jede Inhaltsart bekommt dort einen eigenen Menüpunkt. Erklärung in DESIGN.md.
+// Was der Kunde im Backend laufend veröffentlicht. Jede Inhaltsart erscheint dort unter „Inhalte“. Erklärung in DESIGN.md.
 return [
     'neuigkeiten' => [
         'name' => 'Neuigkeiten',

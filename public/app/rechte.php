@@ -38,7 +38,7 @@ function bereiche(): array
         $inhalte = [];
         try {
             foreach (inhaltsarten() as $schluessel => $art) {
-                $inhalte[BEREICH_INHALT . $schluessel] = [$art['name'], 'Einträge schreiben, ändern, veröffentlichen und löschen', false];
+                $inhalte[BEREICH_INHALT . $schluessel] = ['Inhalte: ' . $art['name'], 'Einträge schreiben, ändern, veröffentlichen und löschen', false];
             }
         } catch (Throwable $fehler) {
             // Ein Fehler im Design darf das Backend nicht mitreißen, sonst ließe er sich nicht mehr beheben.
@@ -50,10 +50,10 @@ function bereiche(): array
     return $bereiche;
 }
 
-/** Die Adminseite, die ein Bereich öffnet. */
-function bereichsadresse(string $bereich): string
+/** Menüpunkt „Inhalte“: Kunden sehen ihn, sobald etwas daraus für sie freigegeben ist. Administratoren immer, auch wenn das Design nichts anbietet. */
+function darf_inhalte(): bool
 {
-    return str_starts_with($bereich, BEREICH_INHALT) ? '/admin/inhalte.php?art=' . substr($bereich, strlen(BEREICH_INHALT)) : '/admin/' . $bereich . '.php';
+    return ist_admin() || array_filter(inhaltsbereiche(), darf(...)) !== [];
 }
 
 /** Schlüssel aller Bereiche, die zu Inhaltsarten gehören. */

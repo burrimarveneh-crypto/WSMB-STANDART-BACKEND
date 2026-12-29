@@ -2,6 +2,10 @@
 
 Das Backend zeigt diese Punkte vor einem Update an. Pro Version ein Abschnitt, die neueste oben, jeder Punkt in einer Zeile.
 
+## 0.3.1
+- Alles, was sich veröffentlichen lässt, steht jetzt gesammelt unter „Inhalte“ statt in einzelnen Menüpunkten.
+- Bietet das Design nichts zum Veröffentlichen an, sieht der Administrator dort einen Hinweis.
+
 ## 0.3.0
 - Inhalte wie Neuigkeiten oder Stundenpläne: Welche es gibt, legt das Design fest. Jede Art bekommt einen eigenen Menüpunkt mit den passenden Feldern.
 - Einträge als Entwurf speichern, vorher ansehen, sofort oder an einem bestimmten Tag veröffentlichen und von selbst ablaufen lassen.

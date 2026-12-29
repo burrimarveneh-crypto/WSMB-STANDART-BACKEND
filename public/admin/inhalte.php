@@ -4,6 +4,11 @@ require __DIR__ . '/../app/admin.php';
 require __DIR__ . '/../app/besuche.php';
 require __DIR__ . '/../app/inhaltsverwaltung.php';
 admin_starten();
+// Ohne art die Übersicht aller Inhaltsarten.
+if (!isset($_GET['art'])) {
+    inhalte_uebersicht();
+    exit;
+}
 $art = art_aus_adresse();
 $schluessel = $art['schluessel'];
 $hier = '/admin/inhalte.php?art=' . $schluessel;
@@ -71,7 +76,7 @@ $liste = function (array $eintraege) use ($art, $schluessel, $besucher, $hier): 
     echo '</ul>';
 };
 
-admin_kopf($art['name'], aktion: $neu);
+admin_kopf($art['name'], zurueck: ['/admin/inhalte.php', 'Zurück zu allen Inhalten'], aktion: $neu);
 fehlermeldung($meldung);
 ?>
 <p><?= e($art['hilfe'] !== '' ? $art['hilfe'] . ' ' : '') ?>Zu sehen auf der Seite <a href="/<?= e($seite['adresse']) ?>" target="_blank" rel="noopener">„<?= e($seite['name']) ?>“</a><?= ist_geschuetzt($art['seite']) ? ', geschützt mit einem Passwort' : '' ?>.</p>
