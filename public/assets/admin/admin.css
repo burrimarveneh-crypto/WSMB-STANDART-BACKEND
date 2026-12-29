@@ -534,3 +534,22 @@ form:has(input[name="art"]:checked:not([value="mitarbeiter"])) .nur-mitarbeiter 
     .sortierbar .zeile > .symbol { display: none; }
     .zeile .neben .marker { align-self: auto; }
 }
+
+/* Kunden und Verträge */
+.karte > h2 .knopf { margin: -.35rem 0 -.35rem auto; }
+.spalten { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 0 1.5rem; margin-top: 0; }
+.akte { margin: 0 0 1.25rem; padding: 0; list-style: none; overflow-wrap: anywhere; }
+.akte li { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem 1.5rem; padding: .9rem 0; }
+.akte li > div { flex: 1 1 16rem; min-width: 0; }
+.akte li + li { border-top: 1px solid var(--linie); }
+.akte li:first-child { padding-top: 0; }
+.akte p { margin: 0; }
+form + .akte { margin-top: 1.5rem; border-top: 1px solid var(--linie); }
+form + .akte li:first-child { padding-top: .9rem; }
+.akte .angeheftet { margin-inline: -1rem; padding-inline: 1rem; border-radius: 8px; background: var(--symbolgrund); }
+.karte > .liste { box-shadow: none; }
+.abschnitt { margin-bottom: 1.5rem; }
+.abschnitt h3 { margin: 0 0 .35rem; font-size: 1rem; }
+.abschnitt p { margin: 0 0 1rem; }
+.tipp ul { margin: .35rem 0; padding-left: 1.2rem; }
+.unten { margin-top: 1.5rem; }

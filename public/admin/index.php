@@ -3,6 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/../app/admin.php';
 require __DIR__ . '/../app/besuche.php';
 require __DIR__ . '/../app/benutzerverwaltung.php';
+require __DIR__ . '/../app/kundenverwaltung.php';
 admin_starten();
 $benutzer = anmeldung_verlangen();
 
@@ -65,6 +66,13 @@ admin_kopf('Hallo ' . $benutzer['name'] . '!');
 <?php endif; ?>
 <?php if (!hat_bereiche()): ?>
 <p>Für dich ist noch kein Bereich freigegeben. <?= leitet_team() ? 'Ein Administrator' : 'Wer dich eingeladen hat,' ?> kann das ändern.</p>
+<?php endif; ?>
+<?php if (darf('vertraege') && ($faellig = vertraege_faellig())): ?>
+<section class="karte">
+    <h2><?= symbol('vertraege') ?>Verträge, bei denen etwas ansteht</h2>
+<?php vertragsliste(array_slice($faellig, 0, 5), true); ?>
+    <a class="knopf zweitrangig" href="/admin/vertraege.php"><?= count($faellig) > 5 ? 'Alle ' . count($faellig) . ' ansehen' : 'Alle Verträge' ?></a>
+</section>
 <?php endif; ?>
 <div class="kacheln">
 <?php if (darf('anfragen')): ?>

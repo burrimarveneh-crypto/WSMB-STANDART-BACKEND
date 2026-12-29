@@ -190,15 +190,7 @@ function anmeldung_verlangen(bool $nur_admin = false, bool $zwei_faktor_pflicht 
     return $benutzer;
 }
 
-/**
- * Adresse, unter der zuletzt ein Administrator angemeldet war. Nur sie steht in E-Mails, die ohne Anmeldung
- * ausgelöst werden. Nach einem Domainumzug reicht eine Anmeldung unter der neuen Adresse.
- */
-function backend_adresse(): string
-{
-    return (string) abfrage("SELECT wert FROM einstellungen WHERE schluessel = 'backend_adresse'")->fetchColumn();
-}
-
+/** Merkt sich die Adresse für backend_adresse(). */
 function backend_adresse_merken(): void
 {
     if (backend_adresse() !== basis_adresse()) {

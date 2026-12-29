@@ -5,7 +5,7 @@ declare(strict_types=1);
  * Bausteine für Deutschland. Grundlagen: § 5 DDG, § 18 MStV, § 36 VSBG, Art. 13 und 21 DSGVO, § 25 TDDDG.
  * Bei jeder Änderung an den Texten das Datum hochsetzen. Im Backend steht dann, dass neue Fassungen zu prüfen sind.
  */
-const BAUSTEINE_DEUTSCHLAND = '29.12.2026';
+const BAUSTEINE_DEUTSCHLAND = '30.12.2026';
 
 // Wer für das Unternehmen steht: der Inhaber selbst oder Vertretungsberechtigte. Und ob es ein Register gibt.
 const RECHTSFORMEN = [
@@ -230,7 +230,7 @@ function datenschutz_deutschland(): array
         ['titel', 'Kontakt per E-Mail oder Telefon'],
         ['absatz', 'Wenn Sie uns schreiben oder anrufen, verarbeiten wir Ihre Angaben, um Ihr Anliegen zu bearbeiten. Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. b DSGVO, wenn es um einen Vertrag oder dessen Vorbereitung geht, sonst Art. 6 Abs. 1 Buchst. f DSGVO. Unser berechtigtes Interesse ist die Beantwortung von Anfragen. Wir löschen die Angaben, sobald Ihr Anliegen erledigt ist und keine gesetzlichen Aufbewahrungspflichten entgegenstehen.']
     );
-    array_push($text, ...datenschutz_dienste());
+    array_push($text, ...datenschutz_kunden(), ...datenschutz_dienste());
     if (einstellung('datenschutz_zusatz') !== '') {
         array_push($text, ['titel', 'Weitere Informationen'], ['absatz', einstellung('datenschutz_zusatz')]);
     }
@@ -331,6 +331,19 @@ function cookies_deutschland(): array
     }
     $text[] = ['absatz', 'Welche Rechte Sie haben und wie wir Daten verarbeiten, steht in unserer Datenschutzerklärung.'];
     return $text;
+}
+
+/** Nur wenn die Kundenverwaltung benutzt wird. */
+function datenschutz_kunden(): array
+{
+    if (!abfrage('SELECT EXISTS (SELECT 1 FROM kunden)')->fetchColumn()) {
+        return [];
+    }
+    return [
+        ['titel', 'Verwaltung unserer Kontakte'],
+        ['absatz', 'Wenn Sie mit uns zusammenarbeiten oder sich dafür interessieren, speichern wir Ihre Angaben in einer Verwaltung auf unserem Webserver. Dazu gehören Name, Anschrift und Kontaktdaten, Notizen zur Zusammenarbeit, ausgetauschte Dateien und Angaben zu Verträgen. Wenn Sie uns über ein Formular schreiben, können wir Ihre Nachricht dorthin übernehmen. Dort bleibt sie so lange gespeichert wie die übrigen Angaben.'],
+        ['absatz', 'Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. b DSGVO, wenn es um einen Vertrag oder dessen Vorbereitung geht, Art. 6 Abs. 1 Buchst. c DSGVO, soweit wir Unterlagen gesetzlich aufbewahren müssen, sonst Art. 6 Abs. 1 Buchst. f DSGVO. Unser berechtigtes Interesse ist die geordnete Verwaltung unserer Kontakte. Wir löschen die Angaben, sobald sie dafür nicht mehr gebraucht werden und keine gesetzlichen Aufbewahrungspflichten entgegenstehen. In den Sicherungen auf dem Webserver sind sie danach noch höchstens ' . (SICHERUNG_TAGE + 1) . ' Tage enthalten.'],
+    ];
 }
 
 /** Erkennt die Formulare aus dem Design und ob Nachrichten auch per E-Mail verschickt werden. */

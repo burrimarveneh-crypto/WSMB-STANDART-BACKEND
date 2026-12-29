@@ -3,12 +3,12 @@ declare(strict_types=1);
 
 /**
  * Komplette Adminseite für eine Gruppe aus einstellungs_gruppen(), z. B. 'firmendaten'. $davor gibt etwas über dem Formular aus.
- * $bereich nennt den Bereich aus BEREICHE, wenn er anders heißt als die Seite.
+ * $bereich nennt den Bereich aus BEREICHE, wenn er anders heißt als die Seite. $leitung: nur für Kundenadmins und Administratoren.
  */
-function einstellungsseite(string $titel, string $seite, ?callable $davor = null, bool $nur_admin = false, ?string $bereich = null, ?array $zurueck = null): void
+function einstellungsseite(string $titel, string $seite, ?callable $davor = null, bool $nur_admin = false, ?string $bereich = null, ?array $zurueck = null, bool $leitung = false): void
 {
     admin_starten();
-    $nur_admin ? anmeldung_verlangen(nur_admin: true) : anmeldung_verlangen(bereich: $bereich ?? $seite);
+    $nur_admin ? anmeldung_verlangen(nur_admin: true) : anmeldung_verlangen(bereich: $bereich ?? $seite, leitung: $leitung);
 
     $gruppen = einstellungs_gruppen()[$seite];
     $felder = array_merge(...array_values($gruppen));

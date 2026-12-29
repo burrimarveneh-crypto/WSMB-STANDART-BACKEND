@@ -5,6 +5,7 @@ const DARSTELLUNGEN = ['hell' => 'Hell', 'dunkel' => 'Dunkel'];
 const MENUESYMBOLE = [
     '/admin/' => 'uebersicht',
     '/admin/anfragen.php' => 'anfragen',
+    '/admin/kunden.php' => 'kunden',
     '/admin/seiten.php' => 'seiten',
     '/admin/inhalte.php' => 'inhalte',
     '/admin/firmendaten.php' => 'firmendaten',
@@ -20,9 +21,9 @@ const MENUESYMBOLE = [
 function website_menue(): array
 {
     $menue = ['/admin/' => 'Übersicht'];
-    foreach (array_diff_key(BEREICHE, array_flip(BEREICHE_KONTOMENUE)) as $bereich => [$name]) {
+    foreach (array_diff(array_keys(BEREICHE), BEREICHE_KONTOMENUE, array_keys(BEREICHE_ZUSATZ)) as $bereich) {
         if (darf($bereich)) {
-            $menue['/admin/' . $bereich . '.php'] = $name;
+            $menue['/admin/' . $bereich . '.php'] = bereiche()[$bereich][0];
         }
         if ($bereich === 'seiten' && darf_inhalte()) {
             $menue['/admin/inhalte.php'] = 'Inhalte';
@@ -56,6 +57,8 @@ function menue_links(array $menue): void
         '/admin/zwei-faktor.php' => '/admin/konto.php',
         '/admin/bild.php' => '/admin/medien.php',
         '/admin/anfrage.php', '/admin/eingangsbestaetigung.php' => '/admin/anfragen.php',
+        '/admin/kunde.php', '/admin/kunde-bearbeiten.php', '/admin/ansprechpartner.php', '/admin/kundennotiz.php', '/admin/kunden-einlesen.php', '/admin/kundenbezeichnung.php',
+        '/admin/vertraege.php', '/admin/vertrag.php', '/admin/vertrag-bearbeiten.php', '/admin/vertragsvorlagen.php', '/admin/vertragserinnerung.php' => '/admin/kunden.php',
         '/admin/seite.php', '/admin/liste.php' => '/admin/seiten.php',
         '/admin/inhalt.php' => '/admin/inhalte.php',
         '/admin/wartung.php' => '/admin/system.php',

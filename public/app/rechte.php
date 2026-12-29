@@ -10,6 +10,8 @@ declare(strict_types=1);
 /** Schlüssel (zugleich Adminseite) => [Name im Menü, Erklärung, anfangs freigegeben]. Die Reihenfolge ist die im Menü. */
 const BEREICHE = [
     'anfragen' => ['Anfragen', 'Nachrichten aus den Formularen lesen, herunterladen und löschen, Eingangsbestätigung einstellen', true],
+    'kunden' => ['Kunden', 'Akten mit Kontaktdaten, Notizen und Dateien ansehen, anlegen, ändern und löschen', false],
+    'vertraege' => ['Verträge', 'Verträge, Beträge und Kündigungsfristen ansehen und bearbeiten. Wirkt nur zusammen mit den Kundenakten.', false],
     'seiten' => ['Seiten', 'Freigegebene Texte, Titel, Beschreibung und Bilder der Seiten ändern, Besucher je Seite sehen', true],
     'analysen' => ['Analysen', 'Auswertung der Website ansehen und als PDF herunterladen', false],
     'firmendaten' => ['Firmendaten', 'Name, Anschrift, Kontakt und Social Media ändern', false],
@@ -24,6 +26,8 @@ const ERLAUBNISSE = [
     'hochladen' => ['Dateien hochladen', 'Neue Bilder und Dateien ins Backend laden und vorhandene austauschen', true],
     'herunterladen' => ['Dateien herunterladen', 'Dateien, Tabellen und die Auswertung als PDF aus dem Backend laden', true],
 ];
+/** Bereiche ohne eigenen Menüpunkt: Sie wirken nur zusammen mit dem genannten Bereich und sind dort zu finden. */
+const BEREICHE_ZUSATZ = ['vertraege' => 'kunden'];
 /** Diese Bereiche betreffen nicht die Website und stehen deshalb im Menü oben rechts. */
 const BEREICHE_KONTOMENUE = ['update'];
 /** Der Name stammt aus der Zeit, als es nur Redakteure gab. Er steht in den Datenbanken aller Kunden. */
@@ -51,6 +55,7 @@ function bereiche(): array
         }
         $platz = array_search('seiten', array_keys(BEREICHE), true) + 1;
         $bereiche = array_slice(BEREICHE, 0, $platz) + $inhalte + BEREICHE + ERLAUBNISSE;
+        $bereiche['kunden'][0] = einstellung('kunden_mehrzahl');
     }
     return $bereiche;
 }
@@ -123,6 +128,9 @@ function darf(string $bereich): bool
 {
     if (!isset(bereiche()[$bereich])) {
         throw new InvalidArgumentException('Den Bereich „' . $bereich . '“ gibt es nicht.');
+    }
+    if (isset(BEREICHE_ZUSATZ[$bereich]) && !darf(BEREICHE_ZUSATZ[$bereich])) {
+        return false;
     }
     $benutzer = benutzer();
     return $benutzer !== null

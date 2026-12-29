@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/voraussetzungen.php';
 
 const PRODUKT = 'WSMB-Digital';
-const VERSION = '0.3.2';
+const VERSION = '0.4.0';
 
 date_default_timezone_set('Europe/Berlin');
 mb_internal_encoding('UTF-8');
@@ -28,6 +28,8 @@ require __DIR__ . '/dateien.php';
 require __DIR__ . '/inhalte.php';
 require __DIR__ . '/formulare.php';
 require __DIR__ . '/anfragen.php';
+require __DIR__ . '/kunden.php';
+require __DIR__ . '/vertraege.php';
 require __DIR__ . '/mail.php';
 require __DIR__ . '/update.php';
 require __DIR__ . '/seo.php';
@@ -64,6 +66,15 @@ function basis_adresse(): string
         throw new RuntimeException('Ungültiger Hostname.');
     }
     return (ist_lokal() ? 'http://' : 'https://') . $host;
+}
+
+/**
+ * Adresse, unter der zuletzt ein Administrator angemeldet war. Nur sie steht in E-Mails, die ohne Anmeldung
+ * ausgelöst werden. Nach einem Domainumzug reicht eine Anmeldung unter der neuen Adresse.
+ */
+function backend_adresse(): string
+{
+    return (string) abfrage("SELECT wert FROM einstellungen WHERE schluessel = 'backend_adresse'")->fetchColumn();
 }
 
 /** true auf den vorläufigen Adressen von Hostinger. */

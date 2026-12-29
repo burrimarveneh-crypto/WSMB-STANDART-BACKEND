@@ -1,0 +1,35 @@
+<?php
+declare(strict_types=1);
+require __DIR__ . '/../app/admin.php';
+require __DIR__ . '/../app/kundenverwaltung.php';
+admin_starten();
+anmeldung_verlangen(bereich: 'vertraege');
+
+$beendet = aus_adresse('zeigen') === 'beendet';
+$heute = date('Y-m-d');
+$alle = vertraege_laden();
+$vertraege = array_filter($alle, fn (array $vertrag): bool => (vertrag_zustand($vertrag, $heute) === 'beendet') === $beendet);
+
+admin_kopf('Verträge');
+kunden_reiter('vertraege');
+?>
+<div class="knopfreihe">
+    <a class="knopf klein zweitrangig" href="/admin/vertragsvorlagen.php">Vorlagen</a>
+<?php if (leitet_team()): ?>
+    <a class="knopf klein zweitrangig" href="/admin/vertragserinnerung.php">Erinnerungen</a>
+<?php endif; ?>
+<?php if ($beendet || count($vertraege) < count($alle)): ?>
+    <a class="knopf klein zweitrangig" href="/admin/vertraege.php<?= $beendet ? '' : '?zeigen=beendet' ?>"><?= $beendet ? 'Laufende zeigen' : 'Beendete zeigen' ?></a>
+<?php endif; ?>
+</div>
+<?php if ($vertraege): ?>
+<p><?= $beendet ? 'Diese Verträge sind beendet.' : 'Wo als Nächstes etwas ansteht, steht oben.' ?></p>
+<?php vertragsliste($vertraege, true); ?>
+<?php else: ?>
+<div class="leer">
+    <?= symbol('vertraege') ?>
+    <h2><?= $beendet ? 'Keine beendeten Verträge' : 'Keine laufenden Verträge' ?></h2>
+    <p>Einen neuen Vertrag legst du in der Akte unter „<?= e(einstellung('kunden_mehrzahl')) ?>“ an.</p>
+</div>
+<?php endif;
+admin_fuss();

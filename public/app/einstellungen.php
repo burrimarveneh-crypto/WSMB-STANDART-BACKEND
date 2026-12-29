@@ -62,6 +62,20 @@ function einstellungs_gruppen(): array
                     'hilfe' => 'Firmenname, Telefon und E-Mail aus den Firmendaten stehen automatisch darunter.'],
             ],
         ],
+        // Eigene Seiten unter Kunden.
+        'kundenbezeichnung' => [
+            'Bezeichnung' => [
+                'kunden_mehrzahl' => ['Mehrzahl', 'text', 'pflicht' => true, 'max' => 30, 'standard' => 'Kunden', 'hilfe' => 'So heißt der Menüpunkt, zum Beispiel Mitglieder, Mandanten oder Gäste.'],
+                'kunden_einzahl' => ['Einzahl', 'text', 'pflicht' => true, 'max' => 30, 'standard' => 'Kunde', 'hilfe' => 'Zum Beispiel Mitglied, Mandant oder Gast.'],
+            ],
+        ],
+        'vertragserinnerung' => [
+            'Erinnerungen' => [
+                'vertrag_vorlauf' => ['Wann erinnern?', 'auswahl', 'optionen' => array_keys(VERTRAG_VORLAUF), 'pflicht' => true, 'standard' => '30 Tage vorher',
+                    'hilfe' => 'So lange vor einer Frist oder einem Vertragsende steht der Vertrag auf der Übersicht.'],
+                'vertrag_mail' => ['Auch per E-Mail an', 'email', 'hilfe' => 'Leer lassen, wenn du keine E-Mails möchtest. Zu jedem Termin kommt eine.'],
+            ],
+        ],
         // Eigene Seite unter System, nur für Administratoren.
         'wartung' => [
             'Wartungsmodus' => [

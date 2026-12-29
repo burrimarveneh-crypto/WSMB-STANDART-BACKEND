@@ -2,6 +2,14 @@
 
 Das Backend zeigt diese Punkte vor einem Update an. Pro Version ein Abschnitt, die neueste oben, jeder Punkt in einer Zeile.
 
+## 0.4.0
+- Neue Kundenverwaltung: Akten mit Kontaktdaten, Ansprechpartnern, Notizen und Dateien. Wie der Menüpunkt heißt, zum Beispiel „Mitglieder“, lässt sich einstellen.
+- Eine Anfrage von der Website lässt sich mit einem Klick in eine Akte übernehmen. Vorhandene Listen liest das Backend als CSV-Datei ein, die Kundenliste gibt es für Excel.
+- Verträge mit Mindestlaufzeit, Verlängerung und Kündigungsfrist. Das Backend berechnet, bis wann gekündigt werden muss, und erinnert auf der Übersicht und auf Wunsch per E-Mail.
+- Zu jeder Akte gibt es eine Auskunft mit allen gespeicherten Daten und endgültiges Löschen.
+- „Kunden“ und „Verträge“ sehen anfangs nur Administratoren. Freigeben lassen sie sich unter „Benutzer“.
+- Sobald die erste Akte angelegt ist, bekommt die Datenschutzerklärung einen passenden Abschnitt. Sie muss danach unter „Rechtliches“ einmal neu übernommen werden.
+
 ## 0.3.2
 - Das Diagramm in den Analysen, bei jeder Seite und im PDF zeigt Besucher und Aufrufe zusammen, mit Zahlen an der Seite. Die Tabelle dazu lässt sich für Excel herunterladen.
 - „Medien“ heißt jetzt „Uploads“ und zeigt neben den Bildern auch alle Dateien, die in Einträgen hochgeladen wurden.
