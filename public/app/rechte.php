@@ -11,13 +11,18 @@ declare(strict_types=1);
 const BEREICHE = [
     'anfragen' => ['Anfragen', 'Nachrichten aus den Formularen lesen, herunterladen und löschen, Eingangsbestätigung einstellen', true],
     'seiten' => ['Seiten', 'Freigegebene Texte, Titel, Beschreibung und Bilder der Seiten ändern, Besucher je Seite sehen', true],
-    'analysen' => ['Analysen', 'Auswertung der Website ansehen und als PDF herunterladen', true],
+    'analysen' => ['Analysen', 'Auswertung der Website ansehen und als PDF herunterladen', false],
     'firmendaten' => ['Firmendaten', 'Name, Anschrift, Kontakt und Social Media ändern', false],
     'rechtliches' => ['Rechtliches', 'Rechtstexte bearbeiten und auf die Website übernehmen', false],
-    'medien' => ['Medien', 'Bilder hochladen, beschreiben und löschen', true],
+    'medien' => ['Uploads', 'Alle hochgeladenen Bilder und Dateien ansehen, Bilder beschreiben und löschen', true],
     'design' => ['Design', 'Logo und Symbol im Browser-Tab ändern', false],
     'suchmaschinen' => ['SEO', 'Einstellungen für Suchmaschinen und Weiterleitungen, auch die Freigabe für Google', false],
     'update' => ['Updates', 'Neue Versionen von ' . PRODUKT . ' ansehen und einspielen', false],
+];
+/** Gelten in allen Bereichen und nur im Backend, nie für Besucher der Website. Aufgebaut wie BEREICHE, aber ohne eigene Seite. */
+const ERLAUBNISSE = [
+    'hochladen' => ['Dateien hochladen', 'Neue Bilder und Dateien ins Backend laden und vorhandene austauschen', true],
+    'herunterladen' => ['Dateien herunterladen', 'Dateien, Tabellen und die Auswertung als PDF aus dem Backend laden', true],
 ];
 /** Diese Bereiche betreffen nicht die Website und stehen deshalb im Menü oben rechts. */
 const BEREICHE_KONTOMENUE = ['update'];
@@ -30,7 +35,7 @@ const KONTOARTEN = [
     'admin' => ['Administrator', 'Darf alles, auch System und Freigabe. Nicht für Kunden gedacht. Braucht die Zwei-Faktor-Anmeldung.'],
 ];
 
-/** Alle Bereiche dieser Website: die festen und für jede Inhaltsart aus dem Design einer. Neue sind gesperrt, bis ein Administrator sie freigibt. */
+/** Alle Rechte auf dieser Website: die festen Bereiche, für jede Inhaltsart aus dem Design einer und die ERLAUBNISSE. Neue sind gesperrt, bis ein Administrator sie freigibt. */
 function bereiche(): array
 {
     static $bereiche = null;
@@ -45,7 +50,7 @@ function bereiche(): array
             fehler_vermerken($fehler);
         }
         $platz = array_search('seiten', array_keys(BEREICHE), true) + 1;
-        $bereiche = array_slice(BEREICHE, 0, $platz) + $inhalte + BEREICHE;
+        $bereiche = array_slice(BEREICHE, 0, $platz) + $inhalte + BEREICHE + ERLAUBNISSE;
     }
     return $bereiche;
 }
@@ -122,6 +127,12 @@ function darf(string $bereich): bool
     $benutzer = benutzer();
     return $benutzer !== null
         && (ist_admin() || in_array($bereich, leitet_team() ? kundenfreigabe() : mitarbeiter_rechte($benutzer), true));
+}
+
+/** false, solange für den Benutzer noch kein Bereich freigegeben ist. */
+function hat_bereiche(): bool
+{
+    return array_filter(array_keys(array_diff_key(bereiche(), ERLAUBNISSE)), darf(...)) !== [];
 }
 
 /** Ein Administrator sieht sich das Backend gerade so an wie der Kundenadmin. */

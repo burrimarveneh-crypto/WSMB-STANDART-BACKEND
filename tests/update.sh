@@ -4,7 +4,7 @@ D="${WSMB_PHP:?}"
 W="$T/seite/public_html"; mkdir -p "$T/seite"; cp -r public "$W"; echo '<?php' > "$W/app/altlast.php"; echo '<!-- KUNDE -->' >> "$W/design/seiten/startseite.php"
 export WSMB_DATEN="$T/seite/daten" WSMB_GH="$T/gh" WSMB_GITHUB=http://127.0.0.1:8028 WSMB_SELBST=http://127.0.0.1:8010
 P=("$D/php.exe" -d extension_dir="$D/ext" -d extension=pdo_sqlite -d extension=mbstring -d extension=gd -d extension=zip)
-"${P[@]}" -r 'require $argv[1]."/app/bootstrap.php"; $h=password_hash("langes-passwort-1",PASSWORD_DEFAULT); foreach([["chef@example.com","admin","GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"],["rita@example.com","redakteur",null]] as [$m,$r,$t]) abfrage("INSERT INTO benutzer(email,name,passwort_hash,erstellt_am,rolle,totp_geheimnis,rechte) VALUES(?,?,?,?,?,?,\x27anfragen,seiten,analysen,medien\x27)",[$m,$m,$h,time(),$r,$t]); einstellungen_speichern(["firmenname"=>"Pizzeria Roma"]);' -- "$W"
+"${P[@]}" -r 'require $argv[1]."/app/bootstrap.php"; $h=password_hash("langes-passwort-1",PASSWORD_DEFAULT); foreach([["chef@example.com","admin","GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"],["rita@example.com","redakteur",null]] as [$m,$r,$t]) abfrage("INSERT INTO benutzer(email,name,passwort_hash,erstellt_am,rolle,totp_geheimnis,rechte) VALUES(?,?,?,?,?,?,\x27anfragen,seiten,analysen,medien,hochladen,herunterladen\x27)",[$m,$m,$h,time(),$r,$t]); einstellungen_speichern(["firmenname"=>"Pizzeria Roma"]);' -- "$W"
 "$D/php.exe" -S 127.0.0.1:8028 tests/github.php >"$T/github.log" 2>&1 & GH=$!
 "${P[@]}" -d error_log="$T/php.log" -d display_errors=0 -S 127.0.0.1:8029 -t "$W" "$WSMB_ROUTER" >"$T/server.log" 2>&1 & SV=$!
 # Der Testserver kann nur einen Aufruf gleichzeitig. Die Aufrufe des Updates beantwortet deshalb ein zweiter.

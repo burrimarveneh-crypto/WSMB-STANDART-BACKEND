@@ -10,7 +10,8 @@ $freigabe = kundenfreigabe();
 $name = trim(eingabe('name'));
 $email = strtolower(trim(eingabe('email')));
 $art = ist_admin() ? eingabe('art') : 'mitarbeiter';
-$rechte = [];
+// Beim Einladen vorausgewählt, damit freigegebene Bereiche wie gewohnt funktionieren.
+$rechte = array_values(array_intersect($freigabe, array_keys(ERLAUBNISSE)));
 
 if (eingabe('aktion') === 'freigabe' && ist_admin()) {
     $freigabe = gewaehlte_bereiche(array_keys(bereiche()));
@@ -51,7 +52,7 @@ zugangslink_anzeigen();
         <span class="zeilensymbol"><?= symbol('konto') ?></span>
         <span class="haupt"><strong><?= e($konto['name']) ?><?= $eigenes ? ' (du)' : '' ?></strong><span class="hilfe"><?= e($konto['email']) ?></span>
 <?php if (kontoart($konto) === 'mitarbeiter'): ?>
-            <span class="hilfe">Sieht: <?= e(bereichsnamen(mitarbeiter_rechte($konto))) ?></span>
+            <span class="hilfe">Rechte: <?= e(bereichsnamen(mitarbeiter_rechte($konto))) ?></span>
 <?php endif; ?>
         </span>
         <span class="neben"><span><?= e(KONTOARTEN[kontoart($konto)][0]) ?></span><span class="hilfe"><?= e(kontostatus($konto)) ?></span></span>

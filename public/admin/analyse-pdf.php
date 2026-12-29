@@ -5,6 +5,7 @@ require __DIR__ . '/../app/analyse.php';
 require __DIR__ . '/../app/pdf.php';
 admin_starten();
 anmeldung_verlangen(bereich: 'analysen');
+anmeldung_verlangen(bereich: 'herunterladen');
 
 $zeitraum = is_string($_GET['zeitraum'] ?? null) && isset(ZEITRAEUME[$_GET['zeitraum']]) ? $_GET['zeitraum'] : '30';
 $pdf = analyse_pdf(analyse_daten($zeitraum));

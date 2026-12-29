@@ -186,7 +186,7 @@ function besuche_auswerten(string $seite, string $zeitraum): array
         [array_key_first($zeilen), ...($seite === GANZE_WEBSITE ? [] : [$seite])]
     )->fetchAll(PDO::FETCH_UNIQUE);
     foreach ($zeilen as $abschnitt => $zeile) {
-        $zeilen[$abschnitt] = $zeile + ($zahlen[$abschnitt] ?? ['besucher' => 0, 'aufrufe' => 0]);
+        $zeilen[$abschnitt] = $zeile + ['abschnitt' => $abschnitt] + ($zahlen[$abschnitt] ?? ['besucher' => 0, 'aufrufe' => 0]);
     }
     return array_values($zeilen);
 }
@@ -200,8 +200,25 @@ function besucher_je_seite(): array
     )->fetchAll(PDO::FETCH_KEY_PAIR);
 }
 
-/** Summen, Balkendiagramm und Tabelle. Die Werte beim Überfahren zeigt admin.js an. */
-function besuche_ausgeben(array $besuche, bool $mit_summen = true): void
+/** Zahlen für die Achse links, von oben nach unten: höchstens fünf, in runden Schritten bis 0. */
+function achsenwerte(int $hoechster): array
+{
+    for ($zehner = 1; ; $zehner *= 10) {
+        foreach ([1, 2, 5] as $ziffer) {
+            if ($hoechster <= 4 * $ziffer * $zehner) {
+                $schritt = $ziffer * $zehner;
+                return range((int) ceil(max(1, $hoechster) / $schritt) * $schritt, 0, -$schritt);
+            }
+        }
+    }
+}
+
+/**
+ * Summen, Balkendiagramm und Tabelle. Die Werte beim Überfahren zeigt admin.js an.
+ * Beide Balken beginnen bei 0: Der blasse reicht bis zu den Aufrufen, davor steht der blaue mit den Besuchern.
+ * $tabelle ist die Adresse, unter der es die Tabelle zum Herunterladen gibt.
+ */
+function besuche_ausgeben(array $besuche, string $tabelle, bool $mit_summen = true): void
 {
     $besucher = array_column($besuche, 'besucher');
     $hoechster = max($besucher);
@@ -223,17 +240,27 @@ function besuche_ausgeben(array $besuche, bool $mit_summen = true): void
 <?php else:
     $schritt = 640 / count($besuche);
     $breite = min($schritt - 2, 40);
+    $achse = achsenwerte(max($hoechster, ...array_column($besuche, 'aufrufe')));
+    $hoehe = fn (int $wert): float => $wert ? max(3, round($wert / $achse[0] * 158, 1)) : 0;
     ?>
 <div class="diagramm" data-diagramm>
-    <p data-ablesen>Besucher im Verlauf</p>
-    <svg viewBox="0 0 640 160" role="img" aria-label="Besucher im Verlauf. Alle Werte stehen in der Tabelle darunter.">
-<?php foreach ($besuche as $i => $zeile):
-        $hoehe = $zeile['besucher'] ? max(3, round($zeile['besucher'] / $hoechster * 158, 1)) : 0; ?>
+    <p data-ablesen>Besucher und Aufrufe im Verlauf</p>
+    <ul class="legende"><li>Besucher</li><li class="blass">Aufrufe</li></ul>
+    <div class="zahlen" aria-hidden="true">
+<?php foreach ($achse as $wert): ?>
+        <span><?= zahl($wert) ?></span>
+<?php endforeach; ?>
+    </div>
+    <svg viewBox="0 0 640 160" role="img" aria-label="Besucher und Aufrufe im Verlauf. Alle Werte stehen in der Tabelle darunter.">
+<?php foreach (array_slice($achse, 0, -1) as $wert): $y = round(160 - $wert / $achse[0] * 158, 1); ?>
+        <line x1="0" x2="640" y1="<?= $y ?>" y2="<?= $y ?>"/>
+<?php endforeach; ?>
+<?php foreach ($besuche as $i => $zeile): ?>
         <g data-text="<?= e($anzeige($zeile)) ?>">
             <rect class="flaeche" x="<?= round($i * $schritt, 2) ?>" y="0" width="<?= round($schritt, 2) ?>" height="160"/>
-<?php if ($hoehe): ?>
-            <rect class="balken" x="<?= round(($i + .5) * $schritt - $breite / 2, 2) ?>" y="<?= 160 - $hoehe ?>" width="<?= round($breite, 2) ?>" height="<?= $hoehe + 4 ?>" rx="4"/>
-<?php endif; ?>
+<?php foreach (['balken blass' => $hoehe($zeile['aufrufe']), 'balken' => $hoehe($zeile['besucher'])] as $klasse => $h): if ($h): ?>
+            <rect class="<?= $klasse ?>" x="<?= round(($i + .5) * $schritt - $breite / 2, 2) ?>" y="<?= 160 - $h ?>" width="<?= round($breite, 2) ?>" height="<?= $h + 4 ?>" rx="<?= min(4, round($breite / 3, 1)) ?>"/>
+<?php endif; endforeach; ?>
         </g>
 <?php endforeach; ?>
     </svg>
@@ -249,6 +276,9 @@ function besuche_ausgeben(array $besuche, bool $mit_summen = true): void
 <?php endforeach; ?>
         </tbody>
     </table>
+<?php if (darf('herunterladen')): ?>
+    <p class="tabellenknopf"><a class="knopf klein zweitrangig" href="<?= e($tabelle) ?>"><?= symbol('download') ?>Tabelle herunterladen</a></p>
+<?php endif; ?>
 </details>
 <?php endif; ?>
 <p class="hilfe">Wer an zwei Tagen kommt, zählt zweimal. Suchmaschinen und Geräte, auf denen man sich im Backend angemeldet hat, zählen nicht mit.</p>

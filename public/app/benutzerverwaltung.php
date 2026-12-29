@@ -167,13 +167,18 @@ function kontoart_auswahl(string $aktuell, array $rechte): void
 
 function bereichsauswahl(string $titel, array $bereiche, array $gewaehlt): void
 {
-    echo '<fieldset class="feld bereiche"><legend>' . e($titel) . '</legend>';
-    foreach ($bereiche as $bereich) {
-        [$name, $erklaerung] = bereiche()[$bereich];
-        echo '<label><input type="checkbox" name="bereiche[]" value="' . $bereich . '"' . (in_array($bereich, $gewaehlt, true) ? ' checked' : '') . '>'
-            . '<span><strong>' . e($name) . '</strong><span class="hilfe">' . e($erklaerung) . "</span></span></label>\n";
+    $allgemein = array_keys(ERLAUBNISSE);
+    $gruppen = [$titel => array_diff($bereiche, $allgemein),
+        'Hochladen und Herunterladen: Gilt in allen Bereichen, aber nur im Backend. Für Besucher der Website ändert sich nichts.' => array_intersect($bereiche, $allgemein)];
+    foreach (array_filter($gruppen) as $text => $gruppe) {
+        echo '<fieldset class="feld bereiche"><legend>' . e($text) . '</legend>';
+        foreach ($gruppe as $bereich) {
+            [$name, $erklaerung] = bereiche()[$bereich];
+            echo '<label><input type="checkbox" name="bereiche[]" value="' . $bereich . '"' . (in_array($bereich, $gewaehlt, true) ? ' checked' : '') . '>'
+                . '<span><strong>' . e($name) . '</strong><span class="hilfe">' . e($erklaerung) . "</span></span></label>\n";
+        }
+        echo '</fieldset>';
     }
-    echo '</fieldset>';
 }
 
 /** false, solange dieses Backend noch keinem Kunden übergeben ist. */

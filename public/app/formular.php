@@ -65,7 +65,7 @@ function schalter(string $name, string $beschriftung, bool $an, ?string $hilfe =
         . ($hilfe ? '<p class="hilfe" id="' . e($name) . '-hilfe">' . e($hilfe) . '</p>' : '') . "</div>\n";
 }
 
-/** Feld zum Hochladen. $datei ist die vorhandene Datei oder null, $adresse öffnet sie. */
+/** Feld zum Hochladen. $datei ist die vorhandene Datei oder null, $adresse öffnet sie. Was der Benutzer nicht darf, fehlt. */
 function dateifeld(string $name, string $beschriftung, ?array $datei, string $adresse, array $optionen): void
 {
     $fehler = $optionen['fehler'];
@@ -73,13 +73,21 @@ function dateifeld(string $name, string $beschriftung, ?array $datei, string $ad
     $endungen = implode(',', array_map(fn (string $endung): string => '.' . $endung, array_keys(DATEI_TYPEN)));
     ?>
 <div class="feld">
+<?php if (darf('hochladen')): ?>
     <label for="<?= e($name) ?>"><?= e($beschriftung) ?></label>
-<?php if ($datei): ?>
-    <p class="datei-da"><?= symbol('seiten') ?><a href="<?= e($adresse) ?>" target="_blank" rel="noopener"><?= e($datei['name']) ?></a> <span class="hilfe"><?= datei_groesse($datei['groesse']) ?>, <?= date('d.m.Y, H:i', $datei['erstellt_am']) ?> Uhr</span></p>
+<?php else: ?>
+    <span class="beschriftung"><?= e($beschriftung) ?></span>
 <?php endif; ?>
+<?php if ($datei): ?>
+    <p class="datei-da"><?= symbol('seiten') ?><?php if (darf('herunterladen')): ?><a href="<?= e($adresse) ?>" target="_blank" rel="noopener"><?= e($datei['name']) ?></a><?php else: ?><strong><?= e($datei['name']) ?></strong><?php endif; ?> <span class="hilfe"><?= datei_groesse($datei['groesse']) ?>, <?= date('d.m.Y, H:i', $datei['erstellt_am']) ?> Uhr</span></p>
+<?php endif; ?>
+<?php if (darf('hochladen')): ?>
     <input type="file" id="<?= e($name) ?>" name="<?= e($name) ?>" accept="<?= e($endungen) ?>"<?= $fehler ? ' aria-invalid="true"' : '' ?> aria-describedby="<?= e($name) ?>-hilfe">
     <p class="hilfe" id="<?= e($name) ?>-hilfe"><?= e(trim(($optionen['hilfe'] ?? '') . ($datei ? ' Eine neue Datei ersetzt die alte, der Link bleibt gleich.' : '')
         . ' PDF, Word, Excel, PowerPoint, Bild, Text oder ZIP, höchstens ' . datei_groesse(datei_hoechstgroesse()) . '.')) ?></p>
+<?php elseif (!$datei): ?>
+    <p class="hilfe">Noch keine Datei. Hochladen ist für dich nicht freigegeben.</p>
+<?php endif; ?>
 <?php if ($datei && !$pflicht): ?>
     <label class="haken"><input type="checkbox" name="<?= e($name) ?>_weg" value="1"> Datei entfernen</label>
 <?php endif; ?>
@@ -90,7 +98,7 @@ function dateifeld(string $name, string $beschriftung, ?array $datei, string $ad
     <?php
 }
 
-/** Zeigt das gewählte Bild. Die Auswahl öffnet bildauswahl.js als Fenster mit allen Medien. */
+/** Zeigt das gewählte Bild. Die Auswahl öffnet bildauswahl.js als Fenster mit allen Bildern. */
 function bildfeld(string $name, string $beschriftung, string $wert, array $optionen): void
 {
     $bild = $wert !== '' ? bild_finden($wert) : null;

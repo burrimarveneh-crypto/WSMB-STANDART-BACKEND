@@ -8,15 +8,18 @@ anmeldung_verlangen(bereich: ['medien', 'seiten', 'design', 'suchmaschinen', ...
 // Inhalt des Auswahlfensters, wird von bildauswahl.js geladen.
 $fehler = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    anmeldung_verlangen(bereich: 'hochladen');
     [, $fehler] = bilder_hochladen();
 }
 $bilder = alle_bilder();
 ?>
+<?php if (darf('hochladen')): ?>
 <form class="hochladen" enctype="multipart/form-data">
     <?= csrf_feld() ?>
     <label for="neue-bilder">Neue Bilder hochladen</label>
     <input type="file" id="neue-bilder" name="bilder[]" accept="image/jpeg,image/png,image/webp" multiple>
 </form>
+<?php endif; ?>
 <?php foreach ($fehler as $text) {
     fehlermeldung($text);
 } ?>

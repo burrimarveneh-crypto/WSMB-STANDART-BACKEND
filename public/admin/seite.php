@@ -270,6 +270,6 @@ foreach ($listen as $name => $feld):
         <a href="<?= e($hier . '&zeitraum=' . $wert) ?>#besucher"<?= (string) $wert === $zeitraum ? ' aria-current="true"' : '' ?>><?= e($text) ?></a>
 <?php endforeach; ?>
     </nav>
-<?php besuche_ausgeben($besuche) ?>
+<?php besuche_ausgeben($besuche, '/admin/besuche-tabelle.php?' . http_build_query(['zeitraum' => $zeitraum, 'seite' => $schluessel])) ?>
 </section>
 <?php admin_fuss();

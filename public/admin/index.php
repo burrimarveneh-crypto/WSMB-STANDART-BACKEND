@@ -63,7 +63,7 @@ admin_kopf('Hallo ' . $benutzer['name'] . '!');
     <a class="knopf klein zweitrangig" href="/admin/system.php">Ansehen</a>
 </div>
 <?php endif; ?>
-<?php if (!array_filter(array_keys(bereiche()), darf(...))): ?>
+<?php if (!hat_bereiche()): ?>
 <p>Für dich ist noch kein Bereich freigegeben. <?= leitet_team() ? 'Ein Administrator' : 'Wer dich eingeladen hat,' ?> kann das ändern.</p>
 <?php endif; ?>
 <div class="kacheln">

@@ -48,12 +48,14 @@ if (in_array($aktion, ['entwurf', 'sichtbar'], true)) {
     foreach ($dateien as $name => $feld) {
         [$datei, $problem] = datei_aus_formular('feld_' . $name);
         $da = $eintrag && datei_finden(dateibezug($id, $name));
-        if ($datei) {
+        if ($datei && !darf('hochladen')) {
+            $problem = 'Du darfst keine Dateien hochladen.';
+        } elseif ($datei) {
             $neue_dateien[$name] = $datei;
         } elseif ($da && !($feld['pflicht'] ?? false) && eingabe('feld_' . $name . '_weg') === '1') {
             $weg[] = $name;
         } elseif (!$da && $problem === null && $sichtbar && ($feld['pflicht'] ?? false)) {
-            $problem = 'Bitte eine Datei auswählen.';
+            $problem = darf('hochladen') ? 'Bitte eine Datei auswählen.' : 'Hier fehlt noch eine Datei. Speichere den Eintrag als Entwurf, damit sie jemand hochladen kann, der das darf.';
         }
         if ($problem !== null) {
             $dateifehler[$name] = $problem;

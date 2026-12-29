@@ -6,7 +6,7 @@ declare(strict_types=1);
  * davon aus und führt nichts aus, auch wenn jemand in ein Formular =… eingibt.
  */
 
-/** $zeilen: Liste von Zeilen, die erste ist die Überschrift. Ganze Zahlen (int) werden als Zeitpunkt ausgegeben. */
+/** $zeilen: Liste von Zeilen, die erste ist die Überschrift. Ganze Zahlen (int) werden als Zeitpunkt ausgegeben, Kommazahlen (float) als Zahl. */
 function tabelle_xlsx(string $name, array $zeilen): string
 {
     $x = fn (string $text): string => htmlspecialchars(
@@ -21,9 +21,11 @@ function tabelle_xlsx(string $name, array $zeilen): string
         foreach (array_values($zeile) as $i => $wert) {
             $zelle = spaltenname($i) . ($nummer + 1);
             // Excel zählt Tage seit dem 30.12.1899 in Ortszeit.
-            $blatt .= is_int($wert)
-                ? '<c r="' . $zelle . '" s="2"><v>' . sprintf('%.6F', ($wert + (int) date('Z', $wert)) / 86400 + 25569) . '</v></c>'
-                : '<c r="' . $zelle . '" s="' . ($nummer === 0 ? 1 : 3) . '" t="inlineStr"><is><t xml:space="preserve">' . $x($wert) . '</t></is></c>';
+            $blatt .= match (true) {
+                is_int($wert) => '<c r="' . $zelle . '" s="2"><v>' . sprintf('%.6F', ($wert + (int) date('Z', $wert)) / 86400 + 25569) . '</v></c>',
+                is_float($wert) => '<c r="' . $zelle . '"><v>' . $wert . '</v></c>',
+                default => '<c r="' . $zelle . '" s="' . ($nummer === 0 ? 1 : 3) . '" t="inlineStr"><is><t xml:space="preserve">' . $x($wert) . '</t></is></c>',
+            };
         }
         $blatt .= '</row>';
     }

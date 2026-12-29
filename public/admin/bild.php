@@ -37,7 +37,7 @@ if (eingabe('aktion') === 'speichern') {
 }
 
 $verwendung = bild_verwendung($bild['id']);
-admin_kopf('Bild bearbeiten', zurueck: ['/admin/medien.php', 'Zurück zu allen Medien']);
+admin_kopf('Bild bearbeiten', zurueck: ['/admin/medien.php', 'Zurück zu allen Uploads']);
 ?>
 <p><?= bild_html($bild, 'klein', 'vorschau') ?></p>
 <form method="post" class="karte">

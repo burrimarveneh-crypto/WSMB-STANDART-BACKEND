@@ -2,8 +2,8 @@ S="${WSMB_LAUF:?Bitte mit tests/alle.sh starten}"; T="$S/test31"; mkdir -p "$T"
 D="${WSMB_PHP:?}"; cp -r public werkzeuge "$T/"; cd "$T" || exit 1
 export WSMB_DATEN="$T/daten"; P=("$D/php.exe" -d extension_dir="$D/ext" -d extension=pdo_sqlite -d extension=mbstring -d extension=exif -d extension=gd -d extension=zip)
 "${P[@]}" -r 'require "public/app/bootstrap.php"; $h=password_hash("langes-passwort-1",PASSWORD_DEFAULT);
-foreach([["rita","seiten,inhalt-neuigkeiten,inhalt-downloads"],["dora","seiten,medien,inhalt-downloads"],["nele",""]] as [$n,$r]) abfrage("INSERT INTO benutzer(email,name,passwort_hash,erstellt_am,rolle,rechte) VALUES(?,?,?,?,?,?)",["$n@example.com",ucfirst($n),$h,time(),"redakteur",$r]);
-abfrage("INSERT INTO einstellungen VALUES(?,?),(?,?)",["rechte_redakteur","seiten,medien,inhalt-downloads","firmenname","Schule"]);
+foreach([["rita","seiten,inhalt-neuigkeiten,inhalt-downloads,hochladen,herunterladen"],["dora","seiten,medien,inhalt-downloads,hochladen,herunterladen"],["nele",""]] as [$n,$r]) abfrage("INSERT INTO benutzer(email,name,passwort_hash,erstellt_am,rolle,rechte) VALUES(?,?,?,?,?,?)",["$n@example.com",ucfirst($n),$h,time(),"redakteur",$r]);
+abfrage("INSERT INTO einstellungen VALUES(?,?),(?,?)",["rechte_redakteur","seiten,medien,inhalt-downloads,hochladen,herunterladen","firmenname","Schule"]);
 file_put_contents("plan.pdf","%PDF-1.4\n".str_repeat("a",3000)); file_put_contents("neu.pdf","%PDF-1.7\nneu"); file_put_contents("boese.pdf","<?php echo 1;"); file_put_contents("x.php","<?php echo 1;"); file_put_contents("seite.html","<b>x"); file_put_contents("leer.pdf",""); file_put_contents("liste.csv","a;b");
 $b=imagecreatetruecolor(1800,900); imagejpeg($b,"foto.jpg");'
 "${P[@]}" -d error_log="$T/php.log" -d display_errors=0 -S 127.0.0.1:8030 -t public "$WSMB_ROUTER" >"$T/server.log" 2>&1 & SV=$!
@@ -25,7 +25,7 @@ ok "neue Inhaltsart ist gesperrt, bis sie freigegeben ist" "$(req r /admin/)$(ha
 ok "nur wer den Bereich hat" "$(req n "$LW")$(req n "$W")$(req n "/admin/inhalt-vorschau.php?art=downloads&id=1")" "403 403 403 "
 ok "ohne Freigabe kein Menuepunkt" "$(req n /admin/)$(hat inhalte.php)$(req n /admin/inhalte.php)" "200 nein403 "
 ok "unbekannte Art" "$(req r '/admin/inhalte.php?art=quatsch')$(req r '/admin/inhalte.php?art[]=x')$(req r /admin/inhalt.php)" "303 /admin/inhalte.php303 /admin/inhalte.php303 /admin/inhalte.php"
-sql "update einstellungen set wert='seiten,medien,inhalt-downloads,inhalt-neuigkeiten' where schluessel='rechte_redakteur'" >/dev/null
+sql "update einstellungen set wert='seiten,medien,inhalt-downloads,inhalt-neuigkeiten,hochladen,herunterladen' where schluessel='rechte_redakteur'" >/dev/null
 ok "ein Menuepunkt fuer alles, leere Liste" "$(req r "$LN")$(hat 'href="/admin/inhalte.php" aria-current="page"')$(hat 'Noch keine Einträge')$(req d /admin/inhalte.php)$(hat art=neuigkeiten)$(hat '<strong>0 sichtbar')" "200 jaja200 neinja"
 ok "leere Seiten" "$(req x /neuigkeiten)$(hat 'nichts Neues')$(req x /downloads)$(hat 'keine Dateien')$(req x /)$(hat 'class="slider"')" "200 ja200 ja200 nein"
 # Entwurf und Veroeffentlichen
@@ -78,6 +78,16 @@ dl 4 >/dev/null; dl '' liste.csv Zweite >/dev/null; ok "CSV wird heruntergeladen
 ok "Reihenfolge von Hand" "$(req r "$LW" -d "csrf=$r&aktion=hoch&eintrag=5")$(curl -s $B/downloads | grep -o '/dateien/[0-9]*' | tr '\n' ' ')" "303 $LW/dateien/5 /dateien/4 "
 curl -s -o /dev/null -b "$T/r" -F "csrf=$r" -F aktion=sichtbar -F feld_titel=A -F feld_text=x -F "feld_anhang=@plan.pdf" "$B$N&id=1"; ok "freiwillige Datei" "$(req x /neuigkeiten/sommerfest)$(hat '/dateien/1/anhang')$(s 1 -d 'aktion=sichtbar&feld_titel=A&feld_text=x&feld_anhang_weg=1')$(req x /neuigkeiten/sommerfest)$(hat '/dateien/')" "200 ja303 $N&id=1200 nein"
 ok "ohne CSRF" "$(req r "$W&id=4" -d 'aktion=loeschen')$(sql 'select count(*) from eintraege where id=4')" "403 1"
+# Uploads und die Rechte zum Hochladen und Herunterladen
+M=/admin/medien.php; MD="$M?ansicht=dateien"; FR="seiten,medien,inhalt-downloads,inhalt-neuigkeiten"
+frei(){ sql "update einstellungen set wert='$1' where schluessel='rechte_redakteur'" >/dev/null; }
+curl -s -o /dev/null -b "$T/r" -F "csrf=$r" -F aktion=entwurf -F feld_titel=Geheim -F "feld_anhang=@plan.pdf" "$B$N"; G=$(sql 'select max(id) from eintraege')
+ok "Uploads zeigt Bilder und Dateien" "$(req d $M)$(hat '<h1>Uploads</h1>')$(hat 'Bilder (1)')$(hat 'Dateien (2)')$(req d "$MD")$(hat neu.pdf)$(hat liste.csv)$(hat 'Downloads: Klasse 5a')$(hat 'href="/admin/datei.php?eintrag=4&amp;feld=datei"')" "200 jajaja200 jajajaja"
+ok "Dateien aus gesperrten Inhalten fehlen" "$(hat plan.pdf)$(hat Geheim)$(hat 'stehen hier nicht')$(req d "/admin/datei.php?eintrag=$G&feld=anhang")$(req n "$MD")" "neinneinja403 403 "
+frei "$FR,herunterladen"; ok "ohne Hochladen: nichts zu sehen, nichts moeglich" "$(req d $M)$(hat 'type="file"')$(req d /admin/bildauswahl.php)$(hat 'type="file"')$(curl -s -b "$T/d" -F "csrf=$d" -F aktion=hochladen -F 'bilder[]=@foto.jpg' -o /dev/null -w '%{http_code}' $B$M)$(curl -s -b "$T/d" -F "csrf=$d" -F 'bilder[]=@foto.jpg' -o /dev/null -w '%{http_code}' $B/admin/bildauswahl.php)$(sql 'select count(*) from medien')" "200 nein200 nein4034031"
+ok "ohne Hochladen: Dateien in Eintraegen" "$(req r "$W&id=4")$(hat 'type="file"')$(hat '>neu.pdf</a>')$(dl 4 plan.pdf)$(hat 'Du darfst keine Dateien hochladen')$(curl -s $B/dateien/4/datei | cmp - neu.pdf && echo alt)$(dl 4)" "200 neinja200 jaalt303 $W&id=4"
+frei "$FR,hochladen"; ok "ohne Herunterladen: nur im Backend gesperrt" "$(req d "$MD")$(hat neu.pdf)$(hat datei.php)$(req d '/admin/datei.php?eintrag=4&feld=datei')$(req r "$W&id=4")$(hat '>neu.pdf</a>')$(hat '<strong>neu.pdf</strong>')$(req r /dateien/4/datei)$(req x /dateien/4/datei)" "200 janein403 200 neinja200 200 "
+frei "$FR,hochladen,herunterladen"; req r "$N&id=$G" -d "csrf=$r&aktion=loeschen" >/dev/null
 # Passwortschutz
 Q='/admin/seite.php?seite=downloads'
 ok "zu kurz, Startseite nie" "$(req r $Q -d "csrf=$r&aktion=schutz&seitenpasswort=kurz")$(hat 'mindestens 8')$(req r '/admin/seite.php?seite=startseite' -d "csrf=$r&aktion=schutz&seitenpasswort=lang-genug")$(sql 'select count(*) from seitenschutz')" "200 ja303 /admin/seite.php?seite=startseite0"
@@ -102,9 +112,9 @@ ok "Erinnerung an die Sicherung" "$(php 'echo (int)sicherung_erinnern(); abfrage
 # Umgang mit dem Design
 code(){ "$D/php.exe" -r 'require "public/app/zwei_faktor.php"; echo totp_code("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", intdiv(time(),30));'; }
 php 'abfrage("INSERT INTO benutzer(email,name,passwort_hash,erstellt_am,rolle,totp_geheimnis) VALUES(?,?,?,?,?,?)",["chef@example.com","Chefin",password_hash("langes-passwort-1",PASSWORD_DEFAULT),time(),"admin","GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"]);'; ein c chef >/dev/null; t=$(tok c /admin/bestaetigen.php); req c /admin/bestaetigen.php -d "csrf=$t&code=$(code)" >/dev/null
-r=$(ein r rita)
+r=$(ein r rita); d=$(ein d dora)
 cp public/design/inhalte.php weg.php; sed -i "/^    'downloads'/,/^    \],/d" public/design/inhalte.php; sed -i 's/<?php \$dateien = .*/<?php $dateien = [] ?>/' public/design/seiten/downloads.php; sleep 3
-ok "Art aus dem Design entfernt: Eintraege bleiben" "$(req r /admin/)$(hat 'art=downloads')$(req x /dateien/4/datei)$(sql "select count(*) from eintraege where art='downloads'")" "200 nein404 3"
-echo '<?php return ["x"=>["name"=>"X"]];' > public/design/inhalte.php; sleep 3; ok "Fehler im Design: Backend laeuft weiter" "$(req r /admin/)$(req r /admin/seiten.php)$(req c /admin/inhalte.php)$(hat 'falsch eingerichtet')" "200 200 200 ja"
+ok "Art aus dem Design entfernt: Eintraege bleiben" "$(req r /admin/)$(hat 'art=downloads')$(req x /dateien/4/datei)$(sql "select count(*) from eintraege where art='downloads'")$(req c "$MD")$(hat neu.pdf)$(hat 'nicht mehr zeigt')$(req c '/admin/datei.php?eintrag=4&feld=datei')$(req r '/admin/datei.php?eintrag=4&feld=datei')$(req d "$MD")$(hat neu.pdf)" "200 nein404 3200 jaja200 403 200 nein"
+echo '<?php return ["x"=>["name"=>"X"]];' > public/design/inhalte.php; sleep 3; ok "Fehler im Design: Backend laeuft weiter" "$(req r /admin/)$(req r /admin/seiten.php)$(req c /admin/inhalte.php)$(hat 'falsch eingerichtet')$(req c "$MD")" "200 200 200 ja200 "
 rm public/design/inhalte.php; echo '<?php require __DIR__."/../kopf.php" ?>' > public/design/seiten/startseite.php; sleep 3; ok "Design ohne Inhaltsarten" "$(req r /admin/)$(hat inhalte.php)$(req x /)$(req c /admin/)$(hat inhalte.php)$(req c /admin/inhalte.php)$(hat 'nicht eingerichtet')$(req r /admin/inhalte.php)" "200 nein200 200 ja200 ja403 "
 echo "--- PHP-Fehler:"; grep -v '^\(Stack\|#\|  thrown\)' "$T/php.log" 2>/dev/null | cut -c1-300 | grep -v 'nicht richtig angelegt' | head; echo fertig

@@ -91,6 +91,18 @@ function dateifelder(array $art): array
     return array_filter($art['felder'], fn (array $feld): bool => $feld[1] === 'datei');
 }
 
+/** Alle Dateien aus Einträgen, die neueste zuerst. titel und zustand sind null, wenn die Inhaltsart im Design fehlt. */
+function eintragsdateien(): array
+{
+    $dateien = abfrage("SELECT dateien.*, eintraege.id AS eintrag, art FROM dateien JOIN eintraege ON bezug LIKE 'eintrag/' || eintraege.id || '/%' ORDER BY erstellt_am DESC, bezug")->fetchAll();
+    foreach ($dateien as &$datei) {
+        // inhaltsbereiche() ist auch bei einem Fehler im Design nutzbar.
+        $eintrag = in_array(BEREICH_INHALT . $datei['art'], inhaltsbereiche(), true) ? eintrag_laden($datei['art'], $datei['eintrag']) : null;
+        $datei += ['feld' => explode('/', $datei['bezug'], 3)[2], 'titel' => $eintrag['titel'] ?? null, 'zustand' => $eintrag['zustand'] ?? null];
+    }
+    return $dateien;
+}
+
 function dateibezug(int $id, string $feld): string
 {
     return 'eintrag/' . $id . '/' . $feld;

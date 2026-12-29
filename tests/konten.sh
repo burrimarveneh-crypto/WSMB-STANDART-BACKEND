@@ -7,8 +7,8 @@ ok(){ if [ "$2" = "$3" ]; then echo "OK   $1"; else echo "FEHL $1: erwartet '$3'
 umstieg(){ WSMB_DATEN="$T/alt$1" "${P[@]}" -r 'mkdir(getenv("WSMB_DATEN"),0700,true); $d=new PDO("sqlite:".getenv("WSMB_DATEN")."/website.sqlite"); $n=0; foreach(glob("public/app/migrationen/*.sql") as $m){ if((int)basename($m)>11) break; $d->exec(file_get_contents($m)); $n=(int)basename($m);} $d->exec("PRAGMA user_version=$n");
  $d->exec("INSERT INTO benutzer(email,name,passwort_hash,erstellt_am,rolle) VALUES(\x27a\x27,\x27A\x27,\x27x\x27,1,\x27admin\x27),(\x27r\x27,\x27R\x27,\x27x\x27,1,\x27redakteur\x27)"); if($argv[1]!=="") $d->exec("INSERT INTO einstellungen VALUES(\x27rechte_redakteur\x27,\x27".trim($argv[1],"-")."\x27)"); $d=null;
  require "public/app/bootstrap.php"; echo implode("|",array_map(fn($z)=>implode(":",$z),abfrage("SELECT name,rolle,leitet_team,rechte FROM benutzer ORDER BY id")->fetchAll()));' -- "$2"; }
-ok "Umstieg mit Standardrechten" "$(umstieg 1 '')" "A:admin:0:|R:redakteur:0:anfragen,seiten,analysen,medien"
-ok "Umstieg mit eigener Auswahl, auch leer" "$(umstieg 2 medien,update) $(umstieg 3 -)" "A:admin:0:|R:redakteur:0:medien,update A:admin:0:|R:redakteur:0:"
+ok "Umstieg mit Standardrechten" "$(umstieg 1 '')" "A:admin:0:|R:redakteur:0:anfragen,seiten,analysen,medien,hochladen,herunterladen"
+ok "Umstieg mit eigener Auswahl, auch leer" "$(umstieg 2 medien,update) $(umstieg 3 -)" "A:admin:0:|R:redakteur:0:medien,update,hochladen,herunterladen A:admin:0:|R:redakteur:0:"
 "${P[@]}" -r 'require "public/app/bootstrap.php"; $h=password_hash("langes-passwort-1",PASSWORD_DEFAULT); abfrage("INSERT INTO benutzer(email,name,passwort_hash,erstellt_am,rolle,totp_geheimnis) VALUES(?,?,?,?,?,?)",["chef@example.com","Chefin",$h,time(),"admin","GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"]); einstellungen_speichern(["firmenname"=>"Pizzeria Roma"]);'
 "${P[@]}" -d error_log="$T/php.log" -d display_errors=0 -S 127.0.0.1:8012 -t public "$WSMB_ROUTER" >"$T/server.log" 2>&1 & SV=$!
 trap 'kill $SV' EXIT; sleep 1.5; B=http://127.0.0.1:8012; PW=langes-passwort-1; U=/admin/benutzer.php; H='/admin/benutzer-bearbeiten.php?id='
@@ -45,10 +45,10 @@ ok "sperren und entsperren" "$(req k "${H}3" -d "csrf=$k&aktion=sperren")$(req m
 # Der Administrator nimmt etwas weg und gibt es zurück
 ein m mia >/dev/null; frei(){ local d="csrf=$a&aktion=freigabe"; for b in "$@"; do d="$d&bereiche[]=$b"; done; req a $U -d "$d" >/dev/null; }
 frei seiten; ok "weggenommen: sofort bei allen weg" "$(menue k)$(menue m)$(req m /admin/firmendaten.php)" "Übersicht Seiten Übersicht 403 "
-frei seiten firmendaten medien; ok "zurueckgegeben, Neues sieht nur der Kundenadmin" "$(menue k)$(menue m)" "Übersicht Seiten Firmendaten Medien Übersicht Firmendaten "
+frei seiten firmendaten medien; ok "zurueckgegeben, Neues sieht nur der Kundenadmin" "$(menue k)$(menue m)" "Übersicht Seiten Firmendaten Uploads Übersicht Firmendaten "
 # Ansicht des Kunden
 V=/admin/kundenansicht.php
-ok "Ansicht des Kunden" "$(req a $V -d "csrf=$a&aktion=beginnen")$(menue a)$(hat 'Ansicht beenden')$(req a /admin/system.php)$(req a $U)$(hat chef@example.com)$(hat 'value="freigabe"')" "303 /admin/Übersicht Seiten Firmendaten Medien ja403 200 neinnein"
+ok "Ansicht des Kunden" "$(req a $V -d "csrf=$a&aktion=beginnen")$(menue a)$(hat 'Ansicht beenden')$(req a /admin/system.php)$(req a $U)$(hat chef@example.com)$(hat 'value="freigabe"')" "303 /admin/Übersicht Seiten Firmendaten Uploads ja403 200 neinnein"
 ok "darin gelten nur Kundenrechte" "$(req a $U -d "csrf=$a&aktion=freigabe&bereiche[]=design")$(req a "${H}2" -d "csrf=$a&aktion=loeschen")$(req a $U -d "csrf=$a&aktion=einladen&name=Y&email=y@example.com&art=admin")$(sql "select rolle from benutzer where name='Y'")$(sql "select wert from einstellungen where schluessel='rechte_redakteur'")" "303 ${U}303 ${U}303 ${U}redakteurseiten,firmendaten,medien"
 ok "zurueck" "$(req a $V -d "csrf=$a&aktion=beenden")$(req a /admin/system.php)$(hat 'Ansicht beenden')" "303 ${U}200 nein"
 ok "Kundenansicht nur fuer Administratoren, nur per Formular" "$(req k $V -d "csrf=$k&aktion=beginnen")$(req k /admin/)$(hat 'Ansicht beenden')$(req a $V)$(req a /admin/)$(hat 'Ansicht beenden')$(req x $V)" "303 /admin/200 nein303 /admin/200 nein303 /admin/anmelden.php"

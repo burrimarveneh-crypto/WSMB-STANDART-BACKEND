@@ -5,6 +5,7 @@
     --text-leise: #55607a;
     --linie: #d2d9e6;
     --aktion: #0b57d0;
+    --aktion-blass: #a3c0f2;
     --knopf: #0b57d0;
     --knopf-dunkel: #08409a;
     --fehler: #a3241b;
@@ -32,6 +33,7 @@
     --text-leise: #a7b1c6;
     --linie: #303b52;
     --aktion: #8ab4ff;
+    --aktion-blass: #3f5a8c;
     --knopf: #1f63d6;
     --knopf-dunkel: #174fb0;
     --fehler: #ff9d92;
@@ -433,13 +435,23 @@ input[type="checkbox"] { flex: none; width: 1.2rem; height: 1.2rem; accent-color
 .kennzahlen div { padding: .9rem 1.1rem; border-radius: 10px; background: var(--grund); }
 .kennzahlen dt { color: var(--text-leise); }
 .kennzahlen dd { margin: 0; font-size: 1.625rem; font-weight: 600; line-height: 1.3; }
-.diagramm { margin-bottom: 1.25rem; }
-.diagramm p { margin: 0 0 .75rem; font-weight: 600; }
-.diagramm svg { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--feldrand); }
+/* Links die Zahlen, rechts das Diagramm. */
+.diagramm { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .6rem; margin-bottom: 1.25rem; }
+.diagramm p, .legende { grid-column: 1 / -1; }
+.diagramm p { margin: 0 0 .25rem; font-weight: 600; }
+.legende { display: flex; gap: 1.25rem; margin: 0 0 1rem; padding: 0; list-style: none; color: var(--text-leise); font-size: .875rem; }
+.legende li::before { content: ''; display: inline-block; width: .75rem; height: .75rem; margin-right: .45rem; border-radius: 3px; background: var(--aktion); }
+.legende .blass::before { background: var(--aktion-blass); }
+.zahlen { display: flex; flex-direction: column; justify-content: space-between; color: var(--text-leise); font-size: .875rem; text-align: right; }
+.zahlen span { height: 0; line-height: 0; }
+.diagramm svg { display: block; width: 100%; height: auto; border: solid var(--feldrand); border-width: 0 0 1px 1px; }
+.diagramm line { stroke: var(--linie); vector-effect: non-scaling-stroke; }
 .diagramm .flaeche { fill: transparent; }
 .diagramm .balken { fill: var(--aktion); }
-.diagramm g:hover .flaeche { fill: var(--grund); }
-.achse { display: flex; justify-content: space-between; margin-top: .3rem; color: var(--text-leise); font-size: .875rem; }
+.diagramm .balken.blass { fill: var(--aktion-blass); }
+.diagramm g:hover .balken { filter: brightness(.75); }
+.tabellenknopf { margin: .75rem 0; text-align: right; }
+.achse { display: flex; grid-column: 2; justify-content: space-between; margin-top: .3rem; color: var(--text-leise); font-size: .875rem; }
 
 /* Anfragen */
 .marker { display: inline-block; padding: .1rem .65rem; border-radius: 1rem; background: var(--marker-grund); color: var(--marker-text); font-size: .875rem; font-weight: 600; }
@@ -501,7 +513,7 @@ form:has(input[name="art"]:checked:not([value="mitarbeiter"])) .nur-mitarbeiter 
 .sortierbar { box-shadow: none; }
 .sortierbar li { display: flex; align-items: center; }
 .sortierbar .zeile { display: flex; flex: 1; min-width: 0; }
-.sortierbar form { display: flex; flex: none; gap: .25rem; padding-right: .75rem; }
+.sortierbar form, .sortierbar .daneben { display: flex; flex: none; gap: .25rem; padding-right: .75rem; }
 .rundknopf:disabled { visibility: hidden; }
 .karte form + details, .klein-klappe { margin-top: 1rem; }
 .klein-klappe { flex-basis: 100%; }

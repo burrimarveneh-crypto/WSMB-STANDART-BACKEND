@@ -150,7 +150,7 @@ function analyse_pdf(array $d): string
     $tag = fn (string $datum): string => (new DateTimeImmutable($datum))->format('d.m.Y');
     $firma = einstellung('firmenname');
     $pdf = new Pdf('Website-Analyse ' . $firma);
-    [$blau, $leise, $grund, $linie] = ['#0b57d0', '#55607a', '#eef1f7', '#d2d9e6'];
+    [$blau, $blass, $leise, $grund, $linie] = ['#0b57d0', '#a3c0f2', '#55607a', '#eef1f7', '#d2d9e6'];
     $links = 48;
     $breite = Pdf::BREITE - 2 * $links;
     $unten = Pdf::HOEHE - 62;
@@ -211,20 +211,33 @@ function analyse_pdf(array $d): string
     array_map($punkt, $d['erkenntnisse']);
 
     // Verlauf
-    $titel('Besucher im Verlauf', 130);
-    $hoechster = max(array_column($d['verlauf'], 'besucher'));
+    $titel('Besucher und Aufrufe im Verlauf', 145);
     $hoehe = 96;
-    $schritt = $breite / count($d['verlauf']);
-    if ($hoechster > 0) {
-        $pdf->text($links, $y + 6, 'Höchster Wert: ' . zahl($hoechster), 8.5, false, $leise);
-        $y += 12;
-        foreach ($d['verlauf'] as $i => $zeile) {
-            $balken = $zeile['besucher'] / $hoechster * $hoehe;
-            $pdf->rechteck($links + $i * $schritt + $schritt * .15, $y + $hoehe - $balken, min($schritt * .7, 26), $balken, $blau);
+    if (max(array_column($d['verlauf'], 'besucher')) > 0) {
+        // Wie auf der Seite: Der blasse Balken reicht bis zu den Aufrufen, davor steht der blaue mit den Besuchern.
+        $achse = achsenwerte(max(...array_column($d['verlauf'], 'besucher'), ...array_column($d['verlauf'], 'aufrufe')));
+        $rand = $pdf->textbreite(zahl($achse[0]), 8.5) + 8;
+        $schritt = ($breite - $rand) / count($d['verlauf']);
+        foreach ([['Besucher', $blau, 0], ['Aufrufe', $blass, 70]] as [$name, $farbe, $x]) {
+            $pdf->rechteck($links + $x, $y, 7, 7, $farbe);
+            $pdf->text($links + $x + 11, $y + 7, $name, 8.5, false, $leise);
         }
-        $pdf->rechteck($links, $y + $hoehe, $breite, .75, $leise);
+        $y += 20;
+        foreach ($achse as $wert) {
+            $z = $y + $hoehe - $wert / $achse[0] * $hoehe;
+            $pdf->text($links + $rand - 6 - $pdf->textbreite(zahl($wert), 8.5), $z + 3, zahl($wert), 8.5, false, $leise);
+            $pdf->rechteck($links + $rand, $z, $breite - $rand, .5, $linie);
+        }
+        foreach ($d['verlauf'] as $i => $zeile) {
+            foreach (['aufrufe' => $blass, 'besucher' => $blau] as $was => $farbe) {
+                $balken = $zeile[$was] / $achse[0] * $hoehe;
+                $b = min($schritt * .7, 26);
+                $pdf->rechteck($links + $rand + ($i + .5) * $schritt - $b / 2, $y + $hoehe - $balken, $b, $balken, $farbe);
+            }
+        }
+        $pdf->rechteck($links + $rand, $y + $hoehe, $breite - $rand, .75, $leise);
         $ende = end($d['verlauf'])['name'];
-        $pdf->text($links, $y + $hoehe + 13, $d['verlauf'][0]['name'], 8.5, false, $leise);
+        $pdf->text($links + $rand, $y + $hoehe + 13, $d['verlauf'][0]['name'], 8.5, false, $leise);
         $pdf->text($links + $breite - $pdf->textbreite($ende, 8.5), $y + $hoehe + 13, $ende, 8.5, false, $leise);
         $y += $hoehe + 20;
     } else {

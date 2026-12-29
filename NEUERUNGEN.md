@@ -2,6 +2,12 @@
 
 Das Backend zeigt diese Punkte vor einem Update an. Pro Version ein Abschnitt, die neueste oben, jeder Punkt in einer Zeile.
 
+## 0.3.2
+- Das Diagramm in den Analysen, bei jeder Seite und im PDF zeigt Besucher und Aufrufe zusammen, mit Zahlen an der Seite. Die Tabelle dazu lässt sich für Excel herunterladen.
+- „Medien“ heißt jetzt „Uploads“ und zeigt neben den Bildern auch alle Dateien, die in Einträgen hochgeladen wurden.
+- Unter „Benutzer“ lässt sich einstellen, wer im Backend Dateien hochladen und herunterladen darf. Bisherige Benutzer behalten beides. Für Besucher der Website ändert sich nichts.
+- Analysen und SEO sind anfangs nur für Administratoren sichtbar. Wurde die Freigabe für den Kunden noch nie gespeichert, sieht er die Analysen nach dem Update nicht mehr. Eine gespeicherte Freigabe bleibt, wie sie ist.
+
 ## 0.3.1
 - Alles, was sich veröffentlichen lässt, steht jetzt gesammelt unter „Inhalte“ statt in einzelnen Menüpunkten.
 - Bietet das Design nichts zum Veröffentlichen an, sieht der Administrator dort einen Hinweis.

@@ -9,7 +9,8 @@ $zeitraum = is_string($_GET['zeitraum'] ?? null) && isset(ZEITRAEUME[$_GET['zeit
 $daten = analyse_daten($zeitraum);
 $offen = count($daten['seo_offen']);
 
-admin_kopf('Analysen', aktion: '<a class="knopf" href="/admin/analyse-pdf.php?zeitraum=' . $zeitraum . '">' . symbol('download') . 'Als PDF herunterladen</a>');
+admin_kopf('Analysen', aktion: darf('herunterladen')
+    ? '<a class="knopf" href="/admin/analyse-pdf.php?zeitraum=' . $zeitraum . '">' . symbol('download') . 'Als PDF herunterladen</a>' : '');
 ?>
 <nav class="zeitraum" aria-label="Zeitraum">
 <?php foreach (ZEITRAEUME as $wert => $text): ?>
@@ -23,7 +24,7 @@ admin_kopf('Analysen', aktion: '<a class="knopf" href="/admin/analyse-pdf.php?ze
         <div><dt><?= e($name) ?></dt><dd><?= e($wert) ?><?= $dazu !== '' ? '<span class="veraenderung">' . e($dazu) . '</span>' : '' ?></dd></div>
 <?php endforeach; ?>
     </dl>
-<?php besuche_ausgeben($daten['verlauf'], false) ?>
+<?php besuche_ausgeben($daten['verlauf'], '/admin/besuche-tabelle.php?zeitraum=' . $zeitraum, false) ?>
 </section>
 <section class="karte">
     <h2>Das Wichtigste</h2>

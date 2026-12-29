@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/* Gemeinsames für die Adminseiten der Inhaltsarten: inhalte.php, inhalt.php, inhalt-vorschau.php und datei.php. */
+/* Gemeinsames für die Adminseiten der Inhaltsarten: inhalte.php, inhalt.php, inhalt-vorschau.php und medien.php. */
 
 const ZUSTAENDE = ['entwurf' => 'Entwurf', 'geplant' => 'Geplant', 'sichtbar' => 'Sichtbar', 'abgelaufen' => 'Abgelaufen'];
 

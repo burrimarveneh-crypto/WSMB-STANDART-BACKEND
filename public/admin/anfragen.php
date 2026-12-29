@@ -47,7 +47,7 @@ if (mail_einstellungen() === null): ?>
 <?php if ($filter): ?>
     <a class="knopf zweitrangig" href="/admin/anfragen.php">Alle zeigen</a>
 <?php endif; ?>
-<?php if ($anfragen): ?>
+<?php if ($anfragen && darf('herunterladen')): ?>
     <a class="knopf zweitrangig" href="<?= $adresse('/admin/anfragen-tabelle.php') ?>"><?= symbol('download') ?><?= $filter ? 'Treffer als Tabelle' : 'Als Tabelle' ?></a>
 <?php endif; ?>
 </form>

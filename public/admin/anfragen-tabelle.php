@@ -4,6 +4,7 @@ require __DIR__ . '/../app/admin.php';
 require __DIR__ . '/../app/tabelle.php';
 admin_starten();
 anmeldung_verlangen(bereich: 'anfragen');
+anmeldung_verlangen(bereich: 'herunterladen');
 
 // Dieselben Filter wie in der Liste. Jede Beschriftung aus den Formularen wird eine Spalte.
 $suche = is_string($_GET['suche'] ?? null) ? mb_substr(trim(mb_scrub($_GET['suche'])), 0, 100) : '';
