@@ -26,6 +26,10 @@ if (($argv[1] ?? '') === '--seiten') {
     };
     require $public . '/app/bootstrap.php';
     require $public . '/app/frontend.php';
+    if (!terminarten()) {
+        // Ein Beispiel, damit die Terminbuchung etwas zeigt.
+        terminart_speichern(null, ['name' => 'Beratung', 'ort' => 'Telefon'] + array_map(fn (array $feld): string => $feld['standard'] ?? '', terminart_felder()), array_keys(kalender_alle()));
+    }
     $scheitern = function (Throwable $fehler) use (&$fertig): never {
         while (ob_get_level() > 0) {
             ob_end_clean();
@@ -178,6 +182,8 @@ $ausfuehren = function (array $auftraege) use ($daten, &$ergebnisse): void {
         array_push($befehl, '-d', 'extension=' . $name);
     }
     array_push($befehl, '-d', 'display_startup_errors=0', '-d', 'log_errors=0', __FILE__, '--seiten', $daten);
+    // Unter Windows über die Eingabeaufforderung: Startet sich PHP zu oft direkt selbst, blockiert Windows das manchmal.
+    $befehl = PHP_OS_FAMILY === 'Windows' ? implode(' ', array_map(escapeshellarg(...), $befehl)) : $befehl;
     while ($auftraege) {
         file_put_contents($daten . '/auftrag', serialize($auftraege));
         file_put_contents($daten . '/ergebnis', '');
@@ -404,6 +410,15 @@ if ($passwort && !str_contains($ausgeben('--passwort')[0], 'name="seitenpasswort
 if (in_array(true, array_map(fn (string $datei): bool => !preg_match('~-(600|1200)\.webp$~', $datei) && (@getimagesize($datei)[0] ?? 0) > 1200
     && !is_file(preg_replace('~\.\w+$~', '-600.webp', $datei)), glob($design . '/bilder/*') ?: []), true)) {
     $hinweise[] = 'Für große Bilder fehlen kleinere Fassungen für Handys. Dafür gibt es php werkzeuge/bilder-verkleinern.php';
+}
+$mit_terminen = array_keys(array_filter($seiten, fn (array $seite): bool => (bool) ($seite['termine'] ?? false)));
+if (count($mit_terminen) > 1) {
+    $fehler[] = 'seiten.php: Die Angabe „termine“ darf nur bei einer Seite stehen.';
+}
+foreach ($mit_terminen as $schluessel) {
+    if ($ausgeben((string) $schluessel)[1] === null && !str_contains($ausgeben((string) $schluessel)[0], 'id="terminbuchung"')) {
+        $fehler[] = "seiten.php: Die Seite „{$schluessel}“ hat die Angabe „termine“, gibt aber terminbuchung() nicht aus.";
+    }
 }
 foreach (array_diff(array_keys($formulare), $benutzte_formulare) as $formular) {
     $fehler[] = "formulare.php: Das Formular „{$formular}“ steht auf keiner Seite.";

@@ -11,6 +11,7 @@ require __DIR__ . '/zwei_faktor.php';
 require __DIR__ . '/geraete.php';
 require __DIR__ . '/symbole.php';
 
+const ADMIN_CSP = "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 const SITZUNG_MAX_PAUSE = 2 * 60 * 60;
 const SITZUNG_MAX_DAUER = 12 * 60 * 60;
 const ZWEITER_FAKTOR_FRIST = 5 * 60;
@@ -25,7 +26,7 @@ const ZU_VIELE_VERSUCHE = 'Zu viele Fehlversuche. Bitte warte 15 Minuten.';
 function admin_starten(): void
 {
     header('Content-Type: text/html; charset=utf-8');
-    header("Content-Security-Policy: default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+    header('Content-Security-Policy: ' . ADMIN_CSP);
     header('X-Frame-Options: DENY');
     header('X-Content-Type-Options: nosniff');
     header('Referrer-Policy: same-origin');

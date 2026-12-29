@@ -76,6 +76,19 @@ function einstellungs_gruppen(): array
                 'vertrag_mail' => ['Auch per E-Mail an', 'email', 'hilfe' => 'Leer lassen, wenn du keine E-Mails möchtest. Zu jedem Termin kommt eine.'],
             ],
         ],
+        // Eigene Seite unter Termine.
+        'termineinstellungen' => [
+            'E-Mails' => [
+                'termin_mail' => ['Neue Terminanfragen melden an', 'email', 'hilfe' => 'Leer lassen, wenn sie dorthin gehen sollen, wo auch die anderen Anfragen ankommen.'],
+                'termin_erinnerung' => ['Am Tag vorher an den Termin erinnern', 'schalter', 'standard' => '1',
+                    'hilfe' => 'Den Anstoß gibt der erste Besuch der Website am Tag. Kommt niemand, geht keine Erinnerung raus.'],
+                'termin_zusatz' => ['Zusatz in der Bestätigung', 'mehrzeilig', 'max' => 1000, 'hilfe' => 'Zum Beispiel, was man mitbringen soll oder wo man parken kann.'],
+            ],
+            'Datenschutz' => [
+                'termin_frist' => ['Vergangene Termine löschen', 'auswahl', 'optionen' => array_keys(TERMIN_FRISTEN), 'pflicht' => true, 'standard' => 'Nach 12 Monaten',
+                    'hilfe' => 'Gilt auch für Termine, die in einer Akte stehen.'],
+            ],
+        ],
         // Eigene Seite unter System, nur für Administratoren.
         'wartung' => [
             'Wartungsmodus' => [

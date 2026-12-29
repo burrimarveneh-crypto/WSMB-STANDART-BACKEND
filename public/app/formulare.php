@@ -132,16 +132,9 @@ function anfrage_speichern(string $schluessel, string $seite, array $formular, a
         if (abfrage('SELECT 1 FROM anfragen WHERE stempel = ?', [$stempel])->fetchColumn()) {
             return 0;
         }
-        $kennung = hash_hmac('sha256', $_SERVER['REMOTE_ADDR'] ?? '', formular_schluessel());
-        abfrage('DELETE FROM formular_versuche WHERE zeit < ?', [time() - 3600]);
-        $anzahl = abfrage(
-            'SELECT COUNT(*) AS gesamt, COALESCE(SUM(kennung = ?), 0) AS eigene FROM formular_versuche',
-            [$kennung]
-        )->fetch();
-        if ($anzahl['eigene'] >= FORMULAR_MAX_PRO_STUNDE || $anzahl['gesamt'] >= FORMULAR_MAX_GESAMT) {
+        if (!formular_bremse()) {
             return null;
         }
-        abfrage('INSERT INTO formular_versuche (kennung, zeit) VALUES (?, ?)', [$kennung, time()]);
         abfrage(
             'INSERT INTO anfragen (formular, seite, inhalt, stempel, zeit) VALUES (?, ?, ?, ?, ?)',
             [$formular['name'], $seite, json_encode($inhalt, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), $stempel, time()]
@@ -151,6 +144,26 @@ function anfrage_speichern(string $schluessel, string $seite, array $formular, a
         kennzahl_zaehlen('anfrage', $formular['name']);
         return $id;
     });
+}
+
+/** Zählt ein Absenden mit. false, wenn in der letzten Stunde zu viel kam. Nur in einer Transaktion benutzen. */
+function formular_bremse(): bool
+{
+    $kennung = hash_hmac('sha256', $_SERVER['REMOTE_ADDR'] ?? '', formular_schluessel());
+    abfrage('DELETE FROM formular_versuche WHERE zeit < ?', [time() - 3600]);
+    $anzahl = abfrage('SELECT COUNT(*) AS gesamt, COALESCE(SUM(kennung = ?), 0) AS eigene FROM formular_versuche', [$kennung])->fetch();
+    if ($anzahl['eigene'] >= FORMULAR_MAX_PRO_STUNDE || $anzahl['gesamt'] >= FORMULAR_MAX_GESAMT) {
+        return false;
+    }
+    abfrage('INSERT INTO formular_versuche (kennung, zeit) VALUES (?, ?)', [$kennung, time()]);
+    return true;
+}
+
+/** Unsichtbares Feld, das nur Programme ausfüllen. */
+function formular_falle(): string
+{
+    return '<div style="position:absolute;left:-9999px" aria-hidden="true"><label>Bitte leer lassen'
+        . ' <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>' . "\n";
 }
 
 /** Das fertige Formular als HTML, nach dem Absenden stattdessen der Dank. Klassen für das Aussehen stehen in DESIGN.md. */
@@ -169,9 +182,7 @@ function formular(string $schluessel): string
     }
     $html = '<form class="formular" id="' . $id . '" method="post" action="#' . $id . '">' . "\n"
         . '<input type="hidden" name="formular" value="' . $schluessel . '">'
-        . '<input type="hidden" name="stempel" value="' . e($zustand['stempel']) . '">' . "\n"
-        . '<div style="position:absolute;left:-9999px" aria-hidden="true"><label>Bitte leer lassen'
-        . ' <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>' . "\n";
+        . '<input type="hidden" name="stempel" value="' . e($zustand['stempel']) . '">' . "\n" . formular_falle();
     if ($zustand['meldung'] !== null) {
         $html .= '<p class="formular-fehler" role="alert">' . e($zustand['meldung']) . "</p>\n";
     }

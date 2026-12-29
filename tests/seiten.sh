@@ -26,7 +26,7 @@ ok "zu lang, ohne CSRF" "$(req r "$H" -d "csrf=$r&aktion=speichern&titel=$(print
 sql "insert into einstellungen values('indexierbar','1')" >/dev/null
 req r '/admin/seite.php?seite=ueber-uns' -d "csrf=$r&aktion=speichern&titel=" >/dev/null
 ok "eine Seite von Google ausnehmen" "$(req x /ueber-uns)$(hat 'noindex')$(grep -ci 'x-robots-tag: noindex' "$T/h")$(req x /)$(hat 'noindex')$(hat 'rel="canonical"')" "200 ja1200 neinja"
-"${P[@]}" -r '$_SERVER["HTTP_HOST"]="a.de"; require "public/app/bootstrap.php"; require "public/app/frontend.php"; sitemap_ausgeben();' > "$T/out"; ok "Sitemap ohne ausgenommene Seite" "$(grep -c '<loc>' "$T/out")$(hat ueber-uns)" 6nein
+"${P[@]}" -r '$_SERVER["HTTP_HOST"]="a.de"; require "public/app/bootstrap.php"; require "public/app/frontend.php"; sitemap_ausgeben();' > "$T/out"; ok "Sitemap ohne ausgenommene Seite" "$(grep -c '<loc>' "$T/out")$(hat ueber-uns)" 7nein
 req r /admin/bildauswahl.php -F csrf=$r -F "bilder[]=@$T/foto.jpg" >/dev/null
 ok "Bild ändern" "$(req r "$H" -d "csrf=$r&aktion=bild&platz=titelbild&bild=1")$(req x /)$(hat '/bild.php?d=')$(hat 'beispiel.webp')" "303 ${H}#medien200 janein"
 ok "benutztes Bild geschützt" "$(req r '/admin/bild.php?id=1' -d "csrf=$r&aktion=loeschen")$(hat 'Seite „Startseite“: Titelbild')" "200 ja"
@@ -43,8 +43,8 @@ ok "Besucher bekommen kein Cookie" "$(curl -s -D - -o /dev/null -A "$U drei" "$B
 A=$(sql 'select salz from besucher_salz'); sql "update besucher_salz set tag='2020-01-01'; " >/dev/null; b "$U" /; ok "neuer Tag: Kennungen weg, neuer Zufallswert" "$(sql 'select count(*) from besucher_heute')$([ "$A" != "$(sql 'select salz from besucher_salz')" ] && echo neu)$(sql 'select count(*) from besucher_salz')" 2neu1
 sql "insert into besuche values('startseite',date('now','localtime','-10 days'),100,1500),('startseite',date('now','localtime','-100 days'),1000,2000)" >/dev/null
 z(){ req r "$H&zeitraum=$1" >/dev/null; grep -o '<dd>[^<]*' "$T/out" | tr -d '\n' | sed 's/<dd>/ /g'; }
-TAG=$("$D/php.exe" -r 'echo ["So","Mo","Di","Mi","Do","Fr","Sa"][date("w",strtotime("-10 days"))],date(", d.m.",strtotime("-10 days"));'); MONAT=$("$D/php.exe" -r 'echo ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"][date("n",strtotime("-100 days"))-1],date(" Y",strtotime("-100 days"));')
-ok "Auswertung 7 Tage, 30 Tage, 12 Monate" "$(z 7)|$(z 30)|$(z jahr)" " 4 5 $("$D/php.exe" -r 'echo ["So","Mo","Di","Mi","Do","Fr","Sa"][date("w")],date(", d.m.");')| 104 1.505 $TAG| 1.104 3.505 $MONAT"
+TAG=$("$D/php.exe" -d date.timezone=Europe/Berlin -r 'echo ["So","Mo","Di","Mi","Do","Fr","Sa"][date("w",strtotime("-10 days"))],date(", d.m.",strtotime("-10 days"));'); MONAT=$("$D/php.exe" -d date.timezone=Europe/Berlin -r 'echo ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"][date("n",strtotime("-100 days"))-1],date(" Y",strtotime("-100 days"));')
+ok "Auswertung 7 Tage, 30 Tage, 12 Monate" "$(z 7)|$(z 30)|$(z jahr)" " 4 5 $("$D/php.exe" -d date.timezone=Europe/Berlin -r 'echo ["So","Mo","Di","Mi","Do","Fr","Sa"][date("w")],date(", d.m.");')| 104 1.505 $TAG| 1.104 3.505 $MONAT"
 ok "Balken und Tabelle" "$(z 30 >/dev/null; grep -c '<g data-text' "$T/out")$(hat ': 100 Besucher, 1.500 Aufrufe')$(z jahr >/dev/null; grep -c '<g data-text' "$T/out")" 30ja12
 ok "leere Auswertung, falscher Zeitraum" "$(req r "/admin/seite.php?seite=ueber-uns&zeitraum[]=x")$(z quatsch)" "200  104 1.505 $TAG"
 sql "update medien set id=id" >/dev/null; seq 1 20 | xargs -P 8 -I{} curl -s -o /dev/null -A "$U p{}" "$B/ueber-uns"; ok "20 Besucher gleichzeitig" "$(sql "select besucher from besuche where seite='ueber-uns'")" 21

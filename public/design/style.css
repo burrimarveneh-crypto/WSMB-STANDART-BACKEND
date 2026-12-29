@@ -68,3 +68,17 @@ h1 { font-size: clamp(1.6rem, 7.5vw, 2.25rem); }
 .eintraege h2 { margin: 0; }
 .eintraege p { margin: .25rem 0; }
 .datum, .dateiangabe { color: #555; }
+
+.terminbuchung { margin-bottom: 2rem; }
+.terminarten { display: grid; gap: .75rem; padding: 0; list-style: none; }
+.terminarten li { padding: 1rem 1.25rem; border: 1px solid var(--farbe-linie); border-radius: 6px; }
+.terminarten p { margin: .25rem 0 0; }
+.terminangabe { color: #555; }
+.terminkalender a, .terminblaettern a { margin-right: .75rem; }
+.terminkalender [aria-current] { font-weight: 700; }
+.termintage h3 { margin: 1.5rem 0 .5rem; font-size: 1.0625rem; }
+.termintage ul { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.termintage a { display: block; padding: .5rem .9rem; border: 1px solid var(--farbe-primaer); border-radius: 6px; text-decoration: none; }
+.termintage a:hover { background: var(--farbe-primaer); color: #fff; }
+.terminbuchung .hilfe + button { margin-top: 1rem; }
+.terminabsage summary { cursor: pointer; }

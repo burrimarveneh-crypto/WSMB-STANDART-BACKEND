@@ -98,6 +98,7 @@ return [
 | `datum_text($eintrag['tag'])` | aus `2026-01-31` wird „31. Januar 2026“ |
 | `passwort_formular()` | Eingabe des Passworts, nur in `passwort.php` |
 | `formular('kontakt')` | komplettes Formular, nach dem Absenden der Dank |
+| `terminbuchung()` | komplette Terminbuchung mit freien Zeiten und Formular, nur auf der Seite mit `'termine' => true` |
 | `rechtstext('impressum')`, `rechtstext('datenschutz')` | fertiger Rechtstext aus dem Backend, ohne `<h1>` |
 | `rechtstext('cookies')` | fertiger Text für die Cookie-Seite |
 | `cookie_banner()`, `cookie_link()` | Cookie-Banner und Link „Cookie-Einstellungen“. Beide leer, solange kein Dienst eine Zustimmung braucht |
@@ -248,6 +249,23 @@ return [
 - Neben das Formular gehört ein Link zur Datenschutzerklärung.
 
 Klassen für das Aussehen: `.formular`, darin `.feld` (zusätzlich `.feld-text`, `.feld-schalter` usw.), `label`, `.freiwillig`, `.hilfe`, `.feldfehler`, `[aria-invalid]`, `button`. Meldung oben: `.formular-fehler`. Nach dem Absenden: `.formular-danke`.
+
+## Termine
+Sollen Besucher Termine anfragen können, bekommt genau eine Seite in `seiten.php` die Angabe `'termine' => true` und gibt an der gewünschten Stelle die Buchung aus:
+```php
+'termine' => ['name' => 'Termin anfragen', 'adresse' => 'termine', 'termine' => true],
+```
+```php
+<h1>Termin anfragen</h1>
+<?= terminbuchung() ?>
+```
+- Terminarten, Dauer und freie Zeiten legt der Kunde im Backend unter „Termine“ an. Nichts davon ins Design schreiben. Solange es keine gibt, steht dort ein kurzer Hinweis.
+- Jede Buchung ist erst eine Anfrage. Der Besucher bekommt die Bestätigung per E-Mail, sobald sie jemand im Backend bestätigt hat. Auf der Seite deshalb nie schreiben, dass ein Termin sofort gilt.
+- Auf derselben Seite sagt der Besucher über den Link aus der E-Mail ab oder bittet um einen anderen Zeitpunkt. Der Baustein braucht deshalb Platz und gehört nicht in einen schmalen Kasten.
+- Alles funktioniert ohne JavaScript. Von anderen Seiten einfach mit `/termine` verlinken. Daneben gehört ein Link zur Datenschutzerklärung.
+- Ohne diese Seite benutzt der Kunde nur den Kalender im Backend.
+
+Klassen für das Aussehen: `.terminbuchung`, darin `.terminarten` (Liste), `.terminangabe` (Dauer und Ort), `.terminwahl` (was schon gewählt ist), `.terminkalender` (Auswahl der Person), `.termintage` (pro Tag eine `section` mit `h3` und `ul`, jede Zeit ein Link, darin `.uhr`), `.terminblaettern`, `.terminabsage`. Eingaben und Meldungen haben dieselben Klassen wie Formulare.
 
 ## Rechtstexte
 Impressum und Datenschutzerklärung entstehen im Backend unter „Rechtliches“. Das Design baut nur die beiden Seiten drumherum:

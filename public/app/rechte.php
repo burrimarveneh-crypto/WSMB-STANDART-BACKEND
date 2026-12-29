@@ -12,6 +12,7 @@ const BEREICHE = [
     'anfragen' => ['Anfragen', 'Nachrichten aus den Formularen lesen, herunterladen und löschen, Eingangsbestätigung einstellen', true],
     'kunden' => ['Kunden', 'Akten mit Kontaktdaten, Notizen und Dateien ansehen, anlegen, ändern und löschen', false],
     'vertraege' => ['Verträge', 'Verträge, Beträge und Kündigungsfristen ansehen und bearbeiten. Wirkt nur zusammen mit den Kundenakten.', false],
+    'termine' => ['Termine', 'Kalender, Terminanfragen, Terminarten und buchbare Zeiten ansehen und bearbeiten', false],
     'seiten' => ['Seiten', 'Freigegebene Texte, Titel, Beschreibung und Bilder der Seiten ändern, Besucher je Seite sehen', true],
     'analysen' => ['Analysen', 'Auswertung der Website ansehen und als PDF herunterladen', false],
     'firmendaten' => ['Firmendaten', 'Name, Anschrift, Kontakt und Social Media ändern', false],

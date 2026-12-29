@@ -11,6 +11,7 @@ declare(strict_types=1);
  * titel         optional: Seitentitel, solange im Backend keiner gespeichert ist, sonst gilt der Name
  * beschreibung  optional: ebenso die Beschreibung für Google
  * google        optional: false, um die Seite anfangs von Google auszunehmen
+ * termine       optional: true bei der Seite mit terminbuchung(), nur bei einer
  * medien        jedes Bild und Logo der Seite: name, datei (in bilder/) und alt (Bildbeschreibung).
  *               In der Seite steht dafür seitenbild('platz').
  *
@@ -46,6 +47,11 @@ return [
     'downloads' => [
         'name' => 'Downloads',
         'adresse' => 'downloads',
+    ],
+    'termine' => [
+        'name' => 'Termine',
+        'adresse' => 'termine',
+        'termine' => true,
     ],
     'kontakt' => [
         'name' => 'Kontakt',

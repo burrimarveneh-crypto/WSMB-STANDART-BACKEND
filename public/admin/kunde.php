@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../app/admin.php';
 require __DIR__ . '/../app/kundenverwaltung.php';
+require __DIR__ . '/../app/terminverwaltung.php';
 admin_starten();
 $benutzer = anmeldung_verlangen(bereich: 'kunden');
 
@@ -113,6 +114,12 @@ fehlermeldung($notizfehler || $dateifehler ? 'Noch nicht gespeichert. Bitte prü
 <?php $vertraege ? vertragsliste($vertraege, false) : print '<p class="hilfe">Noch keine Verträge eingetragen.</p>'; ?>
 </section>
 <?php endif; ?>
+<?php if (darf('termine')): $termine = termine_zum_kunden($kunde); ?>
+<section class="karte" id="termine">
+    <h2>Termine<a class="knopf klein zweitrangig" href="/admin/termin-bearbeiten.php?kunde=<?= $id ?>"><?= symbol('plus') ?>Hinzufügen</a></h2>
+<?php $termine ? terminliste($termine) : print '<p class="hilfe">Noch keine Termine eingetragen.</p>'; ?>
+</section>
+<?php endif; ?>
 <section class="karte" id="notizen">
     <h2>Notizen</h2>
     <form method="post" novalidate>
@@ -182,7 +189,7 @@ fehlermeldung($notizfehler || $dateifehler ? 'Noch nicht gespeichert. Bitte prü
 <details class="karte" id="datenschutz"<?= $loeschfehler ? ' open' : '' ?>>
     <summary>Auskunft und Löschen</summary>
 <?php if (!$alles): ?>
-    <p>Zu dieser Akte gibt es Daten, die für dich nicht freigegeben sind. Auskunft und Löschen kann nur, wer auch Verträge und Anfragen sehen darf.</p>
+    <p>Zu dieser Akte gibt es Daten, die für dich nicht freigegeben sind. Auskunft und Löschen kann nur, wer auch Verträge, Anfragen und Termine sehen darf.</p>
 <?php else: ?>
 <?php if (darf('herunterladen')): ?>
     <div class="abschnitt">
@@ -194,7 +201,7 @@ fehlermeldung($notizfehler || $dateifehler ? 'Noch nicht gespeichert. Bitte prü
     <form method="post" class="abschnitt" data-sofort>
         <h3>Endgültig löschen</h3>
         <?= csrf_feld() ?>
-        <p>Löscht die Akte mit allen Notizen, Dateien und Verträgen. Das lässt sich nicht rückgängig machen. In den automatischen Sicherungen sind die Daten noch <?= SICHERUNG_TAGE ?> Tage enthalten.</p>
+        <p>Löscht die Akte mit allen Notizen, Dateien, Verträgen und Terminen. Das lässt sich nicht rückgängig machen. In den automatischen Sicherungen sind die Daten noch <?= SICHERUNG_TAGE ?> Tage enthalten.</p>
 <?php if ($vertraege): ?>
         <p class="meldung fehler">Es gibt Verträge. Geschäftliche Unterlagen musst du oft 6 bis 10 Jahre aufbewahren. Lade sie vorher herunter oder setze den Status auf „Ehemalig“, statt zu löschen.</p>
 <?php endif; ?>

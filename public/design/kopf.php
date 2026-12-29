@@ -6,6 +6,7 @@
         <a href="/ueber-uns"<?= menue_aktiv('ueber-uns') ?>>Über uns</a>
         <a href="/neuigkeiten"<?= menue_aktiv('neuigkeiten') ?>>Neuigkeiten</a>
         <a href="/downloads"<?= menue_aktiv('downloads') ?>>Downloads</a>
+        <a href="/termine"<?= menue_aktiv('termine') ?>>Termine</a>
         <a href="/kontakt"<?= menue_aktiv('kontakt') ?>>Kontakt</a>
     </nav>
 </header>

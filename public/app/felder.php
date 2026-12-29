@@ -4,7 +4,7 @@ declare(strict_types=1);
 /*
  * Felder für Formulare: [Beschriftung, Typ, weitere Angaben].
  * Typen: text, mehrzeilig, email, telefon, url, bild, schalter ('1' oder '0'),
- * auswahl ('optionen'), datum (JJJJ-MM-TT), formatiert (Text mit einfacher Formatierung, siehe inhalte.php).
+ * auswahl ('optionen'), datum (JJJJ-MM-TT), uhrzeit (HH:MM, nur im Backend), formatiert (Text mit einfacher Formatierung, siehe inhalte.php).
  * Weitere Angaben: pflicht, hilfe, standard, max (Zeichen), muster ([regulärer Ausdruck, Fehlertext]).
  */
 
@@ -38,6 +38,7 @@ function feld_pruefen(array $feld, mixed $eingabe): array
         'auswahl' => in_array($wert, $feld['optionen'], true) ? null : 'Bitte etwas auswählen.',
         'datum' => preg_match('/^(\d{4})-(\d\d)-(\d\d)$/D', $wert, $d) && checkdate((int) $d[2], (int) $d[3], (int) $d[1])
             ? null : 'Bitte ein gültiges Datum eingeben.',
+        'uhrzeit' => ist_uhrzeit($wert) ? null : 'Bitte eine Uhrzeit wie 09:30 eingeben.',
         'bild' => ctype_digit($wert) && bild_finden($wert) ? null : 'Dieses Bild gibt es nicht mehr.',
         default => null,
     };

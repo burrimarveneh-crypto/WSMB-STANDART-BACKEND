@@ -25,7 +25,7 @@ V='vertraege.php vertrag.php?id=1 vertrag-bearbeiten.php?kunde=1 vertragsvorlage
 alle(){ local j=$1 u; shift; for u in "$@"; do req $j "/admin/$u"; done | tr -d ' \r\n'; }
 # Rechte
 ok "ohne Anmeldung" "$(alle x $K $V kundenbezeichnung.php vertragserinnerung.php | sed 's#303/admin/anmelden.php##g')" ""
-ok "anfangs nur fuer Administratoren" "$(alle r $K $V | sed 's/403//g')$(menue r)$(menue a)" "Übersicht Anfragen Uploads Übersicht Anfragen Kunden Seiten Inhalte Analysen Firmendaten Rechtliches Uploads Design SEO "
+ok "anfangs nur fuer Administratoren" "$(alle r $K $V | sed 's/403//g')$(menue r)$(menue a)" "Übersicht Anfragen Uploads Übersicht Anfragen Kunden Termine Seiten Inhalte Analysen Firmendaten Rechtliches Uploads Design SEO "
 sql "update einstellungen set wert='anfragen,kunden,vertraege,medien,hochladen,herunterladen' where schluessel='rechte_redakteur'" >/dev/null
 ok "Vertraege wirken nur zusammen mit Kunden" "$(alle v $K $V | sed 's/403//g')$(menue v)" "Übersicht Uploads "
 ok "Kunden ohne Vertraege" "$(alle k $V | sed 's/403//g')$(menue k)$(req k /admin/kunden.php)$(hat vertraege.php)" "Übersicht Kunden Uploads 200 nein"

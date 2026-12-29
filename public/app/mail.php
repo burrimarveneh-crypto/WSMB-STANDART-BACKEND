@@ -44,8 +44,18 @@ function mail_einstellungen_speichern(?array $werte): void
     }
 }
 
-/** $automatisch kennzeichnet eine automatische Antwort, damit Abwesenheitsnotizen nicht zurückschreiben. */
-function mail_senden(array $einstellungen, string $betreff, string $text, string $antwort_an = '', bool $automatisch = false): void
+/** Firmenname, Telefon und E-Mail aus den Firmendaten, für das Ende von E-Mails an Besucher. */
+function mail_unterschrift(): string
+{
+    return implode("\n", array_filter([
+        einstellung('firmenname'),
+        einstellung('telefon') === '' ? '' : 'Telefon: ' . einstellung('telefon'),
+        einstellung('email') === '' ? '' : 'E-Mail: ' . einstellung('email'),
+    ])) . "\n";
+}
+
+/** $automatisch kennzeichnet eine automatische Antwort, damit Abwesenheitsnotizen nicht zurückschreiben. $anhang: ['name', 'typ', 'inhalt']. */
+function mail_senden(array $einstellungen, string $betreff, string $text, string $antwort_an = '', bool $automatisch = false, ?array $anhang = null): void
 {
     $kopf = fn (string $wert): string => mb_encode_mimeheader((string) preg_replace('/[\x00-\x1f\x7f]+/', ' ', $wert), 'UTF-8', 'B', "\r\n");
     $domain = substr((string) strrchr($einstellungen['benutzer'], '@'), 1);
@@ -56,8 +66,6 @@ function mail_senden(array $einstellungen, string $betreff, string $text, string
         'Subject: ' . $kopf($betreff),
         'Message-ID: <' . bin2hex(random_bytes(16)) . '@' . $domain . '>',
         'MIME-Version: 1.0',
-        'Content-Type: text/plain; charset=UTF-8',
-        'Content-Transfer-Encoding: base64',
     ];
     if ($antwort_an !== '' && filter_var($antwort_an, FILTER_VALIDATE_EMAIL)) {
         $zeilen[] = 'Reply-To: <' . $antwort_an . '>';
@@ -65,7 +73,14 @@ function mail_senden(array $einstellungen, string $betreff, string $text, string
     if ($automatisch) {
         $zeilen[] = 'Auto-Submitted: auto-replied';
     }
-    smtp_uebergeben($einstellungen, $domain, implode("\r\n", $zeilen) . "\r\n\r\n" . chunk_split(base64_encode($text)));
+    $teil = fn (string $typ, string $inhalt, string $zusatz = ''): string => "Content-Type: $typ\r\nContent-Transfer-Encoding: base64\r\n$zusatz\r\n" . chunk_split(base64_encode($inhalt));
+    $koerper = $teil('text/plain; charset=UTF-8', $text);
+    if ($anhang !== null) {
+        $grenze = 'teil-' . bin2hex(random_bytes(12));
+        $koerper = "Content-Type: multipart/mixed; boundary=\"$grenze\"\r\n\r\n--$grenze\r\n$koerper--$grenze\r\n"
+            . $teil($anhang['typ'], $anhang['inhalt'], 'Content-Disposition: attachment; filename="' . $anhang['name'] . "\"\r\n") . "--$grenze--\r\n";
+    }
+    smtp_uebergeben($einstellungen, $domain, implode("\r\n", $zeilen) . "\r\n" . $koerper);
 }
 
 /**

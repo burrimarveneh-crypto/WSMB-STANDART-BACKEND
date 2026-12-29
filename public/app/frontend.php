@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 /* Alles, was ein Design braucht. Texte aus dem Backend immer mit e() ausgeben. */
 
+require __DIR__ . '/terminbuchung.php';
+
 /** Die Seite, die gerade angezeigt wird, oder null auf der Fehlerseite. */
 function aktuelle_seite(?array $setzen = null): ?array
 {

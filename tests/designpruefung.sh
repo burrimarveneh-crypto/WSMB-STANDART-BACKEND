@@ -3,7 +3,7 @@ ok(){ if [ "$2" = "$3" ]; then echo "OK   $1"; else echo "FEHL $1: erwartet '$3'
 fall(){ # Name, erwarteter Text, Aenderung
  local o="$T/$RANDOM$RANDOM"; mkdir -p "$o"; cp -r public werkzeuge "$o/"; (cd "$o/public/design" && eval "$3"); local a; a=$("$D/php.exe" -d extension_dir="$D/ext" -d extension=pdo_sqlite -d extension=mbstring "$o/werkzeuge/design-pruefen.php" 2>&1); local c=$?
  ok "Pruefung: $1" "$c$(echo "$a" | grep -qF -- "$2" && echo ja || echo "nein: $a")" "${4:-1}ja"; }
-fall "Beispiel fehlerfrei" "Keine Fehler, 7 Seiten" ":" 0 &
+fall "Beispiel fehlerfrei" "Keine Fehler, 8 Seiten" ":" 0 &
 fall "Bild fest eingebaut" "bleibt nach dem Löschen" "sed -i \"s#<?= seitenbild('titelbild') ?>#<img src=\\\"/design/bilder/beispiel.webp\\\" alt=\\\"\\\">#\" seiten/startseite.php" &
 fall "Bild vergessen" "kommt nicht vor" "sed -i '/seitenbild/d' seiten/startseite.php" &
 fall "toter Link" "führt ins Leere" "sed -i 's#href=\"/kontakt\"#href=\"/kontackt\"#' kopf.php" &
@@ -29,7 +29,7 @@ fall 'YouTube nicht eingetragen' "'youtube' => []" "echo 'x=\"https://www.youtub
 wait
 fall 'localStorage' 'Speichert „farbe“' "echo 'localStorage.setItem(\"farbe\", 1)' > a.js" &
 fall 'Google Fonts' 'Bitte herunterladen' "echo '/* x */ @import \"https://fonts.googleapis.com/x\";' > a.css" &
-fall 'Link nach aussen erlaubt' 'Keine Fehler, 7' "sed -i 's#</main>#<a class=\"x\" href=\"https://www.youtube.com/x\">x</a></main>#' seiten/kontakt.php" 0 &
+fall 'Link nach aussen erlaubt' 'Keine Fehler, 8' "sed -i 's#</main>#<a class=\"x\" href=\"https://www.youtube.com/x\">x</a></main>#' seiten/kontakt.php" 0 &
 fall 'Dienst falsch' 'Es fehlt: anbieter' "printf '<?php return [\\x27neu\\x27=>[\\x27name\\x27=>\\x27N\\x27,\\x27gruppe\\x27=>\\x27medien\\x27]];' > dienste.php" &
 wait
 fall "Inhaltsart unvollstaendig" "Es fehlen „name“ oder „felder“" "echo '<?php return [\"x\"=>[]];' > inhalte.php" &
@@ -40,5 +40,9 @@ wait
 fall "Vorlage ohne Inhaltsart" "keine Inhaltsart mit" "cp inhalte/neuigkeiten.php inhalte/quatsch.php" &
 fall "Freiwilliges Feld fehlt im Eintrag" "Division by zero" "sed -i \"s#</main>#<?php if (eintrag()['tag'] === '') { echo intdiv(1, 0); } ?></main>#\" inhalte/neuigkeiten.php" &
 fall "Passwortseite ohne Feld" "passwort.php: Das Eingabefeld fehlt" "sed -i /passwort_formular/d passwort.php" &
-fall "Design ohne Inhaltsarten" "Keine Fehler, 5 Seiten" "rm -r inhalte inhalte.php passwort.php seiten/neuigkeiten.php seiten/downloads.php; sed -i \"/^    .\\(neuigkeiten\\|downloads\\). =>/,/^    \\],/d\" seiten.php; sed -i '/neuigkeiten\\|downloads/d' kopf.php; sed -i '/inhalte_stelle/,/endif/d' seiten/startseite.php" 0 &
+fall "Design ohne Inhaltsarten" "Keine Fehler, 6 Seiten" "rm -r inhalte inhalte.php passwort.php seiten/neuigkeiten.php seiten/downloads.php; sed -i \"/^    .\\(neuigkeiten\\|downloads\\). =>/,/^    \\],/d\" seiten.php; sed -i '/neuigkeiten\\|downloads/d' kopf.php; sed -i '/inhalte_stelle/,/endif/d' seiten/startseite.php" 0 &
 wait; echo fertig
+fall "Terminbuchung vergessen" "gibt aber terminbuchung() nicht aus" "sed -i '/terminbuchung/d' seiten/termine.php" &
+fall "Terminbuchung ohne Angabe" "braucht die Seite" "sed -i \"/'termine' => true/d\" seiten.php" &
+fall "zwei Terminseiten" "nur bei einer Seite" "sed -i \"s/'adresse' => 'kontakt',/&'termine' => true,/\" seiten.php" &
+wait

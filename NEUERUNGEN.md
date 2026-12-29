@@ -2,6 +2,15 @@
 
 Das Backend zeigt diese Punkte vor einem Update an. Pro Version ein Abschnitt, die neueste oben, jeder Punkt in einer Zeile.
 
+## 0.5.0
+- Neuer Menüpunkt „Termine“ mit einem Kalender wie in einer Kalender-App, nach Tag oder Woche. Ein Klick auf eine freie Stelle trägt einen Termin ein, Urlaub und andere Zeiten lassen sich sperren.
+- Terminarten legst du selbst an, mit Dauer, Ort, Pause danach, Vorlauf und eigener Farbe im Kalender. Was noch nicht bestätigt ist, ist immer rot. Arbeiten mehrere Personen mit Terminen, bekommt jede einen eigenen Kalender mit eigenen Zeiten.
+- Besucher können auf der Website freie Zeiten ansehen und einen Termin anfragen, wenn das Design eine Seite dafür hat. Jede Buchung ist erst eine Anfrage und hält die Zeit frei. Erst nach deiner Bestätigung bekommt der Besucher eine E-Mail mit Kalenderdatei.
+- Über einen Link in der E-Mail kann er absagen oder um einen anderen Zeitpunkt bitten. Am Tag vorher geht auf Wunsch eine Erinnerung raus.
+- Mit einem geheimen Link siehst du deine Termine auch in der Kalender-App auf dem Handy.
+- Termine stehen auch in der Akte des Kunden, samt Auskunft und Löschen. Vergangene Termine löscht das Backend nach 12 Monaten, die Frist ist einstellbar.
+- „Termine“ sehen anfangs nur Administratoren. Können Besucher Termine anfragen, muss die Datenschutzerklärung unter „Rechtliches“ einmal neu übernommen werden.
+
 ## 0.4.0
 - Neue Kundenverwaltung: Akten mit Kontaktdaten, Ansprechpartnern, Notizen und Dateien. Wie der Menüpunkt heißt, zum Beispiel „Mitglieder“, lässt sich einstellen.
 - Eine Anfrage von der Website lässt sich mit einem Klick in eine Akte übernehmen. Vorhandene Listen liest das Backend als CSV-Datei ein, die Kundenliste gibt es für Excel.

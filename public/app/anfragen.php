@@ -133,11 +133,7 @@ function anfrage_bestaetigen(int $id): void
             return;
         }
     }
-    $text = einstellung('bestaetigung_text') . "\n\n" . implode("\n", array_filter([
-        einstellung('firmenname'),
-        einstellung('telefon') === '' ? '' : 'Telefon: ' . einstellung('telefon'),
-        einstellung('email') === '' ? '' : 'E-Mail: ' . einstellung('email'),
-    ])) . "\n";
+    $text = einstellung('bestaetigung_text') . "\n\n" . mail_unterschrift();
     try {
         mail_senden(['an' => $email] + $einstellungen, einstellung('bestaetigung_betreff'), $text, einstellung('email'), true);
     } catch (Throwable $fehler) {

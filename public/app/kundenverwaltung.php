@@ -71,5 +71,6 @@ function vertragsliste(array $vertraege, bool $mit_kunde): void
 /** Darf der Benutzer alles sehen, was zu diesem Kunden gespeichert ist? Sonst wären Auskunft und Löschen unvollständig. */
 function akte_vollstaendig_sichtbar(array $kunde): bool
 {
-    return (darf('vertraege') || !vertraege_laden($kunde['id'])) && (darf('anfragen') || !anfragen_zum_kunden($kunde));
+    return (darf('vertraege') || !vertraege_laden($kunde['id'])) && (darf('anfragen') || !anfragen_zum_kunden($kunde))
+        && (darf('termine') || !termine_zum_kunden($kunde));
 }

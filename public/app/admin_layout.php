@@ -6,6 +6,7 @@ const MENUESYMBOLE = [
     '/admin/' => 'uebersicht',
     '/admin/anfragen.php' => 'anfragen',
     '/admin/kunden.php' => 'kunden',
+    '/admin/termine.php' => 'termine',
     '/admin/seiten.php' => 'seiten',
     '/admin/inhalte.php' => 'inhalte',
     '/admin/firmendaten.php' => 'firmendaten',
@@ -59,6 +60,7 @@ function menue_links(array $menue): void
         '/admin/anfrage.php', '/admin/eingangsbestaetigung.php' => '/admin/anfragen.php',
         '/admin/kunde.php', '/admin/kunde-bearbeiten.php', '/admin/ansprechpartner.php', '/admin/kundennotiz.php', '/admin/kunden-einlesen.php', '/admin/kundenbezeichnung.php',
         '/admin/vertraege.php', '/admin/vertrag.php', '/admin/vertrag-bearbeiten.php', '/admin/vertragsvorlagen.php', '/admin/vertragserinnerung.php' => '/admin/kunden.php',
+        '/admin/termin.php', '/admin/termin-bearbeiten.php', '/admin/zeit-sperren.php', '/admin/terminarten.php', '/admin/terminzeiten.php', '/admin/termineinstellungen.php' => '/admin/termine.php',
         '/admin/seite.php', '/admin/liste.php' => '/admin/seiten.php',
         '/admin/inhalt.php' => '/admin/inhalte.php',
         '/admin/wartung.php' => '/admin/system.php',
@@ -66,11 +68,11 @@ function menue_links(array $menue): void
         '/admin/rechtstext.php', '/admin/dienste.php' => '/admin/rechtliches.php',
         default => $_SERVER['SCRIPT_NAME'],
     };
-    $neu = darf('anfragen') ? neue_anfragen() : 0;
+    $neu = ['/admin/anfragen.php' => darf('anfragen') ? neue_anfragen() : 0, '/admin/termine.php' => darf('termine') ? count(termine_offen()) : 0];
     foreach ($menue as $pfad => $text) {
         echo '<a href="' . e($pfad) . '"' . ($pfad === $aktuell ? ' aria-current="page"' : '') . '>'
             . (isset(MENUESYMBOLE[$pfad]) ? symbol(MENUESYMBOLE[$pfad]) : '') . '<span>' . e($text) . '</span>'
-            . ($pfad === '/admin/anfragen.php' && $neu ? '<span class="anzahl">' . $neu . '<span class="unsichtbar"> neu</span></span>' : '')
+            . (($neu[$pfad] ?? 0) ? '<span class="anzahl">' . $neu[$pfad] . '<span class="unsichtbar"> neu</span></span>' : '')
             . "</a>\n";
     }
 }

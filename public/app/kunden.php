@@ -214,17 +214,21 @@ function anfragen_zum_kunden(array $kunde): array
     return $treffer;
 }
 
-/** Löscht die ganze Akte mit Verträgen und Dateien. $anfragen: Nummern der Anfragen, die mit verschwinden sollen. */
+/** Löscht die ganze Akte mit Verträgen, Terminen und Dateien. $anfragen: Nummern der Anfragen, die mit verschwinden sollen. */
 function kunde_loeschen(int $id, array $anfragen = []): void
 {
     $bezuege = array_column(kundendateien($id), 'bezug');
     foreach (vertraege_laden($id) as $vertrag) {
         $bezuege[] = vertrag_bezug($vertrag['id']);
     }
+    $termine = array_column(termine_zum_kunden(kunde_laden($id)), 'id');
     // Überschreibt die gelöschten Daten auch in der Datei der Datenbank.
     db()->exec('PRAGMA secure_delete = ON');
-    transaktion(db(), function () use ($id, $anfragen): void {
+    transaktion(db(), function () use ($id, $anfragen, $termine): void {
         abfrage('DELETE FROM kunden WHERE id = ?', [$id]);
+        foreach ($termine as $termin) {
+            abfrage('DELETE FROM termine WHERE id = ?', [$termin]);
+        }
         foreach ($anfragen as $anfrage) {
             abfrage('DELETE FROM anfragen WHERE id = ?', [$anfrage]);
         }
@@ -253,6 +257,9 @@ function auskunft_html(array $kunde, array $anfragen, array $dateien): string
     }
     foreach (vertraege_laden($kunde['id']) as $vertrag) {
         $html .= '<h2>Vertrag: ' . e($vertrag['titel']) . '</h2>' . $zeilen(vertrag_angaben($vertrag));
+    }
+    foreach (termine_zum_kunden($kunde) as $termin) {
+        $html .= '<h2>Termin: ' . e($termin['titel']) . '</h2>' . $zeilen(termin_angaben($termin));
     }
     foreach (kundennotizen($kunde['id']) as $notiz) {
         $html .= '<h2>Notiz vom ' . $datum($notiz['zeit']) . '</h2>' . $zeilen(['Text' => $notiz['text'], 'Verfasst von' => $notiz['wer']]);

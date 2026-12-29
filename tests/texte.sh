@@ -40,13 +40,13 @@ sql "update seitentexte set wert='kaputt' where feld='team'" >/dev/null; ok "kap
 sql "delete from bereiche_rechte" >/dev/null 2>&1; "${P[@]}" -r 'require "public/app/bootstrap.php"; abfrage("INSERT INTO einstellungen VALUES(?,?) ON CONFLICT(schluessel) DO UPDATE SET wert=excluded.wert",["redakteur_bereiche","anfragen"]);' 2>/dev/null
 # Prüfbefehl
 pr(){ "${P[@]}" werkzeuge/design-pruefen.php 2>&1; }; s=public/design/seiten/ueber-uns.php; cp $s gut.php
-ok "Pruefbefehl zufrieden" "$(pr | tail -1)" "Keine Fehler, 7 Seiten geprüft."
+ok "Pruefbefehl zufrieden" "$(pr | tail -1)" "Keine Fehler, 8 Seiten geprüft."
 sed -i 's/e(\$person\[.aufgabe.\])/$person["aufgabe"]/' $s; ok "findet fehlendes e()" "$(pr | grep -c 'wird ohne e() ausgegeben')" 1
 sed "s/absaetze(seitentext('vorstellung'))/'x'/" gut.php > $s; ok "findet unbenutzten Text" "$(pr | grep -c 'Text „vorstellung“ der Seite „ueber-uns“ kommt nirgends vor')" 1
 sed "s/absaetze(seitentext('vorstellung'))/seitentext('vorstellung')[0]/" gut.php > $s; ok "findet Fehler bei leerem Text" "$(pr | grep -c 'Texte, Listen und Einträge leer sind')" 1
 sed "s/seitentext('vorstellung')/seitentext('team')/" gut.php > $s; ok "falsche Funktion faellt auf" "$(pr | grep -c 'Den Text „team“ gibt es')" 1; cp gut.php $s
 cp public/design/seiten.php gut.php; sed -i "s/'liste', 'felder'/'listen', 'felder'/" public/design/seiten.php; ok "unbekannter Typ faellt auf" "$(pr | grep -c 'nicht richtig angelegt')" 1; cp gut.php public/design/seiten.php
-cp public/design/kopf.php kopf.php; echo '<?php function menue_design() { return 1; } ?>' >> public/design/kopf.php; ok "eigene Funktionen im Design stoeren nicht" "$(pr | tail -1)" "Keine Fehler, 7 Seiten geprüft."; cp kopf.php public/design/kopf.php
+cp public/design/kopf.php kopf.php; echo '<?php function menue_design() { return 1; } ?>' >> public/design/kopf.php; ok "eigene Funktionen im Design stoeren nicht" "$(pr | tail -1)" "Keine Fehler, 8 Seiten geprüft."; cp kopf.php public/design/kopf.php
 rm public/design/bilder/beispiel-*.webp; ok "Hinweis auf fehlende Bildgroessen" "$(pr | grep -c bilder-verkleinern)$("${P[@]}" werkzeuge/bilder-verkleinern.php | tail -1)$(pr | grep -c bilder-verkleinern)" "1Fertig.0"
 req x / >/dev/null; ok "Designbild in drei Groessen" "$(grep -o 'beispiel[^ ]* [0-9]*w' "$T/out" | sed 's/?v=[0-9]*//' | tr '\n' ' ')" "beispiel-1200.webp 1200w beispiel-600.webp 600w beispiel.webp 1600w "
 echo "--- PHP-Fehler:"; head -20 "$T/php.log" 2>/dev/null; echo fertig
