@@ -5,7 +5,7 @@ declare(strict_types=1);
  * Bausteine für Deutschland. Grundlagen: § 5 DDG, § 18 MStV, § 36 VSBG, Art. 13 und 21 DSGVO, § 25 TDDDG.
  * Bei jeder Änderung an den Texten das Datum hochsetzen. Im Backend steht dann, dass neue Fassungen zu prüfen sind.
  */
-const BAUSTEINE_DEUTSCHLAND = '02.01.2027';
+const BAUSTEINE_DEUTSCHLAND = '03.01.2027';
 
 // Wer für das Unternehmen steht: der Inhaber selbst oder Vertretungsberechtigte. Und ob es ein Register gibt.
 const RECHTSFORMEN = [
@@ -348,6 +348,8 @@ function datenschutz_kunden(): array
         ['titel', 'Verwaltung unserer Kontakte'],
         ['absatz', 'Wenn Sie mit uns zusammenarbeiten oder sich dafür interessieren, speichern wir Ihre Angaben in einer Verwaltung auf unserem Webserver. Dazu gehören Name, Anschrift und Kontaktdaten, Notizen zur Zusammenarbeit, ausgetauschte Dateien und Angaben zu Verträgen. Wenn Sie uns über ein Formular schreiben, können wir Ihre Nachricht dorthin übernehmen. Dort bleibt sie so lange gespeichert wie die übrigen Angaben.'],
         ['absatz', 'Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. b DSGVO, wenn es um einen Vertrag oder dessen Vorbereitung geht, Art. 6 Abs. 1 Buchst. c DSGVO, soweit wir Unterlagen gesetzlich aufbewahren müssen, sonst Art. 6 Abs. 1 Buchst. f DSGVO. Unser berechtigtes Interesse ist die geordnete Verwaltung unserer Kontakte. Wir löschen die Angaben, sobald sie dafür nicht mehr gebraucht werden und keine gesetzlichen Aufbewahrungspflichten entgegenstehen. In den Sicherungen auf dem Webserver sind sie danach noch höchstens ' . (SICHERUNG_TAGE + 1) . ' Tage enthalten.'],
+        ...(abfrage('SELECT EXISTS (SELECT 1 FROM rechnungen) OR EXISTS (SELECT 1 FROM vertraege WHERE rechnung_an = 1)')->fetchColumn() ? [['absatz', 'Für Verträge schreiben wir Rechnungen und halten fest, wann sie bezahlt wurden. Rechnungen müssen wir ' . RECHNUNG_JAHRE . ' Jahre aufbewahren, gerechnet ab dem Ende des Jahres, in dem sie ausgestellt wurden (§ 14b UStG). Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. b und c DSGVO.']] : []),
+        ...(stripe_benutzt() ? [['absatz', 'Haben Sie das automatische Abbuchen eingerichtet, wickelt es unser Zahlungsdienstleister Stripe ab (Stripe Payments Europe, Limited, 1 Grand Canal Street Lower, Grand Canal Dock, Dublin, D02 H210, Irland). Ihre Konto- oder Kartendaten geben Sie direkt dort ein. Wir übermitteln Ihren Namen, Ihre E-Mail-Adresse, Kunden- und Rechnungsnummer und den Betrag und erhalten die Art und die letzten vier Ziffern Ihres Zahlungsmittels sowie die Angabe, ob die Zahlung geklappt hat. Stripe kann Daten auch in die USA übermitteln und stützt sich dafür auf den Angemessenheitsbeschluss zum EU-US-Datenschutzrahmen und auf Standardvertragsklauseln. Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. b DSGVO. Mehr dazu: https://stripe.com/de/privacy']] : []),
     ];
 }
 
@@ -357,7 +359,7 @@ function datenschutz_kundenbereich(): array
     if (!kundenbereich_aktiv()) {
         return [];
     }
-    $teile = array_intersect_key(['termine' => 'Termine', 'dateien' => 'freigegebene Dateien', 'nachrichten' => 'Nachrichten', 'daten' => 'Ihre Kontaktdaten'], kundenbereich_teile());
+    $teile = array_intersect_key(['rechnungen' => 'Rechnungen', 'termine' => 'Termine', 'dateien' => 'freigegebene Dateien', 'nachrichten' => 'Nachrichten', 'daten' => 'Ihre Kontaktdaten'], kundenbereich_teile());
     return [
         ['titel', 'Kundenbereich'],
         ['absatz', 'Auf Einladung können Sie sich auf unserer Website in einem geschützten Bereich anmelden. Dort sehen Sie Ihre Verträge' . ($teile ? ', ' . implode(', ', $teile) : '')

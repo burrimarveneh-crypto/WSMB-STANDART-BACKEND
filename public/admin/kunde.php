@@ -188,6 +188,12 @@ fehlermeldung($notizfehler || $dateifehler || $nachrichtfehler ? 'Noch nicht ges
     </ul>
 </details>
 <?php endif; ?>
+<?php if (darf('rechnungen') && ($rechnungen = rechnungen_laden('kunde = ?', [$id]))): ?>
+<section class="karte" id="rechnungen">
+    <h2>Rechnungen</h2>
+<?php rechnungsliste($rechnungen, false); ?>
+</section>
+<?php endif; ?>
 <?php if (darf('kundenbereich')) { require __DIR__ . '/../app/kundenbereich_akte.php'; } ?>
 <section class="karte" id="notizen">
     <h2>Notizen</h2>
@@ -266,7 +272,7 @@ fehlermeldung($notizfehler || $dateifehler || $nachrichtfehler ? 'Noch nicht ges
 <details class="karte" id="datenschutz"<?= $loeschfehler ? ' open' : '' ?>>
     <summary>Auskunft und Löschen</summary>
 <?php if (!$alles): ?>
-    <p>Zu dieser Akte gibt es Daten, die für dich nicht freigegeben sind. Auskunft und Löschen kann nur, wer auch Verträge, Anfragen, Termine und den Kundenbereich sehen darf.</p>
+    <p>Zu dieser Akte gibt es Daten, die für dich nicht freigegeben sind. Auskunft und Löschen kann nur, wer auch Verträge, Anfragen, Termine, Rechnungen und den Kundenbereich sehen darf.</p>
 <?php else: ?>
 <?php if (darf('herunterladen')): ?>
     <div class="abschnitt">
@@ -278,7 +284,7 @@ fehlermeldung($notizfehler || $dateifehler || $nachrichtfehler ? 'Noch nicht ges
     <form method="post" class="abschnitt" data-sofort>
         <h3>Endgültig löschen</h3>
         <?= csrf_feld() ?>
-        <p>Löscht die Akte mit allen Notizen, Dateien, Verträgen, Terminen, Nachrichten und Zugängen. Das lässt sich nicht rückgängig machen. In den automatischen Sicherungen sind die Daten noch <?= SICHERUNG_TAGE ?> Tage enthalten.</p>
+        <p>Löscht die Akte mit allen Notizen, Dateien, Verträgen, Terminen, Nachrichten und Zugängen. Rechnungen bleiben unter „Rechnungen“ gespeichert, bis die gesetzliche Frist von <?= RECHNUNG_JAHRE ?> Jahren vorbei ist. Das lässt sich nicht rückgängig machen. In den automatischen Sicherungen sind die Daten noch <?= SICHERUNG_TAGE ?> Tage enthalten.</p>
 <?php if ($vertraege): ?>
         <p class="meldung fehler">Es gibt Verträge. Geschäftliche Unterlagen musst du oft 6 bis 10 Jahre aufbewahren. Lade sie vorher herunter oder setze den Status auf „Ehemalig“, statt zu löschen.</p>
 <?php endif; ?>

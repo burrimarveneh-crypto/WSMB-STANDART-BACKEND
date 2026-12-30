@@ -58,7 +58,7 @@ $ungelesen = array_filter($nachrichten, fn (array $n): bool => $n['vom_kunden'] 
 <?php elseif (kundenbereich_aktiv()): ?>
     <p class="hilfe">Trage zuerst eine E-Mail-Adresse in die Akte ein. Damit meldet sich der Kunde an.</p>
 <?php endif; ?>
-<?php if (kundenbereich_aktiv() && darf_kundenansicht()): ?>
+<?php if (kundenbereich_aktiv() && darf_kundenansicht($id)): ?>
     <form method="post" action="/admin/kundenbereich-ansicht.php?id=<?= $id ?>" target="_blank" data-sofort>
         <?= csrf_feld() ?>
         <button class="knopf klein zweitrangig"><?= symbol('ansehen') ?>So sieht es der Kunde</button>

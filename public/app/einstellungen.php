@@ -76,6 +76,15 @@ function einstellungs_gruppen(): array
                 'vertrag_mail' => ['Auch per E-Mail an', 'email', 'hilfe' => 'Leer lassen, wenn du keine E-Mails möchtest. Zu jedem Termin kommt eine.'],
             ],
         ],
+        'rechnungseinstellungen' => [
+            'Zahlungsfrist' => [
+                'rechnung_frist' => ['Zu zahlen bis', 'auswahl', 'optionen' => array_keys(RECHNUNG_FRISTEN), 'pflicht' => true, 'standard' => '14 Tage', 'hilfe' => 'Gerechnet ab dem Datum der Rechnung. Gilt für Verträge ohne Vorlage.'],
+            ],
+            'Nummern' => [
+                'rechnung_praefix' => ['Anfang der Nummer', 'text', 'max' => 10, 'standard' => 'RE-', 'muster' => ['/^[A-Za-z0-9-]*$/D', 'Bitte nur Buchstaben, Ziffern und Bindestriche.'], 'hilfe' => 'Danach folgen das Jahr und eine laufende Nummer, zum Beispiel RE-2027-0001. Alle Konten zählen gemeinsam weiter, so ist jede Nummer eindeutig.'],
+                'rechnung_start' => ['Laufende Nummer beginnt bei', 'text', 'standard' => '1', 'pflicht' => true, 'muster' => ['/^[1-9]\d{0,5}$/D', 'Bitte eine Zahl eingeben.'], 'hilfe' => 'Hast du in diesem Jahr schon Rechnungen geschrieben, trage die nächste freie Nummer ein. Im nächsten Jahr beginnt die Zählung von selbst bei 1.'],
+            ],
+        ],
         'kundenbereich-einstellungen' => [
             'Kundenbereich' => [
                 'kundenbereich_an' => ['Kundenbereich auf der Website einschalten', 'schalter', 'standard' => '0',
@@ -83,6 +92,7 @@ function einstellungs_gruppen(): array
                 'kundenbereich_mail' => ['Kündigungen und Nachrichten melden an', 'email', 'hilfe' => 'Leer lassen, wenn sie dorthin gehen sollen, wo auch die Anfragen ankommen.'],
             ],
             'Was es dort außer Verträgen gibt' => [
+                'kundenbereich_rechnungen' => ['Rechnungen', 'schalter', 'standard' => '1', 'hilfe' => 'Eigene Rechnungen ansehen und herunterladen.'],
                 'kundenbereich_termine' => ['Termine', 'schalter', 'standard' => '1', 'hilfe' => 'Eigene Termine ansehen, absagen und um einen anderen Zeitpunkt bitten.'],
                 'kundenbereich_dateien' => ['Dateien', 'schalter', 'standard' => '1', 'hilfe' => 'Nur Dateien, die du in der Akte freigibst.'],
                 'kundenbereich_nachrichten' => ['Nachrichten', 'schalter', 'standard' => '1', 'hilfe' => 'Schreiben und Dateien mitschicken. Du antwortest in der Akte.'],

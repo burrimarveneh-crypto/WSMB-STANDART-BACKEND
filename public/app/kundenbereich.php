@@ -46,7 +46,7 @@ function kundenbereich_aktiv(): bool
 /** Schlüssel => Name der eingeschalteten Teile. Verträge gehören immer dazu. */
 function kundenbereich_teile(): array
 {
-    $teile = ['vertraege' => 'Verträge', 'termine' => 'Termine', 'dateien' => 'Dateien', 'nachrichten' => 'Nachrichten', 'daten' => 'Kontaktdaten'];
+    $teile = ['vertraege' => 'Verträge', 'rechnungen' => 'Rechnungen', 'termine' => 'Termine', 'dateien' => 'Dateien', 'nachrichten' => 'Nachrichten', 'daten' => 'Kontaktdaten'];
     return array_filter($teile, fn (string $teil): bool => $teil === 'vertraege' || einstellung('kundenbereich_' . $teil) === '1', ARRAY_FILTER_USE_KEY);
 }
 
@@ -107,14 +107,14 @@ function kunde_einladen(array $kunde, string $email): string
 }
 
 /** E-Mail an einen Kunden. Gibt null oder den Grund zurück, warum sie nicht rausging. */
-function kundenbereich_post(string $email, string $betreff, string $text): ?string
+function kundenbereich_post(string $email, string $betreff, string $text, ?array $anhang = null): ?string
 {
     $einstellungen = mail_einstellungen();
     if ($einstellungen === null) {
         return 'Der E-Mail-Versand ist nicht eingerichtet.';
     }
     try {
-        mail_senden(['an' => $email] + $einstellungen, $betreff, "Guten Tag,\n\n" . $text . "\n\n" . mail_unterschrift(), einstellung('email'), true);
+        mail_senden(['an' => $email] + $einstellungen, $betreff, "Guten Tag,\n\n" . $text . "\n\n" . mail_unterschrift(), einstellung('email'), true, $anhang);
         return null;
     } catch (Throwable $fehler) {
         // Ohne die Adresse, die in der Meldung des Mailservers stehen kann.

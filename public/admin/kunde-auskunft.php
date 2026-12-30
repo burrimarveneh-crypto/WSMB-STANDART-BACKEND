@@ -31,6 +31,9 @@ foreach (array_values(array_filter($dateien)) as $nummer => $datei) {
     $namen[] = $name = sprintf('%02d ', $nummer + 1) . $datei['name'];
     $archiv->addFile(dateien_ordner() . '/' . $datei['ablage'], 'Dateien/' . $name);
 }
+foreach (rechnungen_laden('kunde = ?', [$kunde['id']]) as $rechnung) {
+    $archiv->addFromString('Rechnungen/' . rechnung_dateiname($rechnung, 'pdf'), rechnung_pdf($rechnung['inhalt']));
+}
 $archiv->addFromString('Auskunft.html', auskunft_html($kunde, anfragen_zum_kunden($kunde), $namen));
 if (!$archiv->close()) {
     throw new RuntimeException('Die Auskunft kann nicht geschrieben werden.');

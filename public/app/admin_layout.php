@@ -6,6 +6,7 @@ const MENUESYMBOLE = [
     '/admin/' => 'uebersicht',
     '/admin/anfragen.php' => 'anfragen',
     '/admin/kunden.php' => 'kunden',
+    '/admin/rechnungen.php' => 'zahlung',
     '/admin/termine.php' => 'termine',
     '/admin/seiten.php' => 'seiten',
     '/admin/inhalte.php' => 'inhalte',
@@ -22,7 +23,7 @@ const MENUESYMBOLE = [
 function website_menue(): array
 {
     $menue = ['/admin/' => 'Übersicht'];
-    foreach (array_diff(array_keys(BEREICHE), BEREICHE_KONTOMENUE, array_keys(BEREICHE_ZUSATZ)) as $bereich) {
+    foreach (array_diff(array_keys(BEREICHE), BEREICHE_KONTOMENUE, array_diff(array_keys(BEREICHE_ZUSATZ), ZUSATZ_IM_MENUE)) as $bereich) {
         if (darf($bereich)) {
             $menue['/admin/' . $bereich . '.php'] = bereiche()[$bereich][0];
         }
@@ -60,7 +61,8 @@ function menue_links(array $menue): void
         '/admin/anfrage.php', '/admin/eingangsbestaetigung.php' => '/admin/anfragen.php',
         '/admin/kunde.php', '/admin/kunde-bearbeiten.php', '/admin/ansprechpartner.php', '/admin/kundennotiz.php', '/admin/kunden-einlesen.php', '/admin/kundenbezeichnung.php',
         '/admin/vertraege.php', '/admin/vertrag.php', '/admin/vertrag-bearbeiten.php', '/admin/vertragsvorlagen.php', '/admin/vertragserinnerung.php',
-        '/admin/kundenbereich.php', '/admin/kundenbereich-einstellungen.php' => '/admin/kunden.php',
+        '/admin/vertrag-abrechnung.php', '/admin/kundenbereich.php', '/admin/kundenbereich-einstellungen.php' => '/admin/kunden.php',
+        '/admin/rechnung.php', '/admin/zahlungskonten.php', '/admin/rechnungsvorlagen.php', '/admin/zahlungen.php', '/admin/rechnungseinstellungen.php' => '/admin/rechnungen.php',
         '/admin/termin.php', '/admin/termin-bearbeiten.php', '/admin/zeit-sperren.php', '/admin/terminarten.php', '/admin/terminzeiten.php', '/admin/termineinstellungen.php' => '/admin/termine.php',
         '/admin/seite.php', '/admin/liste.php' => '/admin/seiten.php',
         '/admin/inhalt.php' => '/admin/inhalte.php',
@@ -70,7 +72,8 @@ function menue_links(array $menue): void
         default => $_SERVER['SCRIPT_NAME'],
     };
     $kunden = (darf('vertraege') ? count(kuendigungen_offen()) : 0) + (darf('kundenbereich') ? count(kundenbereich_offen()) : 0);
-    $neu = ['/admin/kunden.php' => $kunden, '/admin/anfragen.php' => darf('anfragen') ? neue_anfragen() : 0, '/admin/termine.php' => darf('termine') ? count(termine_offen()) : 0];
+    $zahlung = darf('rechnungen') ? count(rechnungen_ueberfaellig()) + count(abrechnungen_blockiert()) : 0;
+    $neu = ['/admin/kunden.php' => $kunden, '/admin/rechnungen.php' => $zahlung, '/admin/anfragen.php' => darf('anfragen') ? neue_anfragen() : 0, '/admin/termine.php' => darf('termine') ? count(termine_offen()) : 0];
     foreach ($menue as $pfad => $text) {
         echo '<a href="' . e($pfad) . '"' . ($pfad === $aktuell ? ' aria-current="page"' : '') . '>'
             . (isset(MENUESYMBOLE[$pfad]) ? symbol(MENUESYMBOLE[$pfad]) : '') . '<span>' . e($text) . '</span>'

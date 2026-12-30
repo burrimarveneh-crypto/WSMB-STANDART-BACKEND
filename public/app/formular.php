@@ -44,7 +44,7 @@ function felder_ausgeben(array $felder, array $werte, array $fehler): void
     foreach ($felder as $name => $feld) {
         $wert = $werte[$name] ?? $feld['standard'] ?? '';
         $optionen = [
-            'typ' => ['telefon' => 'tel', 'datum' => 'date', 'uhrzeit' => 'time'][$feld[1]] ?? $feld[1],
+            'typ' => ['telefon' => 'tel', 'datum' => 'date', 'uhrzeit' => 'time', 'iban' => 'text'][$feld[1]] ?? $feld[1],
             'pflicht' => $feld['pflicht'] ?? false,
             'hilfe' => trim(($feld['hilfe'] ?? '') . ($feld[1] === 'formatiert' ? ' ' . FORMAT_HILFE : '')) ?: null,
             'fehler' => $fehler[$name] ?? null,

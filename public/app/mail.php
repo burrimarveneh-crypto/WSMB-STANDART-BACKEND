@@ -54,7 +54,7 @@ function mail_unterschrift(): string
     ])) . "\n";
 }
 
-/** $automatisch kennzeichnet eine automatische Antwort, damit Abwesenheitsnotizen nicht zurückschreiben. $anhang: ['name', 'typ', 'inhalt']. */
+/** $automatisch kennzeichnet eine automatische Antwort, damit Abwesenheitsnotizen nicht zurückschreiben. $anhang: ['name', 'typ', 'inhalt'] oder eine Liste davon. */
 function mail_senden(array $einstellungen, string $betreff, string $text, string $antwort_an = '', bool $automatisch = false, ?array $anhang = null): void
 {
     $kopf = fn (string $wert): string => mb_encode_mimeheader((string) preg_replace('/[\x00-\x1f\x7f]+/', ' ', $wert), 'UTF-8', 'B', "\r\n");
@@ -78,7 +78,7 @@ function mail_senden(array $einstellungen, string $betreff, string $text, string
     if ($anhang !== null) {
         $grenze = 'teil-' . bin2hex(random_bytes(12));
         $koerper = "Content-Type: multipart/mixed; boundary=\"$grenze\"\r\n\r\n--$grenze\r\n$koerper--$grenze\r\n"
-            . $teil($anhang['typ'], $anhang['inhalt'], 'Content-Disposition: attachment; filename="' . $anhang['name'] . "\"\r\n") . "--$grenze--\r\n";
+            . implode("--$grenze\r\n", array_map(fn (array $datei): string => $teil($datei['typ'], $datei['inhalt'], 'Content-Disposition: attachment; filename="' . $datei['name'] . "\"\r\n"), isset($anhang['name']) ? [$anhang] : $anhang)) . "--$grenze--\r\n";
     }
     smtp_uebergeben($einstellungen, $domain, implode("\r\n", $zeilen) . "\r\n" . $koerper);
 }

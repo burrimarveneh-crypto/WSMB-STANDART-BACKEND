@@ -2,6 +2,18 @@
 
 Das Backend zeigt diese Punkte vor einem Update an. Pro Version ein Abschnitt, die neueste oben, jeder Punkt in einer Zeile.
 
+## 0.7.0
+- Rechnungen aus Verträgen: Beim Vertrag stellst du einmal ein, wie abgerechnet wird. Danach schreibt das Backend jede Rechnung von selbst und schickt sie dem Kunden per E-Mail, täglich, wöchentlich, monatlich, vierteljährlich, halbjährlich, jährlich oder einmalig.
+- Neuer Menüpunkt „Zahlung“: Dort findest du alle Rechnungen und richtest Konten, Rechnungsvorlagen und das Abbuchen ein.
+- Mehrere Konten: Jedes hat seine eigene IBAN, Anschrift und Steuernummer. Im Vertrag oder in der Rechnungsvorlage wählst du aus, welches gilt. Eine Vorlage legt außerdem Zahlungsfrist und Texte der Rechnung fest.
+- Mit dem Ende des Vertrags hören die Rechnungen auf, auch wenn die Kündigung aus dem Kundenbereich noch niemand bearbeitet hat. Der letzte Zeitraum wird auf den Tag genau berechnet.
+- Automatisch abbuchen: Unter „Zahlung“, „Abbuchen“ führt dich eine Anleitung mit Links durch die Einrichtung bei Stripe, für jedes Konto einzeln. Danach richtet der Kunde seine Zahlung einmal im Kundenbereich ein, per SEPA-Lastschrift oder Karte. Danach wird jede Rechnung von selbst abgebucht, bis der Vertrag endet. Kontodaten sieht nur Stripe. Mit einem Testschlüssel lässt sich alles ohne echtes Geld ausprobieren.
+- Klappt eine Abbuchung nicht, steht der Kunde mit dem Grund auf der Übersicht. Er bekommt eine E-Mail, und es wird erst weiter abgebucht, wenn du es noch einmal auslöst oder er eine neue Zahlungsart einrichtet. Rückzahlungen gehen direkt bei der Rechnung.
+- Wer nicht rechtzeitig bezahlt, steht rot auf der Übersicht. Eine Zahlungserinnerung geht mit einem Klick raus.
+- Jede Rechnung gibt es als PDF mit QR-Code zum Überweisen, für Firmen zusätzlich als E-Rechnung. Ausgestellte Rechnungen lassen sich nicht ändern, nur stornieren.
+- Kunden sehen ihre Rechnungen auch im Kundenbereich. Für den Steuerberater lädst du einen Monat oder ein Jahr als ZIP-Datei herunter.
+- „Zahlung“ sehen anfangs nur Administratoren. Lege dort zuerst ein Konto an. Danach muss die Datenschutzerklärung unter „Rechtliches“ einmal neu übernommen werden.
+
 ## 0.6.0
 - Neuer Kundenbereich auf der Website: Kunden melden sich mit einem Code aus einer E-Mail an, ein Passwort gibt es nicht. Hinein kommt nur, wen du in der Akte einlädst.
 - Verträge kündigen: Der Kunde sieht die Verträge, die du in seiner Akte eingetragen hast, und kann sie dort kündigen. Das Vertragsende berechnet das Backend. Er bekommt sofort eine Eingangsbestätigung, du prüfst die Kündigung und trägst das Ende mit einem Klick ein.

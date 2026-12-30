@@ -36,6 +36,7 @@ function kundenbereich_annehmen(array $seite): void
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         if ($sitzung) {
             kundenbereich_datei($sitzung);
+            kundenzahlung_zurueck($seite, $sitzung);
         }
         return;
     }
@@ -59,6 +60,8 @@ function kundenbereich_annehmen(array $seite): void
         $meldung = match (true) {
             $aktion === 'wechseln' => akte_wechseln($seite, $sitzung),
             $aktion === 'kuendigen' => kuendigung_annehmen($seite, $sitzung, $eingaben),
+            $aktion === 'zahlung' => kundenzahlung_beginnen($seite, $sitzung),
+            $aktion === 'zahlung-ende' => kundenzahlung_beenden($seite, $sitzung),
             $aktion === 'nachricht' && isset(kundenbereich_teile()['nachrichten']) => kundennachricht_annehmen($seite, $sitzung, $eingaben),
             $aktion === 'daten' && isset(kundenbereich_teile()['daten']) => kontaktdaten_annehmen($seite, $sitzung, $eingaben),
             default => 'Das gibt es hier nicht.',
@@ -95,6 +98,12 @@ function kundenbereich_datei(array $sitzung): void
         $datei = datei_finden(vertrag_bezug($vertrag));
         if ($datei && $datei['freigegeben']) {
             datei_senden($datei);
+        }
+    }
+    if (($nummer = (int) kundenbereich_angabe('rechnung')) > 0 && isset(kundenbereich_teile()['rechnungen'])) {
+        $rechnung = rechnung_laden($nummer);
+        if ($rechnung && $rechnung['kunde'] === $kunde) {
+            rechnung_senden($rechnung, kundenbereich_angabe('art'));
         }
     }
     $beleg = (int) kundenbereich_angabe('beleg');
@@ -199,6 +208,58 @@ function kuendigung_annehmen(array $seite, array $sitzung, array $eingaben): str
     }
     kundenbereich_weiter($seite, ['gesendet' => 'kuendigung', 'nummer' => $nummer], beenden: false);
     kuendigung_melden($nummer);
+    exit;
+}
+
+/** Schickt den Kunden zu Stripe, dort gibt er Konto oder Karte ein. */
+function kundenzahlung_beginnen(array $seite, array $sitzung): string
+{
+    $vertrag = kundenvertraege($sitzung['kunde']['id'])[(int) kundenbereich_angabe('zahlung')] ?? null;
+    if ($vertrag === null || !einzug_moeglich($vertrag)) {
+        return 'Für diesen Vertrag lässt sich keine Zahlung einrichten.';
+    }
+    try {
+        $adresse = einzug_beginnen($vertrag, $sitzung['kunde'], $sitzung['email'], basis_adresse() . '/' . $seite['adresse']);
+    } catch (StripeFehler $fehler) {
+        fehler_vermerken($fehler);
+        return 'Das geht gerade nicht. Bitte versuchen Sie es später noch einmal.';
+    }
+    header('Location: ' . $adresse, true, 303);
+    exit;
+}
+
+/** Rückkehr von Stripe. Maßgeblich ist nur, was Stripe selbst über die hier gemerkte Einrichtung sagt. */
+function kundenzahlung_zurueck(array $seite, array $sitzung): void
+{
+    $vertrag = (int) kundenbereich_angabe('zahlung');
+    if (kundenbereich_angabe('sitzung') === '' || $sitzung['zugang'] === null || !isset(kundenvertraege($sitzung['kunde']['id'])[$vertrag])) {
+        return;
+    }
+    try {
+        einzug_abschliessen($vertrag);
+    } catch (StripeFehler $fehler) {
+        // Der tägliche Abgleich holt es nach.
+        fehler_vermerken($fehler);
+    }
+    $einzug = einzug_laden($vertrag);
+    kundenbereich_weiter($seite, ['gesendet' => $einzug && $einzug['sitzung'] === '' && $einzug['mittel'] !== '' ? 'zahlung' : 'zahlung-offen']);
+}
+
+function kundenzahlung_beenden(array $seite, array $sitzung): string
+{
+    $vertrag = kundenvertraege($sitzung['kunde']['id'])[(int) kundenbereich_angabe('zahlung')] ?? null;
+    if ($vertrag === null || !einzug_laden($vertrag['id'])) {
+        return 'Für diesen Vertrag ist keine Zahlung eingerichtet.';
+    }
+    if (($_POST['sicher'] ?? '') !== '1') {
+        return 'Bitte bestätigen Sie zuerst mit dem Häkchen.';
+    }
+    kundenbereich_weiter($seite, ['gesendet' => 'zahlung-ende'], beenden: false);
+    einzug_beenden($vertrag['id']);
+    kundenbereich_melden(
+        kunde_name($sitzung['kunde']) . ' hat die Abbuchung beendet',
+        "Für den Vertrag „" . $vertrag['titel'] . "“ wird nicht mehr abgebucht. Der Vertrag läuft weiter, neue Rechnungen muss der Kunde überweisen.\n\nIm Backend ansehen:\n" . backend_adresse() . '/admin/vertrag.php?id=' . $vertrag['id'] . "#abrechnung\n"
+    );
     exit;
 }
 
@@ -333,9 +394,12 @@ function kundenbereich_html(array $sitzung): string
         }
         $html .= "</nav>\n";
     }
-    $danke = ['nachricht' => 'Danke, Ihre Nachricht ist da.', 'daten' => 'Danke. Wir prüfen Ihre Angaben und übernehmen sie dann.'][kundenbereich_angabe('gesendet')] ?? '';
+    $danke = ['zahlung' => 'Danke, die Zahlung ist eingerichtet. Wir buchen ab der nächsten Rechnung automatisch ab.', 'zahlung-ende' => 'Wir buchen nichts mehr ab. Eine schon laufende Abbuchung geht noch durch.',
+        'zahlung-offen' => 'Die Einrichtung ist noch nicht abgeschlossen. Haben Sie bei der Einrichtung alles bestätigt, übernehmen wir sie in Kürze.',
+        'nachricht' => 'Danke, Ihre Nachricht ist da.', 'daten' => 'Danke. Wir prüfen Ihre Angaben und übernehmen sie dann.'][kundenbereich_angabe('gesendet')] ?? '';
     return $html . ($danke === '' ? '' : '<p class="formular-danke" role="status">' . $danke . "</p>\n") . match ($teil) {
         'vertraege' => kundenvertraege_html($sitzung),
+        'rechnungen' => kundenrechnungen_html($sitzung),
         'termine' => kundentermine_html($sitzung),
         'dateien' => kundendateien_html($sitzung),
         'nachrichten' => kundennachrichten_html($sitzung),
@@ -359,6 +423,10 @@ function kundenvertraege_html(array $sitzung): string
     if ($gewaehlt && vertrag_kuendbar($gewaehlt)) {
         return kuendigung_html($sitzung, $gewaehlt);
     }
+    $gewaehlt = $vertraege[(int) kundenbereich_angabe('zahlung')] ?? null;
+    if ($gewaehlt && (einzug_moeglich($gewaehlt) || einzug_laden($gewaehlt['id']))) {
+        return kundenzahlung_html($sitzung, $gewaehlt);
+    }
     $kuendigungen = abfrage('SELECT * FROM kuendigungen WHERE kunde = ? ORDER BY id DESC', [$sitzung['kunde']['id']])->fetchAll();
     $html = "<h2>Verträge</h2>\n";
     if (kundenbereich_angabe('gesendet') === 'kuendigung' && ($neu = array_column($kuendigungen, null, 'id')[(int) kundenbereich_angabe('nummer')] ?? null)) {
@@ -377,11 +445,24 @@ function kundenvertraege_html(array $sitzung): string
         if ($vertrag['kuendigung']) {
             $html .= '<p>Ihre Kündigung ist am ' . date('d.m.Y', $vertrag['kuendigung']['eingang']) . " eingegangen. Wir prüfen das Vertragsende und melden uns.</p>\n";
         }
+        $einzug = $vertrag['einzug_an'] ? einzug_laden($id) : null;
+        $eingerichtet = $einzug && $einzug['mittel'] !== '';
+        $zahlbar = einzug_moeglich($vertrag);
+        if ($eingerichtet && $einzug['gestoppt'] !== '') {
+            $html .= '<p class="formular-fehler">Eine Abbuchung hat nicht geklappt. ' . ($zahlbar ? 'Bitte richten Sie eine neue Zahlungsart ein.' : 'Bitte überweisen Sie den offenen Betrag.') . "</p>\n";
+        } elseif ($eingerichtet) {
+            $html .= '<p>Zahlung: ' . e(einzug_text($einzug)) . ", wird automatisch abgebucht.</p>\n";
+        } elseif ($zahlbar) {
+            $html .= "<p>Sie können die Zahlung für diesen Vertrag jetzt einrichten.</p>\n";
+        }
         $links = $dokument && $dokument['freigegeben'] ? ['<a href="?dokument=' . $id . '">Vertrag ansehen</a>'] : [];
         foreach ($kuendigungen as $kuendigung) {
             if ($kuendigung['vertrag'] === $id) {
                 $links[] = '<a href="?beleg=' . $kuendigung['id'] . '">Beleg der Kündigung vom ' . date('d.m.Y', $kuendigung['eingang']) . '</a>';
             }
+        }
+        if ($zahlbar || $eingerichtet) {
+            $links[] = '<a href="?zahlung=' . $id . '#kundenbereich">' . ($eingerichtet ? 'Zahlung ändern' : 'Zahlung einrichten') . '</a>';
         }
         if ($offen) {
             $links[] = '<a href="?kuendigen=' . $id . '#kundenbereich">Vertrag kündigen</a>';
@@ -389,6 +470,30 @@ function kundenvertraege_html(array $sitzung): string
         $html .= ($links ? '<p class="kundenlinks">' . implode(' ', $links) . "</p>\n" : '') . "</li>\n";
     }
     return $html . '</ul>';
+}
+
+function kundenzahlung_html(array $sitzung, array $vertrag): string
+{
+    $einzug = einzug_laden($vertrag['id']);
+    $eingerichtet = $einzug && $einzug['mittel'] !== '';
+    $ende = abrechnung_ende($vertrag);
+    $naechste = abrechnungen($vertrag, null, 1)[0] ?? null;
+    $html = '<h2>' . ($eingerichtet ? 'Zahlung ändern' : 'Zahlung einrichten') . "</h2>\n" . kundenangaben_html([
+        'Vertrag' => $vertrag['titel'],
+        'Betrag' => vertrag_angaben($vertrag)['Betrag'],
+        'Nächste Rechnung' => $naechste ? tag_text($naechste['faellig']) . ' über ' . euro(rechnung_berechnen($vertrag, $naechste['voll'], $naechste['teil'])['brutto']) : '',
+        'Zahlungsart' => $eingerichtet ? einzug_text($einzug) : '',
+    ]);
+    if (einzug_moeglich($vertrag)) {
+        $html .= '<p>Sie bekommen jede Rechnung vorher. Abgebucht wird sie ' . e(vertrag_konto($vertrag)['einzug_frist']) . ' danach. ' . ($ende ? 'Mit dem Vertragsende am ' . tag_text($ende) . ' hört das Abbuchen auf.' : 'Endet der Vertrag, hört auch das Abbuchen von selbst auf.')
+            . " Schon ausgestellte Rechnungen überweisen Sie bitte noch.</p>\n<p>Ihre Daten geben Sie auf der gesicherten Seite unseres Zahlungsdienstleisters Stripe ein. Wir sehen davon nur die letzten vier Ziffern.</p>\n"
+            . kundenformular($sitzung, 'zahlung') . '<button type="submit">Weiter zu Stripe</button></form>' . "\n";
+    }
+    if ($eingerichtet) {
+        $html .= '<h3>Abbuchung beenden</h3>' . "\n<p>Ihr Vertrag läuft weiter, Sie überweisen die Rechnungen dann selbst.</p>\n" . kundenformular($sitzung, 'zahlung-ende')
+            . '<div class="feld feld-schalter"><label><input type="checkbox" name="sicher" value="1" required> Ja, nicht mehr abbuchen</label></div>' . "\n" . '<button type="submit">Abbuchung beenden</button></form>' . "\n";
+    }
+    return $html . '<p><a href="?teil=vertraege#kundenbereich">Zurück zu den Verträgen</a></p>';
 }
 
 function kuendigung_html(array $sitzung, array $vertrag): string
@@ -427,6 +532,25 @@ function kuendigung_html(array $sitzung, array $vertrag): string
     }
     return $html . '<p class="hilfe">Im nächsten Schritt sehen Sie alles noch einmal. Erst dann reichen Sie die Kündigung ein.</p>' . "\n" . '<button type="submit">Weiter</button></form>' . "\n"
         . '<p><a href="?teil=vertraege#kundenbereich">Zurück zu den Verträgen</a></p>';
+}
+
+function kundenrechnungen_html(array $sitzung): string
+{
+    $rechnungen = rechnungen_laden('kunde = ?', [$sitzung['kunde']['id']]);
+    $html = "<h2>Rechnungen</h2>\n" . ($rechnungen ? "<ul class=\"kundenliste\">\n" : '<p>Noch keine Rechnungen.</p>');
+    foreach ($rechnungen as $rechnung) {
+        $stand = rechnung_stand($rechnung);
+        $angaben = ['Betrag' => euro($rechnung['summe']), 'Datum' => tag_text($rechnung['datum']), 'Zeitraum' => rechnungszeitraum($rechnung['inhalt']),
+            ($rechnung['einzug'] && $stand === 'Offen' ? 'Wird abgebucht am' : 'Zu zahlen bis') => in_array($stand, ['Offen', 'Überfällig', 'Nicht bezahlt'], true) ? tag_text($rechnung['faellig']) : ''];
+        if (rechnung_mahnbar($rechnung) && $rechnung['einzug']) {
+            // Auf Rechnungen mit Abbuchung steht keine Bankverbindung.
+            $angaben['Bitte überweisen'] = substr(ueberweisung_text($rechnung), strpos(ueberweisung_text($rechnung), "\n") + 1);
+        }
+        $link = fn (string $art, string $text): string => '<a href="?rechnung=' . $rechnung['id'] . '&amp;art=' . $art . '">' . $text . '</a>';
+        $html .= '<li><h3>' . ($rechnung['storno_zu'] ? 'Stornorechnung ' : 'Rechnung ') . e($rechnung['nummer']) . ($rechnung['storno_zu'] ? '' : ' <span class="kundenstand">' . $stand . '</span>') . "</h3>\n" . kundenangaben_html($angaben)
+            . '<p class="kundenlinks">' . $link('pdf', 'Als PDF ansehen') . ($rechnung['xml'] === '' ? '' : ' ' . $link('xml', 'E-Rechnung herunterladen')) . "</p></li>\n";
+    }
+    return $html . ($rechnungen ? '</ul>' : '');
 }
 
 function kundentermine_html(array $sitzung): string

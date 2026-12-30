@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Tage stehen immer als JJJJ-MM-TT, so lassen sie sich direkt vergleichen.
  */
 
-const RHYTHMEN = ['Einmalig', 'Monatlich', 'Vierteljährlich', 'Halbjährlich', 'Jährlich'];
+const RHYTHMEN = ['Einmalig', 'Täglich', 'Wöchentlich', 'Monatlich', 'Vierteljährlich', 'Halbjährlich', 'Jährlich'];
 const VERTRAG_ENDET = 'Endet von selbst';
 const VERTRAG_VERLAENGERT = 'Verlängert sich um eine feste Zeit';
 const VERTRAG_UNBEFRISTET = 'Läuft unbefristet weiter';
@@ -21,7 +21,7 @@ function vertrag_regelfelder(): array
     $zahl = fn (string $was): array => ['/^\d{1,3}$/D', 'Bitte nur die Zahl eingeben, zum Beispiel ' . $was . '.'];
     return [
         'betrag' => ['Betrag in Euro', 'text', 'muster' => ['/^(\d{1,3}(\.\d{3}){1,2}|\d{1,8})(,\d{1,2})?$/D', 'Bitte einen Betrag wie 49,90 eingeben.'],
-            'hilfe' => 'Nur zur Information, abgerechnet wird damit nichts.'],
+            'hilfe' => 'Rechnungen dazu schaltest du danach beim Vertrag ein.'],
         'rhythmus' => ['Zahlung', 'auswahl', 'optionen' => RHYTHMEN],
         'mindestlaufzeit' => ['Mindestlaufzeit in Monaten', 'text', 'muster' => $zahl('12'), 'hilfe' => 'Leer lassen, wenn es keine gibt.'],
         'danach' => ['Was passiert danach?', 'auswahl', 'optionen' => [VERTRAG_ENDET, VERTRAG_VERLAENGERT, VERTRAG_UNBEFRISTET], 'pflicht' => true],
@@ -90,6 +90,8 @@ function vertrag_speichern(?int $id, int $kunde, array $werte): int
         abfrage('INSERT INTO vertraege (' . implode(', ', $spalten) . ', kunde) VALUES (' . str_repeat('?, ', count($spalten)) . '?)', [...array_values($werte), $kunde]);
         return (int) db()->lastInsertId();
     }
+    // Ein neuer Rhythmus beginnt mit dem nächsten Tag, der noch nicht berechnet ist.
+    abfrage('UPDATE vertraege SET rechnung_anker = rechnung_naechste WHERE id = ? AND rhythmus <> ?', [$id, $werte['rhythmus'] ?? '']);
     abfrage('UPDATE vertraege SET ' . implode(' = ?, ', $spalten) . ' = ? WHERE id = ?', [...array_values($werte), $id]);
     return $id;
 }
@@ -253,7 +255,7 @@ function vertrag_angaben(array $vertrag): array
     $offen = $vertrag['ende'] === '' && vertrag_zustand($vertrag, $heute) !== 'beendet';
     return [
         'Beginn' => tag_text($vertrag['beginn']),
-        'Betrag' => $vertrag['betrag'] === null ? '' : trim(betrag_text($vertrag['betrag']) . ' Euro ' . mb_strtolower($vertrag['rhythmus'])),
+        'Betrag' => $vertrag['betrag'] === null ? '' : trim(betrag_text($vertrag['betrag']) . ' Euro ' . mb_strtolower($vertrag['rhythmus'])) . ($vertrag['rechnung_an'] && $vertrag['netto'] && $vertrag['steuer'] !== '0' ? ' zuzüglich Umsatzsteuer' : ''),
         'Mindestlaufzeit' => $vertrag['mindestlaufzeit'] ? monate_text($vertrag['mindestlaufzeit']) : 'Keine',
         'Danach' => $vertrag['danach'] === VERTRAG_VERLAENGERT ? 'Verlängert sich um jeweils ' . monate_text($vertrag['verlaengerung']) : $vertrag['danach'],
         'Kündigungsfrist' => $vertrag['danach'] === VERTRAG_ENDET ? '' : frist_text($vertrag) . ($vertrag['danach'] === VERTRAG_UNBEFRISTET && $vertrag['zum_monatsende'] ? ', zum Monatsende' : ''),

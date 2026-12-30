@@ -24,7 +24,21 @@ if ($kuendigung) {
 }
 $aktion = eingabe('aktion');
 
-if ($aktion === 'freigeben') {
+if ($aktion === 'abrechnen') {
+    anmeldung_verlangen(bereich: 'rechnungen');
+    $neue = vertrag_abrechnen($id);
+    foreach (mail_einstellungen() === null ? [] : $neue as $nummer) {
+        rechnung_verschicken(rechnung_laden($nummer));
+    }
+    akte_protokollieren('Rechnungen geschrieben', $kunde['id']);
+    hinweis_setzen(count($neue) === 1 ? 'Die Rechnung ist geschrieben.' : count($neue) . ' Rechnungen sind geschrieben.');
+    weiterleiten('/admin/vertrag.php?id=' . $id . '#abrechnung');
+} elseif ($aktion === 'einzug-mail') {
+    anmeldung_verlangen(bereich: 'rechnungen');
+    hinweis_setzen(einzug_moeglich($vertrag) ? einzug_ankuendigen($vertrag) : 'Für diesen Vertrag ist nichts mehr abzubuchen.');
+    akte_protokollieren('Um Einrichtung der Zahlung gebeten', $kunde['id']);
+    weiterleiten('/admin/vertrag.php?id=' . $id . '#abrechnung');
+} elseif ($aktion === 'freigeben') {
     anmeldung_verlangen(bereich: 'kundenbereich');
     datei_freigeben(vertrag_bezug($id), eingabe('an') === '1');
     akte_protokollieren(eingabe('an') === '1' ? 'Vertragsdokument freigegeben' : 'Freigabe eines Vertragsdokuments beendet', $kunde['id']);
@@ -64,6 +78,7 @@ if ($aktion === 'freigeben') {
     hinweis_setzen('Die Kündigung ist zurückgenommen.');
     weiterleiten('/admin/vertrag.php?id=' . $id);
 } elseif ($aktion === 'loeschen') {
+    einzug_beenden($id);
     abfrage('DELETE FROM vertraege WHERE id = ?', [$id]);
     datei_loeschen(vertrag_bezug($id));
     akte_protokollieren('Vertrag gelöscht', $kunde['id']);
@@ -122,6 +137,9 @@ if ($hinweise): ?>
 <?php endif; ?>
     </dl>
 </section>
+<?php if (darf('rechnungen')) {
+    abrechnung_kasten($vertrag);
+} ?>
 <?php if ($dokument && darf('kundenbereich')): ?>
 <form method="post" class="knopfreihe" data-sofort>
     <?= csrf_feld() ?>
@@ -161,7 +179,7 @@ if ($hinweise): ?>
 <?php endif; ?>
 <details class="karte">
     <summary>Vertrag löschen</summary>
-    <p>Löscht den Vertrag mit seinem Dokument. Verträge musst du oft noch Jahre nach ihrem Ende aufbewahren. Ist er nur beendet, trage stattdessen die Kündigung ein.</p>
+    <p>Löscht den Vertrag mit seinem Dokument. Rechnungen dazu bleiben, neue entstehen nicht mehr. Verträge musst du oft noch Jahre nach ihrem Ende aufbewahren. Ist er nur beendet, trage stattdessen die Kündigung ein.</p>
     <form method="post" data-sofort>
         <?= csrf_feld() ?>
         <button class="knopf gefahr" name="aktion" value="loeschen">Endgültig löschen</button>

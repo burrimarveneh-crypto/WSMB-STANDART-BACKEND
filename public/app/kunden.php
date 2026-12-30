@@ -223,10 +223,18 @@ function kunde_loeschen(int $id, array $anfragen = []): void
     }
     $termine = array_column(termine_zum_kunden(kunde_laden($id)), 'id');
     $adressen = array_column(kundenzugaenge(kunde_laden($id)), 'email');
+    foreach (abfrage('SELECT * FROM stripe_kunden WHERE kunde = ?', [$id])->fetchAll() as $bei_stripe) {
+        // Löscht dort auch die gespeicherten Zahlungsarten. Belege über Zahlungen muss Stripe selbst aufbewahren.
+        try {
+            stripe($bei_stripe['konto'], 'DELETE', 'customers/' . $bei_stripe['nummer']);
+        } catch (StripeFehler $fehler) {
+            fehler_vermerken($fehler);
+        }
+    }
     // Überschreibt die gelöschten Daten auch in der Datei der Datenbank.
     db()->exec('PRAGMA secure_delete = ON');
     transaktion(db(), function () use ($id, $anfragen, $termine, $adressen): void {
-        // Zugänge, Nachrichten und Kündigungen hängen an der Akte und verschwinden mit ihr.
+        // Zugänge, Nachrichten und Kündigungen hängen an der Akte und verschwinden mit ihr. Rechnungen müssen aufbewahrt werden und bleiben.
         abfrage('DELETE FROM kunden WHERE id = ?', [$id]);
         foreach ($adressen as $adresse) {
             abfrage('DELETE FROM zugangscodes WHERE email = ?', [$adresse]);
@@ -265,6 +273,13 @@ function auskunft_html(array $kunde, array $anfragen, array $dateien): string
     }
     foreach (abfrage('SELECT * FROM kuendigungen WHERE kunde = ? ORDER BY id', [$kunde['id']]) as $kuendigung) {
         $html .= '<h2>Kündigung vom ' . $datum($kuendigung['eingang']) . '</h2>' . $zeilen(['Text' => $kuendigung['text']]);
+    }
+    foreach (rechnungen_laden('kunde = ?', [$kunde['id']]) as $rechnung) {
+        $html .= '<h2>Rechnung ' . e($rechnung['nummer']) . '</h2>' . $zeilen(['Datum' => tag_text($rechnung['datum']), 'Zeitraum' => rechnungszeitraum($rechnung['inhalt']), 'Betrag' => euro($rechnung['summe']),
+            'Gezahlt' => euro($rechnung['gezahlt']), 'Stand' => rechnung_stand($rechnung)]);
+    }
+    foreach (abfrage("SELECT einzuege.*, titel FROM einzuege JOIN vertraege ON vertraege.id = vertrag WHERE kunde = ? AND mittel <> ''", [$kunde['id']]) as $einzug) {
+        $html .= '<h2>Zahlungsart</h2>' . $zeilen(['Vertrag' => $einzug['titel'], 'Zahlungsart' => einzug_text($einzug), 'Eingerichtet' => $datum($einzug['eingerichtet_am']), 'Zahlungsdienstleister' => 'Stripe, dort als ' . stripe_kunde($kunde['id'], $einzug['konto'])]);
     }
     foreach (kundenzugaenge($kunde) as $zugang) {
         $html .= '<h2>Zugang zum Kundenbereich</h2>' . $zeilen(['E-Mail' => $zugang['email'], 'Angelegt' => $datum($zugang['erstellt_am']),

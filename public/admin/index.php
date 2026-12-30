@@ -75,6 +75,20 @@ admin_kopf('Hallo ' . $benutzer['name'] . '!');
     <a class="knopf zweitrangig" href="/admin/vertraege.php">Alle Verträge</a>
 </section>
 <?php endif; ?>
+<?php if (darf('rechnungen')) {
+    stripe_meldungen();
+    rechnungspost_meldung();
+    if ($blockiert = abrechnungen_blockiert()) {
+        blockierte_abrechnungen($blockiert);
+    }
+    if ($ueberfaellig = rechnungen_ueberfaellig()): ?>
+<section class="karte">
+    <h2>Nicht bezahlt<span class="marker farbe-rot"><?= count($ueberfaellig) ?></span></h2>
+<?php rechnungsliste(array_slice($ueberfaellig, 0, 5), true); ?>
+    <a class="knopf zweitrangig" href="/admin/rechnungen.php">Alle Rechnungen</a>
+</section>
+<?php endif;
+} ?>
 <?php if (darf('kundenbereich') && ($anzahl = count(kundenbereich_offen()))): ?>
 <div class="tipp">
     <p><strong>Neues aus dem Kundenbereich</strong><br><?= $anzahl === 1 ? 'In einer Akte' : 'In ' . $anzahl . ' Akten' ?> warten Nachrichten oder neue Kontaktdaten.</p>

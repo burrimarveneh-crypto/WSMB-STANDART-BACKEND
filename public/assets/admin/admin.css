@@ -93,7 +93,7 @@ a:hover { text-decoration: underline; }
 
 h1 { margin: 0; font-size: 1.75rem; line-height: 1.2; overflow-wrap: anywhere; }
 .seitenkopf { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; min-height: 2.75rem; margin-bottom: 1.5rem; }
-.seitenkopf h1 { flex: 1; min-width: 9rem; }
+.seitenkopf h1 { flex: 1; min-width: 10.5rem; }
 .rundknopf { display: grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid var(--linie); border-radius: 50%; background: var(--flaeche); color: var(--text); }
 .rundknopf:hover { background: var(--schwebend); color: var(--aktion); }
 h2, legend { font-size: 1.125rem; font-weight: 600; }
@@ -641,3 +641,7 @@ main:has(.kalenderfenster) { max-width: 90rem; }
 @media (min-width: 45rem) {
     .tageszeiten { grid-template-columns: 7rem 1fr 1fr; align-items: center; }
 }
+.befehl { overflow-wrap: anywhere; }
+.anleitung { margin: 0 0 1rem; padding-left: 1.4rem; }
+.anleitung li { margin-bottom: .75rem; }
+.anleitung code { overflow-wrap: anywhere; }

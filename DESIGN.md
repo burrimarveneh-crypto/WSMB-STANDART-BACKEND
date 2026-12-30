@@ -279,12 +279,12 @@ Sollen sich Kunden anmelden und zum Beispiel Verträge kündigen können, bekomm
 <?= kundenbereich() ?>
 ```
 - Eingeschaltet wird er im Backend unter „Kunden“, „Kundenbereich“. Vorher steht auf der Seite nur ein kurzer Hinweis. Links darauf deshalb mit `<?php if (kundenbereich_aktiv()): ?>` umgeben.
-- Anmeldung, Verträge, Kündigung, Termine, Dateien, Nachrichten und Kontaktdaten macht der Kern. Nichts davon ins Design schreiben und nie eigene Abfragen von Kundendaten einbauen.
+- Anmeldung, Verträge, Kündigung, Rechnungen, Einrichten der Zahlung, Termine, Dateien, Nachrichten und Kontaktdaten macht der Kern. Nichts davon ins Design schreiben und nie eigene Abfragen von Kundendaten einbauen.
 - Der Baustein braucht Platz und gehört nicht in einen schmalen Kasten. Alles funktioniert ohne JavaScript. Fremde Dienste gehören nicht auf diese Seite.
 - Zum Gestalten im Backend der Vorschau eine Akte anlegen und dort „So sieht es der Kunde“ anklicken.
 - Google zeigt die Seite nie. Daneben gehört ein Link zur Datenschutzerklärung.
 
-Klassen für das Aussehen: `.kundenbereich`, darin `.kundenkopf` (Name und Abmelden), `.kundenwechsel`, `.kundenmenue` (Teile, `[aria-current]` ist offen), `.kundenliste` (Verträge und Termine), `.kundenstand`, `.kundenangaben` (`dl`), `.kundenlinks`, `.kundendateien`, `.kundennachrichten` (darin `.antwort` und `.kundenangabe`), `.kundenansicht` (nur in der Ansicht aus dem Backend). Eingaben und Meldungen haben dieselben Klassen wie Formulare.
+Klassen für das Aussehen: `.kundenbereich`, darin `.kundenkopf` (Name und Abmelden), `.kundenwechsel`, `.kundenmenue` (Teile, `[aria-current]` ist offen), `.kundenliste` (Verträge, Rechnungen und Termine), `.kundenstand`, `.kundenangaben` (`dl`), `.kundenlinks`, `.kundendateien`, `.kundennachrichten` (darin `.antwort` und `.kundenangabe`), `.kundenansicht` (nur in der Ansicht aus dem Backend). Eingaben und Meldungen haben dieselben Klassen wie Formulare.
 
 ## Rechtstexte
 Impressum und Datenschutzerklärung entstehen im Backend unter „Rechtliches“. Das Design baut nur die beiden Seiten drumherum:
