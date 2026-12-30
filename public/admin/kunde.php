@@ -10,7 +10,12 @@ $kunde = kunde_aus_adresse();
 $id = $kunde['id'];
 $notizfeld = ['Neue Notiz', 'mehrzeilig', 'pflicht' => true, 'max' => NOTIZ_MAX];
 $notiz = '';
-$notizfehler = $dateifehler = $loeschfehler = null;
+$notizfehler = $dateifehler = $loeschfehler = $nachrichtfehler = null;
+$nachrichtfeld = ['Antwort oder neue Nachricht', 'mehrzeilig', 'pflicht' => true, 'max' => KUNDENNACHRICHT_MAX];
+$nachricht = '';
+if (in_array(eingabe('aktion'), ['einladen', 'sperren', 'zugang-loeschen', 'antworten', 'gelesen', 'daten-uebernehmen', 'daten-verwerfen', 'freigeben'], true)) {
+    anmeldung_verlangen(bereich: 'kundenbereich');
+}
 
 switch (eingabe('aktion')) {
     case 'notiz':
@@ -52,6 +57,59 @@ switch (eingabe('aktion')) {
             hinweis_setzen('Die Datei ist gelöscht.');
         }
         weiterleiten(kunde_adresse($id, 'dateien'));
+    case 'freigeben':
+        $bezug = kundendatei_bezug($id, eingabe('datei'));
+        if (in_array($bezug, array_column(kundendateien($id), 'bezug'), true)) {
+            datei_freigeben($bezug, eingabe('an') === '1');
+            akte_protokollieren(eingabe('an') === '1' ? 'Datei für den Kundenbereich freigegeben' : 'Freigabe einer Datei beendet', $id);
+        }
+        weiterleiten(kunde_adresse($id, 'dateien'));
+    case 'einladen':
+        if (isset(kunde_personen($kunde)[eingabe('email')]) && kundenbereich_aktiv()) {
+            hinweis_setzen(kunde_einladen($kunde, eingabe('email')));
+            akte_protokollieren('Zum Kundenbereich eingeladen', $id);
+        }
+        weiterleiten(kunde_adresse($id, 'kundenbereich'));
+    case 'sperren':
+        abfrage('UPDATE kundenzugaenge SET gesperrt = 1 - gesperrt WHERE id = ? AND kunde = ?', [(int) eingabe('zugang'), $id]);
+        abfrage('DELETE FROM kundensitzungen WHERE zugang = ?', [(int) eingabe('zugang')]);
+        akte_protokollieren('Zugang zum Kundenbereich gesperrt oder entsperrt', $id);
+        weiterleiten(kunde_adresse($id, 'kundenbereich'));
+    case 'zugang-loeschen':
+        abfrage('DELETE FROM kundenzugaenge WHERE id = ? AND kunde = ?', [(int) eingabe('zugang'), $id]);
+        akte_protokollieren('Zugang zum Kundenbereich gelöscht', $id);
+        hinweis_setzen('Der Zugang ist gelöscht.');
+        weiterleiten(kunde_adresse($id, 'kundenbereich'));
+    case 'antworten':
+        [$nachricht, $nachrichtfehler] = feld_pruefen($nachrichtfeld, eingabe('nachricht'));
+        if ($nachrichtfehler === null) {
+            abfrage('UPDATE kundennachrichten SET gelesen = 1 WHERE kunde = ? AND id <= ?', [$id, (int) eingabe('bis')]);
+            hinweis_setzen(kunde_antworten($kunde, $benutzer['name'], $nachricht));
+            akte_protokollieren('Nachricht im Kundenbereich geschrieben', $id);
+            weiterleiten(kunde_adresse($id, 'nachrichten'));
+        }
+        break;
+    case 'gelesen':
+        // Nur, was beim Öffnen der Seite schon da war.
+        abfrage('UPDATE kundennachrichten SET gelesen = 1 WHERE kunde = ? AND id <= ?', [$id, (int) eingabe('bis')]);
+        weiterleiten(kunde_adresse($id, 'nachrichten'));
+    case 'daten-uebernehmen':
+    case 'daten-verwerfen':
+        $vorschlag = kundenaenderung($id);
+        // Entschieden wird nur über den Vorschlag, der zu sehen war.
+        if ($vorschlag && (string) $vorschlag['zeit'] === eingabe('zeit')) {
+            if (eingabe('aktion') === 'daten-uebernehmen') {
+                kontaktdaten_uebernehmen($kunde, $vorschlag['werte']);
+                akte_protokollieren('Akte geändert', $id);
+                hinweis_setzen('Die neuen Kontaktdaten stehen in der Akte.');
+            } else {
+                abfrage('DELETE FROM kundenaenderungen WHERE kunde = ?', [$id]);
+                hinweis_setzen('Der Vorschlag ist verworfen. Die Akte bleibt, wie sie ist.');
+            }
+        } else {
+            hinweis_setzen('Der Vorschlag hat sich inzwischen geändert. Bitte sieh ihn dir noch einmal an.');
+        }
+        weiterleiten(kunde_adresse($id, 'kundenbereich'));
     case 'loeschen':
         if (!akte_vollstaendig_sichtbar($kunde)) {
             weiterleiten(kunde_adresse($id, 'datenschutz'));
@@ -76,7 +134,7 @@ $telefon = fn (string $nummer): string => $nummer === '' ? '' : '<a href="tel:' 
 $email = fn (string $adresse): string => $adresse === '' ? '' : '<a href="mailto:' . e(rawurlencode($adresse)) . '">' . e($adresse) . '</a>';
 
 admin_kopf($name, zurueck: ['/admin/kunden.php', 'Zurück zur Liste'], aktion: '<a class="knopf zweitrangig" href="/admin/kunde-bearbeiten.php?id=' . $id . '">' . symbol('design') . 'Angaben ändern</a>');
-fehlermeldung($notizfehler || $dateifehler ? 'Noch nicht gespeichert. Bitte prüfe das markierte Feld.' : $loeschfehler);
+fehlermeldung($notizfehler || $dateifehler || $nachrichtfehler ? 'Noch nicht gespeichert. Bitte prüfe das markierte Feld.' : $loeschfehler);
 ?>
 <section class="karte">
     <h2>Nr. <?= kundennummer($id) ?><?= status_marker($kunde['status']) ?></h2>
@@ -120,6 +178,17 @@ fehlermeldung($notizfehler || $dateifehler ? 'Noch nicht gespeichert. Bitte prü
 <?php $termine ? terminliste($termine) : print '<p class="hilfe">Noch keine Termine eingetragen.</p>'; ?>
 </section>
 <?php endif; ?>
+<?php if (darf('vertraege') && ($lose = abfrage('SELECT * FROM kuendigungen WHERE kunde = ? AND vertrag IS NULL ORDER BY id DESC', [$id])->fetchAll())): ?>
+<details class="karte">
+    <summary>Kündigungen zu gelöschten Verträgen</summary>
+    <ul class="akte">
+<?php foreach ($lose as $beleg): ?>
+        <li><div><p><?= nl2br(e($beleg['text'])) ?></p></div></li>
+<?php endforeach; ?>
+    </ul>
+</details>
+<?php endif; ?>
+<?php if (darf('kundenbereich')) { require __DIR__ . '/../app/kundenbereich_akte.php'; } ?>
 <section class="karte" id="notizen">
     <h2>Notizen</h2>
     <form method="post" novalidate>
@@ -150,7 +219,7 @@ fehlermeldung($notizfehler || $dateifehler ? 'Noch nicht gespeichert. Bitte prü
     <ul class="akte">
 <?php foreach ($dateien as $datei): $schluessel = basename($datei['bezug']); $ziel = '/admin/kundendatei.php?kunde=' . $id . '&amp;datei=' . $schluessel; ?>
         <li><div><?= darf('herunterladen') ? '<a href="' . $ziel . '" target="_blank" rel="noopener">' . e($datei['name']) . '</a>' : '<strong>' . e($datei['name']) . '</strong>' ?>
-                <span class="hilfe"><?= datei_groesse($datei['groesse']) ?>, <?= date('d.m.Y', $datei['erstellt_am']) ?></span></div>
+                <span class="hilfe"><?= datei_groesse($datei['groesse']) ?>, <?= date('d.m.Y', $datei['erstellt_am']) ?><?= $datei['freigegeben'] ? ', im Kundenbereich sichtbar' : '' ?></span></div>
 <?php if ($weg === $schluessel): ?>
             <form method="post" class="bildaktionen" data-sofort>
                 <?= csrf_feld() ?>
@@ -159,7 +228,15 @@ fehlermeldung($notizfehler || $dateifehler ? 'Noch nicht gespeichert. Bitte prü
                 <a class="knopf klein zweitrangig" href="<?= kunde_adresse($id, 'dateien') ?>">Behalten</a>
             </form>
 <?php else: ?>
-            <a class="knopf klein zweitrangig weg" href="<?= e('/admin/kunde.php?id=' . $id . '&weg=' . $schluessel . '#dateien') ?>" aria-label="<?= e($datei['name']) ?> löschen"><?= symbol('loeschen') ?>Löschen</a>
+            <form method="post" class="bildaktionen" data-sofort>
+                <?= csrf_feld() ?>
+<?php if (darf('kundenbereich')): ?>
+                <input type="hidden" name="datei" value="<?= $schluessel ?>">
+                <input type="hidden" name="an" value="<?= $datei['freigegeben'] ? '0' : '1' ?>">
+                <button class="knopf klein zweitrangig" name="aktion" value="freigeben" aria-label="<?= e($datei['name']) ?> <?= $datei['freigegeben'] ? 'im Kundenbereich ausblenden' : 'im Kundenbereich zeigen' ?>"><?= $datei['freigegeben'] ? 'Ausblenden' : 'Freigeben' ?></button>
+<?php endif; ?>
+                <a class="knopf klein zweitrangig weg" href="<?= e('/admin/kunde.php?id=' . $id . '&weg=' . $schluessel . '#dateien') ?>" aria-label="<?= e($datei['name']) ?> löschen"><?= symbol('loeschen') ?>Löschen</a>
+            </form>
 <?php endif; ?></li>
 <?php endforeach; ?>
     </ul>
@@ -189,7 +266,7 @@ fehlermeldung($notizfehler || $dateifehler ? 'Noch nicht gespeichert. Bitte prü
 <details class="karte" id="datenschutz"<?= $loeschfehler ? ' open' : '' ?>>
     <summary>Auskunft und Löschen</summary>
 <?php if (!$alles): ?>
-    <p>Zu dieser Akte gibt es Daten, die für dich nicht freigegeben sind. Auskunft und Löschen kann nur, wer auch Verträge, Anfragen und Termine sehen darf.</p>
+    <p>Zu dieser Akte gibt es Daten, die für dich nicht freigegeben sind. Auskunft und Löschen kann nur, wer auch Verträge, Anfragen, Termine und den Kundenbereich sehen darf.</p>
 <?php else: ?>
 <?php if (darf('herunterladen')): ?>
     <div class="abschnitt">
@@ -201,7 +278,7 @@ fehlermeldung($notizfehler || $dateifehler ? 'Noch nicht gespeichert. Bitte prü
     <form method="post" class="abschnitt" data-sofort>
         <h3>Endgültig löschen</h3>
         <?= csrf_feld() ?>
-        <p>Löscht die Akte mit allen Notizen, Dateien, Verträgen und Terminen. Das lässt sich nicht rückgängig machen. In den automatischen Sicherungen sind die Daten noch <?= SICHERUNG_TAGE ?> Tage enthalten.</p>
+        <p>Löscht die Akte mit allen Notizen, Dateien, Verträgen, Terminen, Nachrichten und Zugängen. Das lässt sich nicht rückgängig machen. In den automatischen Sicherungen sind die Daten noch <?= SICHERUNG_TAGE ?> Tage enthalten.</p>
 <?php if ($vertraege): ?>
         <p class="meldung fehler">Es gibt Verträge. Geschäftliche Unterlagen musst du oft 6 bis 10 Jahre aufbewahren. Lade sie vorher herunter oder setze den Status auf „Ehemalig“, statt zu löschen.</p>
 <?php endif; ?>

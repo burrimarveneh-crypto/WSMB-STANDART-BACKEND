@@ -222,10 +222,15 @@ function kunde_loeschen(int $id, array $anfragen = []): void
         $bezuege[] = vertrag_bezug($vertrag['id']);
     }
     $termine = array_column(termine_zum_kunden(kunde_laden($id)), 'id');
+    $adressen = array_column(kundenzugaenge(kunde_laden($id)), 'email');
     // Überschreibt die gelöschten Daten auch in der Datei der Datenbank.
     db()->exec('PRAGMA secure_delete = ON');
-    transaktion(db(), function () use ($id, $anfragen, $termine): void {
+    transaktion(db(), function () use ($id, $anfragen, $termine, $adressen): void {
+        // Zugänge, Nachrichten und Kündigungen hängen an der Akte und verschwinden mit ihr.
         abfrage('DELETE FROM kunden WHERE id = ?', [$id]);
+        foreach ($adressen as $adresse) {
+            abfrage('DELETE FROM zugangscodes WHERE email = ?', [$adresse]);
+        }
         foreach ($termine as $termin) {
             abfrage('DELETE FROM termine WHERE id = ?', [$termin]);
         }
@@ -257,6 +262,19 @@ function auskunft_html(array $kunde, array $anfragen, array $dateien): string
     }
     foreach (vertraege_laden($kunde['id']) as $vertrag) {
         $html .= '<h2>Vertrag: ' . e($vertrag['titel']) . '</h2>' . $zeilen(vertrag_angaben($vertrag));
+    }
+    foreach (abfrage('SELECT * FROM kuendigungen WHERE kunde = ? ORDER BY id', [$kunde['id']]) as $kuendigung) {
+        $html .= '<h2>Kündigung vom ' . $datum($kuendigung['eingang']) . '</h2>' . $zeilen(['Text' => $kuendigung['text']]);
+    }
+    foreach (kundenzugaenge($kunde) as $zugang) {
+        $html .= '<h2>Zugang zum Kundenbereich</h2>' . $zeilen(['E-Mail' => $zugang['email'], 'Angelegt' => $datum($zugang['erstellt_am']),
+            'Zuletzt angemeldet' => $zugang['zuletzt'] === null ? '' : $datum($zugang['zuletzt']), 'Gesperrt' => $zugang['gesperrt'] ? 'Ja' : 'Nein']);
+    }
+    foreach (array_reverse(kundennachrichten($kunde['id'])) as $nachricht) {
+        $html .= '<h2>Nachricht vom ' . $datum($nachricht['zeit']) . '</h2>' . $zeilen(['Von' => $nachricht['wer'], 'Text' => $nachricht['text'], 'Datei' => $nachricht['datei'] === '' ? '' : (datei_finden($nachricht['datei'])['name'] ?? 'Gelöscht')]);
+    }
+    if ($vorschlag = kundenaenderung($kunde['id'])) {
+        $html .= '<h2>Vorgeschlagene Kontaktdaten vom ' . $datum($vorschlag['zeit']) . '</h2>' . $zeilen(array_combine(array_map(fn (string $feld): string => kunde_felder()[$feld][0], array_keys($vorschlag['werte'])), $vorschlag['werte']));
     }
     foreach (termine_zum_kunden($kunde) as $termin) {
         $html .= '<h2>Termin: ' . e($termin['titel']) . '</h2>' . $zeilen(termin_angaben($termin));

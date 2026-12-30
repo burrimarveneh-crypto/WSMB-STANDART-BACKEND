@@ -4,6 +4,7 @@ declare(strict_types=1);
 /* Alles, was ein Design braucht. Texte aus dem Backend immer mit e() ausgeben. */
 
 require __DIR__ . '/terminbuchung.php';
+require __DIR__ . '/kundenbereich_website.php';
 
 /** Die Seite, die gerade angezeigt wird, oder null auf der Fehlerseite. */
 function aktuelle_seite(?array $setzen = null): ?array
@@ -159,7 +160,9 @@ function kopfdaten(string $titel = ''): void
     <link rel="apple-touch-icon" href="<?= e(bild_adresse($symbol, 'symbol')) ?>">
 <?php endif; ?>
     <?php
-    echo $seite ? seo_kopf($seite, $titel, $beschreibung) : '', dienst_skripte();
+    echo $seite ? seo_kopf($seite, $titel, $beschreibung) : '';
+    // Im Kundenbereich stehen vertrauliche Angaben, dort läuft keine fremde Statistik.
+    echo ($seite['kundenbereich'] ?? false) ? '' : dienst_skripte();
 }
 
 /** Verzeichnis aller Seiten für Suchmaschinen. */

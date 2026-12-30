@@ -59,7 +59,8 @@ function menue_links(array $menue): void
         '/admin/bild.php' => '/admin/medien.php',
         '/admin/anfrage.php', '/admin/eingangsbestaetigung.php' => '/admin/anfragen.php',
         '/admin/kunde.php', '/admin/kunde-bearbeiten.php', '/admin/ansprechpartner.php', '/admin/kundennotiz.php', '/admin/kunden-einlesen.php', '/admin/kundenbezeichnung.php',
-        '/admin/vertraege.php', '/admin/vertrag.php', '/admin/vertrag-bearbeiten.php', '/admin/vertragsvorlagen.php', '/admin/vertragserinnerung.php' => '/admin/kunden.php',
+        '/admin/vertraege.php', '/admin/vertrag.php', '/admin/vertrag-bearbeiten.php', '/admin/vertragsvorlagen.php', '/admin/vertragserinnerung.php',
+        '/admin/kundenbereich.php', '/admin/kundenbereich-einstellungen.php' => '/admin/kunden.php',
         '/admin/termin.php', '/admin/termin-bearbeiten.php', '/admin/zeit-sperren.php', '/admin/terminarten.php', '/admin/terminzeiten.php', '/admin/termineinstellungen.php' => '/admin/termine.php',
         '/admin/seite.php', '/admin/liste.php' => '/admin/seiten.php',
         '/admin/inhalt.php' => '/admin/inhalte.php',
@@ -68,7 +69,8 @@ function menue_links(array $menue): void
         '/admin/rechtstext.php', '/admin/dienste.php' => '/admin/rechtliches.php',
         default => $_SERVER['SCRIPT_NAME'],
     };
-    $neu = ['/admin/anfragen.php' => darf('anfragen') ? neue_anfragen() : 0, '/admin/termine.php' => darf('termine') ? count(termine_offen()) : 0];
+    $kunden = (darf('vertraege') ? count(kuendigungen_offen()) : 0) + (darf('kundenbereich') ? count(kundenbereich_offen()) : 0);
+    $neu = ['/admin/kunden.php' => $kunden, '/admin/anfragen.php' => darf('anfragen') ? neue_anfragen() : 0, '/admin/termine.php' => darf('termine') ? count(termine_offen()) : 0];
     foreach ($menue as $pfad => $text) {
         echo '<a href="' . e($pfad) . '"' . ($pfad === $aktuell ? ' aria-current="page"' : '') . '>'
             . (isset(MENUESYMBOLE[$pfad]) ? symbol(MENUESYMBOLE[$pfad]) : '') . '<span>' . e($text) . '</span>'

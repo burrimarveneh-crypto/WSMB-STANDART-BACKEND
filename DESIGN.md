@@ -99,6 +99,8 @@ return [
 | `passwort_formular()` | Eingabe des Passworts, nur in `passwort.php` |
 | `formular('kontakt')` | komplettes Formular, nach dem Absenden der Dank |
 | `terminbuchung()` | komplette Terminbuchung mit freien Zeiten und Formular, nur auf der Seite mit `'termine' => true` |
+| `kundenbereich()` | kompletter Kundenbereich mit Anmeldung, nur auf der Seite mit `'kundenbereich' => true` |
+| `kundenbereich_aktiv()` | `true`, wenn der Kundenbereich eingeschaltet ist. Links darauf nur dann zeigen |
 | `rechtstext('impressum')`, `rechtstext('datenschutz')` | fertiger Rechtstext aus dem Backend, ohne `<h1>` |
 | `rechtstext('cookies')` | fertiger Text für die Cookie-Seite |
 | `cookie_banner()`, `cookie_link()` | Cookie-Banner und Link „Cookie-Einstellungen“. Beide leer, solange kein Dienst eine Zustimmung braucht |
@@ -266,6 +268,23 @@ Sollen Besucher Termine anfragen können, bekommt genau eine Seite in `seiten.ph
 - Ohne diese Seite benutzt der Kunde nur den Kalender im Backend.
 
 Klassen für das Aussehen: `.terminbuchung`, darin `.terminarten` (Liste), `.terminangabe` (Dauer und Ort), `.terminwahl` (was schon gewählt ist), `.terminkalender` (Auswahl der Person), `.termintage` (pro Tag eine `section` mit `h3` und `ul`, jede Zeit ein Link, darin `.uhr`), `.terminblaettern`, `.terminabsage`. Eingaben und Meldungen haben dieselben Klassen wie Formulare.
+
+## Kundenbereich
+Sollen sich Kunden anmelden und zum Beispiel Verträge kündigen können, bekommt genau eine Seite in `seiten.php` die Angabe `'kundenbereich' => true` und gibt den Bereich aus:
+```php
+'kundenbereich' => ['name' => 'Kundenbereich', 'adresse' => 'kundenbereich', 'kundenbereich' => true],
+```
+```php
+<h1>Kundenbereich</h1>
+<?= kundenbereich() ?>
+```
+- Eingeschaltet wird er im Backend unter „Kunden“, „Kundenbereich“. Vorher steht auf der Seite nur ein kurzer Hinweis. Links darauf deshalb mit `<?php if (kundenbereich_aktiv()): ?>` umgeben.
+- Anmeldung, Verträge, Kündigung, Termine, Dateien, Nachrichten und Kontaktdaten macht der Kern. Nichts davon ins Design schreiben und nie eigene Abfragen von Kundendaten einbauen.
+- Der Baustein braucht Platz und gehört nicht in einen schmalen Kasten. Alles funktioniert ohne JavaScript. Fremde Dienste gehören nicht auf diese Seite.
+- Zum Gestalten im Backend der Vorschau eine Akte anlegen und dort „So sieht es der Kunde“ anklicken.
+- Google zeigt die Seite nie. Daneben gehört ein Link zur Datenschutzerklärung.
+
+Klassen für das Aussehen: `.kundenbereich`, darin `.kundenkopf` (Name und Abmelden), `.kundenwechsel`, `.kundenmenue` (Teile, `[aria-current]` ist offen), `.kundenliste` (Verträge und Termine), `.kundenstand`, `.kundenangaben` (`dl`), `.kundenlinks`, `.kundendateien`, `.kundennachrichten` (darin `.antwort` und `.kundenangabe`), `.kundenansicht` (nur in der Ansicht aus dem Backend). Eingaben und Meldungen haben dieselben Klassen wie Formulare.
 
 ## Rechtstexte
 Impressum und Datenschutzerklärung entstehen im Backend unter „Rechtliches“. Das Design baut nur die beiden Seiten drumherum:

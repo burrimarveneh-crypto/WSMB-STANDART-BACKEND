@@ -68,6 +68,19 @@ admin_kopf('Hallo ' . $benutzer['name'] . '!');
 <?php if (!hat_bereiche()): ?>
 <p>Für dich ist noch kein Bereich freigegeben. <?= leitet_team() ? 'Ein Administrator' : 'Wer dich eingeladen hat,' ?> kann das ändern.</p>
 <?php endif; ?>
+<?php if (darf('vertraege') && ($kuendigungen = kuendigungen_offen())): ?>
+<section class="karte">
+    <h2><?= symbol('vertraege') ?>Neue Kündigungen</h2>
+<?php vertragsliste(array_map(fn (array $kuendigung): array => vertrag_laden($kuendigung['vertrag']), array_slice($kuendigungen, 0, 5)), true); ?>
+    <a class="knopf zweitrangig" href="/admin/vertraege.php">Alle Verträge</a>
+</section>
+<?php endif; ?>
+<?php if (darf('kundenbereich') && ($anzahl = count(kundenbereich_offen()))): ?>
+<div class="tipp">
+    <p><strong>Neues aus dem Kundenbereich</strong><br><?= $anzahl === 1 ? 'In einer Akte' : 'In ' . $anzahl . ' Akten' ?> warten Nachrichten oder neue Kontaktdaten.</p>
+    <a class="knopf klein" href="/admin/kundenbereich.php">Ansehen</a>
+</div>
+<?php endif; ?>
 <?php if (darf('vertraege') && ($faellig = vertraege_faellig())): ?>
 <section class="karte">
     <h2><?= symbol('vertraege') ?>Verträge, bei denen etwas ansteht</h2>

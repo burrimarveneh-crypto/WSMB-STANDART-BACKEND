@@ -7,6 +7,9 @@
         <a href="/neuigkeiten"<?= menue_aktiv('neuigkeiten') ?>>Neuigkeiten</a>
         <a href="/downloads"<?= menue_aktiv('downloads') ?>>Downloads</a>
         <a href="/termine"<?= menue_aktiv('termine') ?>>Termine</a>
+<?php if (kundenbereich_aktiv()): ?>
+        <a href="/kundenbereich"<?= menue_aktiv('kundenbereich') ?>>Kundenbereich</a>
+<?php endif; ?>
         <a href="/kontakt"<?= menue_aktiv('kontakt') ?>>Kontakt</a>
     </nav>
 </header>

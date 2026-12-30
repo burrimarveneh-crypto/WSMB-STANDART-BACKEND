@@ -76,6 +76,19 @@ function einstellungs_gruppen(): array
                 'vertrag_mail' => ['Auch per E-Mail an', 'email', 'hilfe' => 'Leer lassen, wenn du keine E-Mails möchtest. Zu jedem Termin kommt eine.'],
             ],
         ],
+        'kundenbereich-einstellungen' => [
+            'Kundenbereich' => [
+                'kundenbereich_an' => ['Kundenbereich auf der Website einschalten', 'schalter', 'standard' => '0',
+                    'hilfe' => 'Wer einen Zugang hat, sieht dort alle Verträge aus seiner Akte und kann sie kündigen. Anmelden kann sich nur, wen du eingeladen hast.'],
+                'kundenbereich_mail' => ['Kündigungen und Nachrichten melden an', 'email', 'hilfe' => 'Leer lassen, wenn sie dorthin gehen sollen, wo auch die Anfragen ankommen.'],
+            ],
+            'Was es dort außer Verträgen gibt' => [
+                'kundenbereich_termine' => ['Termine', 'schalter', 'standard' => '1', 'hilfe' => 'Eigene Termine ansehen, absagen und um einen anderen Zeitpunkt bitten.'],
+                'kundenbereich_dateien' => ['Dateien', 'schalter', 'standard' => '1', 'hilfe' => 'Nur Dateien, die du in der Akte freigibst.'],
+                'kundenbereich_nachrichten' => ['Nachrichten', 'schalter', 'standard' => '1', 'hilfe' => 'Schreiben und Dateien mitschicken. Du antwortest in der Akte.'],
+                'kundenbereich_daten' => ['Kontaktdaten', 'schalter', 'standard' => '1', 'hilfe' => 'Änderungen vorschlagen. Sie gelten erst, wenn du sie übernimmst.'],
+            ],
+        ],
         // Eigene Seite unter Termine.
         'termineinstellungen' => [
             'E-Mails' => [

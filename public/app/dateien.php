@@ -93,7 +93,7 @@ function datei_aus_formular(string $feld): array
     return $problem === null ? [$datei, null] : [null, $problem];
 }
 
-/** Legt eine geprüfte Datei ab. Eine frühere Datei zum selben Bezug wird ersetzt. */
+/** Legt eine geprüfte Datei ab. Eine frühere Datei zum selben Bezug wird ersetzt, eine Freigabe für den Kundenbereich gilt dann nicht mehr. */
 function datei_ablegen(string $bezug, array $datei): void
 {
     $ablage = bin2hex(random_bytes(16));
@@ -106,12 +106,18 @@ function datei_ablegen(string $bezug, array $datei): void
     $name = trim((string) preg_replace('/[\x00-\x1F\x7F\/\\\\:*?"<>|]+/', ' ', mb_scrub(pathinfo($datei['name'], PATHINFO_FILENAME))));
     abfrage(
         'INSERT INTO dateien (bezug, ablage, name, groesse, erstellt_am) VALUES (?, ?, ?, ?, ?) ON CONFLICT (bezug)
-         DO UPDATE SET ablage = excluded.ablage, name = excluded.name, groesse = excluded.groesse, erstellt_am = excluded.erstellt_am',
+         DO UPDATE SET ablage = excluded.ablage, name = excluded.name, groesse = excluded.groesse, erstellt_am = excluded.erstellt_am, freigegeben = 0',
         [$bezug, $ablage, (mb_substr($name, 0, 100) ?: 'Datei') . '.' . $endung, $datei['size'], time()]
     );
     if ($alt) {
         datei_weglegen($alt['ablage']);
     }
+}
+
+/** Zeigt eine Datei aus einer Akte oder das Dokument eines Vertrags im Kundenbereich oder nimmt sie dort weg. */
+function datei_freigeben(string $bezug, bool $an): void
+{
+    abfrage('UPDATE dateien SET freigegeben = ? WHERE bezug = ?', [(int) $an, $bezug]);
 }
 
 function datei_loeschen(string $bezug): void

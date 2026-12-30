@@ -26,6 +26,7 @@ if (($argv[1] ?? '') === '--seiten') {
     };
     require $public . '/app/bootstrap.php';
     require $public . '/app/frontend.php';
+    einstellungen_speichern(['kundenbereich_an' => '1']);
     if (!terminarten()) {
         // Ein Beispiel, damit die Terminbuchung etwas zeigt.
         terminart_speichern(null, ['name' => 'Beratung', 'ort' => 'Telefon'] + array_map(fn (array $feld): string => $feld['standard'] ?? '', terminart_felder()), array_keys(kalender_alle()));
@@ -410,6 +411,15 @@ if ($passwort && !str_contains($ausgeben('--passwort')[0], 'name="seitenpasswort
 if (in_array(true, array_map(fn (string $datei): bool => !preg_match('~-(600|1200)\.webp$~', $datei) && (@getimagesize($datei)[0] ?? 0) > 1200
     && !is_file(preg_replace('~\.\w+$~', '-600.webp', $datei)), glob($design . '/bilder/*') ?: []), true)) {
     $hinweise[] = 'Für große Bilder fehlen kleinere Fassungen für Handys. Dafür gibt es php werkzeuge/bilder-verkleinern.php';
+}
+$mit_kundenbereich = array_keys(array_filter($seiten, fn (array $seite): bool => (bool) ($seite['kundenbereich'] ?? false)));
+if (count($mit_kundenbereich) > 1) {
+    $fehler[] = 'seiten.php: Die Angabe „kundenbereich“ darf nur bei einer Seite stehen.';
+}
+foreach ($mit_kundenbereich as $schluessel) {
+    if ($ausgeben((string) $schluessel)[1] === null && !str_contains($ausgeben((string) $schluessel)[0], 'id="kundenbereich"')) {
+        $fehler[] = "seiten.php: Die Seite „{$schluessel}“ hat die Angabe „kundenbereich“, gibt aber kundenbereich() nicht aus.";
+    }
 }
 $mit_terminen = array_keys(array_filter($seiten, fn (array $seite): bool => (bool) ($seite['termine'] ?? false)));
 if (count($mit_terminen) > 1) {

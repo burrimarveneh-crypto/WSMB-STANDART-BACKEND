@@ -5,7 +5,7 @@ declare(strict_types=1);
  * Bausteine für Deutschland. Grundlagen: § 5 DDG, § 18 MStV, § 36 VSBG, Art. 13 und 21 DSGVO, § 25 TDDDG.
  * Bei jeder Änderung an den Texten das Datum hochsetzen. Im Backend steht dann, dass neue Fassungen zu prüfen sind.
  */
-const BAUSTEINE_DEUTSCHLAND = '31.12.2026';
+const BAUSTEINE_DEUTSCHLAND = '02.01.2027';
 
 // Wer für das Unternehmen steht: der Inhaber selbst oder Vertretungsberechtigte. Und ob es ein Register gibt.
 const RECHTSFORMEN = [
@@ -230,7 +230,7 @@ function datenschutz_deutschland(): array
         ['titel', 'Kontakt per E-Mail oder Telefon'],
         ['absatz', 'Wenn Sie uns schreiben oder anrufen, verarbeiten wir Ihre Angaben, um Ihr Anliegen zu bearbeiten. Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. b DSGVO, wenn es um einen Vertrag oder dessen Vorbereitung geht, sonst Art. 6 Abs. 1 Buchst. f DSGVO. Unser berechtigtes Interesse ist die Beantwortung von Anfragen. Wir löschen die Angaben, sobald Ihr Anliegen erledigt ist und keine gesetzlichen Aufbewahrungspflichten entgegenstehen.']
     );
-    array_push($text, ...datenschutz_termine(), ...datenschutz_kunden(), ...datenschutz_dienste());
+    array_push($text, ...datenschutz_termine(), ...datenschutz_kunden(), ...datenschutz_kundenbereich(), ...datenschutz_dienste());
     if (einstellung('datenschutz_zusatz') !== '') {
         array_push($text, ['titel', 'Weitere Informationen'], ['absatz', einstellung('datenschutz_zusatz')]);
     }
@@ -259,7 +259,8 @@ function datenschutz_deutschland(): array
 function datenschutz_cookies(): array
 {
     $verwaltung = 'Personen, die sich im geschützten Verwaltungsbereich anmelden, erhalten dafür notwendige Cookies.';
-    $geschuetzt = geschuetzte_seiten() ? [['absatz', 'Einzelne Seiten sind mit einem Passwort geschützt. Nach der Eingabe speichern wir auf Ihrem Gerät ein Cookie, dessen Name mit „' . SCHUTZ_COOKIE . '“ beginnt, damit Sie das Passwort nicht auf jeder Seite neu eingeben müssen. Es gilt, bis Sie den Browser schließen, und ist für diese Funktion notwendig (§ 25 Abs. 2 Nr. 2 TDDDG). Bei einer falschen Eingabe speichern wir Ihre IP-Adresse kurzzeitig, um Angriffe abzuwehren. Rechtsgrundlage ist jeweils Art. 6 Abs. 1 Buchst. f DSGVO. Unser berechtigtes Interesse ist der Schutz dieser Inhalte.']] : [];
+    $geschuetzt = kundenbereich_aktiv() ? [['absatz', 'Wenn Sie sich im Kundenbereich anmelden, speichern wir auf Ihrem Gerät zwei Cookies: „' . KUNDENCODE_COOKIE . '“ für höchstens ' . KUNDENCODE_MINUTEN . ' Minuten, bis Sie den Code eingegeben haben, und „' . KUNDENBEREICH_COOKIE . '“ für die Dauer der Anmeldung. Es gilt, bis Sie sich abmelden oder den Browser schließen, längstens ' . KUNDENSITZUNG_STUNDEN . ' Stunden. Möchten Sie angemeldet bleiben, gilt es ' . KUNDENSITZUNG_TAGE . ' Tage. Beide sind für die Anmeldung notwendig (§ 25 Abs. 2 Nr. 2 TDDDG).']] : [];
+    $geschuetzt = [...$geschuetzt, ...(geschuetzte_seiten() ? [['absatz', 'Einzelne Seiten sind mit einem Passwort geschützt. Nach der Eingabe speichern wir auf Ihrem Gerät ein Cookie, dessen Name mit „' . SCHUTZ_COOKIE . '“ beginnt, damit Sie das Passwort nicht auf jeder Seite neu eingeben müssen. Es gilt, bis Sie den Browser schließen, und ist für diese Funktion notwendig (§ 25 Abs. 2 Nr. 2 TDDDG). Bei einer falschen Eingabe speichern wir Ihre IP-Adresse kurzzeitig, um Angriffe abzuwehren. Rechtsgrundlage ist jeweils Art. 6 Abs. 1 Buchst. f DSGVO. Unser berechtigtes Interesse ist der Schutz dieser Inhalte.']] : [])];
     if (!array_filter(dienste(), fn (array $dienst): bool => $dienst['cookies'] !== []) && !dienste_mit_einwilligung()) {
         return $geschuetzt ? [...$geschuetzt, ['absatz', 'Sonst setzen wir beim Besuch dieser Website keine Cookies und speichern nichts auf Ihrem Gerät. ' . $verwaltung]]
             : [['absatz', 'Wir setzen beim Besuch dieser Website keine Cookies und speichern nichts auf Ihrem Gerät. ' . $verwaltung]];
@@ -314,6 +315,10 @@ function cookies_deutschland(): array
             if (geschuetzte_seiten()) {
                 $eigene[] = SCHUTZ_COOKIE . '…: Merkt sich, dass Sie das Passwort einer geschützten Seite eingegeben haben. Dauer: bis Sie den Browser schließen.';
             }
+            if (kundenbereich_aktiv()) {
+                $eigene[] = KUNDENCODE_COOKIE . ': Gehört zu dem Code, mit dem Sie sich im Kundenbereich anmelden. Dauer: ' . KUNDENCODE_MINUTEN . ' Minuten.';
+                $eigene[] = KUNDENBEREICH_COOKIE . ': Merkt sich, dass Sie im Kundenbereich angemeldet sind. Dauer: bis Sie den Browser schließen oder, wenn Sie angemeldet bleiben möchten, ' . KUNDENSITZUNG_TAGE . ' Tage.';
+            }
             array_push($text, ['wichtig', 'Diese Website'], ['liste', [...$eigene, 'Anmeldung im Verwaltungsbereich: Nur wer sich dort anmeldet, erhält dafür notwendige Cookies.']]);
         }
         foreach ($eintraege as $dienst) {
@@ -343,6 +348,22 @@ function datenschutz_kunden(): array
         ['titel', 'Verwaltung unserer Kontakte'],
         ['absatz', 'Wenn Sie mit uns zusammenarbeiten oder sich dafür interessieren, speichern wir Ihre Angaben in einer Verwaltung auf unserem Webserver. Dazu gehören Name, Anschrift und Kontaktdaten, Notizen zur Zusammenarbeit, ausgetauschte Dateien und Angaben zu Verträgen. Wenn Sie uns über ein Formular schreiben, können wir Ihre Nachricht dorthin übernehmen. Dort bleibt sie so lange gespeichert wie die übrigen Angaben.'],
         ['absatz', 'Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. b DSGVO, wenn es um einen Vertrag oder dessen Vorbereitung geht, Art. 6 Abs. 1 Buchst. c DSGVO, soweit wir Unterlagen gesetzlich aufbewahren müssen, sonst Art. 6 Abs. 1 Buchst. f DSGVO. Unser berechtigtes Interesse ist die geordnete Verwaltung unserer Kontakte. Wir löschen die Angaben, sobald sie dafür nicht mehr gebraucht werden und keine gesetzlichen Aufbewahrungspflichten entgegenstehen. In den Sicherungen auf dem Webserver sind sie danach noch höchstens ' . (SICHERUNG_TAGE + 1) . ' Tage enthalten.'],
+    ];
+}
+
+/** Nur, wenn der Kundenbereich auf der Website eingeschaltet ist. */
+function datenschutz_kundenbereich(): array
+{
+    if (!kundenbereich_aktiv()) {
+        return [];
+    }
+    $teile = array_intersect_key(['termine' => 'Termine', 'dateien' => 'freigegebene Dateien', 'nachrichten' => 'Nachrichten', 'daten' => 'Ihre Kontaktdaten'], kundenbereich_teile());
+    return [
+        ['titel', 'Kundenbereich'],
+        ['absatz', 'Auf Einladung können Sie sich auf unserer Website in einem geschützten Bereich anmelden. Dort sehen Sie Ihre Verträge' . ($teile ? ', ' . implode(', ', $teile) : '')
+            . ' und können Verträge kündigen. Für die Anmeldung schicken wir Ihnen einen Code per E-Mail. Wir speichern Ihre E-Mail-Adresse, den Zeitpunkt der letzten Anmeldung und alles, was Sie dort eingeben. Bei jeder Anforderung eines Codes speichern wir außerdem kurzzeitig die eingegebene E-Mail-Adresse und Ihre IP-Adresse in verschlüsselter Form, um Missbrauch abzuwehren.'],
+        ['absatz', 'Reichen Sie eine Kündigung ein, speichern wir ihren Inhalt mit Datum und Uhrzeit und bestätigen Ihnen den Eingang per E-Mail. Das brauchen wir als Nachweis.'],
+        ['absatz', 'Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. b DSGVO, für die Abwehr von Missbrauch und den Nachweis von Kündigungen Art. 6 Abs. 1 Buchst. f DSGVO. Unser berechtigtes Interesse ist ein sicherer Zugang und die Dokumentation von Erklärungen. Wir löschen die Angaben zusammen mit Ihren übrigen Angaben in unserer Verwaltung, soweit keine gesetzlichen Aufbewahrungspflichten entgegenstehen.'],
     ];
 }
 

@@ -10,6 +10,7 @@ $heute = date('Y-m-d');
 $alle = vertraege_laden();
 $vertraege = array_filter($alle, fn (array $vertrag): bool => (vertrag_zustand($vertrag, $heute) === 'beendet') === $beendet);
 
+$kuendigungen = array_column(kuendigungen_offen(), 'vertrag');
 admin_kopf('Verträge');
 kunden_reiter('vertraege');
 ?>
@@ -22,6 +23,12 @@ kunden_reiter('vertraege');
     <a class="knopf klein zweitrangig" href="/admin/vertraege.php<?= $beendet ? '' : '?zeigen=beendet' ?>"><?= $beendet ? 'Laufende zeigen' : 'Beendete zeigen' ?></a>
 <?php endif; ?>
 </div>
+<?php if ($kuendigungen): ?>
+<section class="karte">
+    <h2>Neue Kündigungen</h2>
+<?php vertragsliste(array_filter($alle, fn (array $vertrag): bool => in_array($vertrag['id'], $kuendigungen, true)), true); ?>
+</section>
+<?php endif; ?>
 <?php if ($vertraege): ?>
 <p><?= $beendet ? 'Diese Verträge sind beendet.' : 'Wo als Nächstes etwas ansteht, steht oben.' ?></p>
 <?php vertragsliste($vertraege, true); ?>

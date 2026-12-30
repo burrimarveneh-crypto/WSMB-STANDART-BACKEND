@@ -69,7 +69,7 @@ function seite_laden(string $schluessel): ?array
 /** Darf Google diese Seite zeigen? Was ein Passwort braucht, nie. */
 function seite_bei_google(array $seite): bool
 {
-    return $seite['google'] && darf_zu_google() && !ist_geschuetzt($seite['schluessel']);
+    return $seite['google'] && !($seite['kundenbereich'] ?? false) && darf_zu_google() && !ist_geschuetzt($seite['schluessel']);
 }
 
 function seite_nach_adresse(string $adresse): ?array

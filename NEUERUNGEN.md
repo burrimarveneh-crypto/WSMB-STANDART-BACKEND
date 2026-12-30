@@ -2,6 +2,13 @@
 
 Das Backend zeigt diese Punkte vor einem Update an. Pro Version ein Abschnitt, die neueste oben, jeder Punkt in einer Zeile.
 
+## 0.6.0
+- Neuer Kundenbereich auf der Website: Kunden melden sich mit einem Code aus einer E-Mail an, ein Passwort gibt es nicht. Hinein kommt nur, wen du in der Akte einlädst.
+- Verträge kündigen: Der Kunde sieht die Verträge, die du in seiner Akte eingetragen hast, und kann sie dort kündigen. Das Vertragsende berechnet das Backend. Er bekommt sofort eine Eingangsbestätigung, du prüfst die Kündigung und trägst das Ende mit einem Klick ein.
+- Außerdem gibt es dort Termine, freigegebene Dateien, Nachrichten und Kontaktdaten. Jeder Teil lässt sich abschalten. Geänderte Kontaktdaten gelten erst, wenn du sie übernimmst.
+- „So sieht es der Kunde“ in der Akte zeigt dir genau seine Ansicht.
+- Der Kundenbereich ist anfangs aus, und nur Administratoren sehen ihn im Backend. Er braucht eine Seite im Design und den E-Mail-Versand. Nach dem Einschalten muss die Datenschutzerklärung unter „Rechtliches“ einmal neu übernommen werden.
+
 ## 0.5.0
 - Neuer Menüpunkt „Termine“ mit einem Kalender wie in einer Kalender-App, nach Tag oder Woche. Ein Klick auf eine freie Stelle trägt einen Termin ein, Urlaub und andere Zeiten lassen sich sperren.
 - Terminarten legst du selbst an, mit Dauer, Ort, Pause danach, Vorlauf und eigener Farbe im Kalender. Was noch nicht bestätigt ist, ist immer rot. Arbeiten mehrere Personen mit Terminen, bekommt jede einen eigenen Kalender mit eigenen Zeiten.

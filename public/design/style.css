@@ -82,3 +82,25 @@ h1 { font-size: clamp(1.6rem, 7.5vw, 2.25rem); }
 .termintage a:hover { background: var(--farbe-primaer); color: #fff; }
 .terminbuchung .hilfe + button { margin-top: 1rem; }
 .terminabsage summary { cursor: pointer; }
+
+.kundenbereich { margin-bottom: 2rem; overflow-wrap: anywhere; }
+.kundenansicht { padding: .75rem 1rem; border: 2px dashed var(--farbe-linie); border-radius: 6px; }
+.kundenkopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.kundenkopf p { margin: 0; }
+.kundenkopf button, .kundenwechsel button { padding: .5rem 1rem; border: 1px solid var(--farbe-primaer); border-radius: 6px; background: none; color: var(--farbe-primaer); font: inherit; cursor: pointer; }
+.kundenwechsel { margin: .5rem 0; }
+.kundenmenue { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: 1.25rem 0; padding: .5rem 0; border-block: 1px solid var(--farbe-linie); }
+.kundenmenue a { padding: .35rem 0; }
+.kundenmenue [aria-current] { font-weight: 700; }
+.kundenliste, .kundennachrichten { display: grid; gap: 1rem; padding: 0; list-style: none; }
+.kundenliste li, .kundennachrichten li { min-width: 0; padding: 1rem 1.25rem; border: 1px solid var(--farbe-linie); border-radius: 6px; }
+.kundenliste h3 { margin: 0 0 .5rem; }
+.kundenstand { color: #555; font-size: .875rem; font-weight: 400; }
+.kundenangaben { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: .75rem 1.5rem; margin: 0 0 1rem; }
+.kundenangaben dt { color: #555; font-size: .875rem; }
+.kundenangaben dd { margin: 0; }
+.kundenlinks { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin: 0; }
+.kundennachrichten { margin-top: 1.5rem; }
+.kundennachrichten p { margin: 0 0 .25rem; }
+.kundennachrichten .antwort { margin-left: 1.5rem; background: rgb(0 0 0 / .04); }
+.kundenangabe { color: #555; font-size: .875rem; }

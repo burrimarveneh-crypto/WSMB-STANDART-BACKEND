@@ -12,6 +12,7 @@ const BEREICHE = [
     'anfragen' => ['Anfragen', 'Nachrichten aus den Formularen lesen, herunterladen und löschen, Eingangsbestätigung einstellen', true],
     'kunden' => ['Kunden', 'Akten mit Kontaktdaten, Notizen und Dateien ansehen, anlegen, ändern und löschen', false],
     'vertraege' => ['Verträge', 'Verträge, Beträge und Kündigungsfristen ansehen und bearbeiten. Wirkt nur zusammen mit den Kundenakten.', false],
+    'kundenbereich' => ['Kundenbereich', 'Zugänge für den Kundenbereich auf der Website vergeben, Nachrichten daraus lesen und beantworten, Dateien dafür freigeben. Wirkt nur zusammen mit den Kundenakten.', false],
     'termine' => ['Termine', 'Kalender, Terminanfragen, Terminarten und buchbare Zeiten ansehen und bearbeiten', false],
     'seiten' => ['Seiten', 'Freigegebene Texte, Titel, Beschreibung und Bilder der Seiten ändern, Besucher je Seite sehen', true],
     'analysen' => ['Analysen', 'Auswertung der Website ansehen und als PDF herunterladen', false],
@@ -28,7 +29,7 @@ const ERLAUBNISSE = [
     'herunterladen' => ['Dateien herunterladen', 'Dateien, Tabellen und die Auswertung als PDF aus dem Backend laden', true],
 ];
 /** Bereiche ohne eigenen Menüpunkt: Sie wirken nur zusammen mit dem genannten Bereich und sind dort zu finden. */
-const BEREICHE_ZUSATZ = ['vertraege' => 'kunden'];
+const BEREICHE_ZUSATZ = ['vertraege' => 'kunden', 'kundenbereich' => 'kunden'];
 /** Diese Bereiche betreffen nicht die Website und stehen deshalb im Menü oben rechts. */
 const BEREICHE_KONTOMENUE = ['update'];
 /** Der Name stammt aus der Zeit, als es nur Redakteure gab. Er steht in den Datenbanken aller Kunden. */

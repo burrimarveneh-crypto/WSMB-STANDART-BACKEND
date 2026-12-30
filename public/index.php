@@ -70,6 +70,7 @@ if (!seite_offen($seite['schluessel'])) {
     schutz_ausgeben($seite);
     exit;
 }
+kundenbereich_annehmen($seite);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     formular_annehmen($seite);
     buchung_annehmen($seite);
@@ -81,8 +82,8 @@ ob_end_flush();
 if (ist_kernpruefung()) {
     exit;
 }
-// Die Seite nach dem Absenden eines Formulars oder einer Cookie-Auswahl ist kein neuer Besuch, ebenso die Schritte einer Terminbuchung.
-if (!array_intersect_key($_GET, array_flip(['gesendet', 'cookies', 'zeit', 'blatt', 'termin']))) {
+// Die Seite nach dem Absenden eines Formulars oder einer Cookie-Auswahl ist kein neuer Besuch, ebenso die Schritte einer Terminbuchung und im Kundenbereich.
+if (!array_intersect_key($_GET, array_flip(['gesendet', 'cookies', 'zeit', 'blatt', 'termin', 'schritt', 'teil', 'kuendigen']))) {
     besuch_zaehlen($seite['zaehlen'] ?? $seite['schluessel']);
 }
 tagesaufgaben_anstossen();

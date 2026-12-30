@@ -25,14 +25,15 @@ function akte_protokollieren(string $aktion, int $kunde): void
     protokollieren($aktion, 'Nummer ' . kundennummer($kunde));
 }
 
-/** Umschalter zwischen Kunden und Verträgen. Ohne Recht auf Verträge fehlt er. */
+/** Umschalter zwischen Kunden, Verträgen und Kundenbereich. Gezeigt wird, was der Benutzer sehen darf. */
 function kunden_reiter(string $aktuell): void
 {
-    if (!darf('vertraege')) {
+    $reiter = array_filter(['kunden' => einstellung('kunden_mehrzahl'), 'vertraege' => 'Verträge', 'kundenbereich' => 'Kundenbereich'], darf(...), ARRAY_FILTER_USE_KEY);
+    if (count($reiter) < 2) {
         return;
     }
     echo '<nav class="zeitraum" aria-label="Bereich">';
-    foreach (['kunden' => einstellung('kunden_mehrzahl'), 'vertraege' => 'Verträge'] as $seite => $name) {
+    foreach ($reiter as $seite => $name) {
         echo '<a href="/admin/' . $seite . '.php"' . ($seite === $aktuell ? ' aria-current="true"' : '') . '>' . e($name) . '</a>';
     }
     echo "</nav>\n";
@@ -45,6 +46,9 @@ function status_marker(string $status): string
 
 function vertrag_marker(array $vertrag): string
 {
+    if (offene_kuendigung($vertrag['id'])) {
+        return '<span class="marker farbe-rot">Kündigung prüfen</span>';
+    }
     $zustand = vertrag_zustand($vertrag, date('Y-m-d'));
     return '<span class="marker' . ($zustand === 'laufend' ? ' gut' : '') . '">' . VERTRAG_ZUSTAENDE[$zustand] . '</span>';
 }
@@ -72,5 +76,11 @@ function vertragsliste(array $vertraege, bool $mit_kunde): void
 function akte_vollstaendig_sichtbar(array $kunde): bool
 {
     return (darf('vertraege') || !vertraege_laden($kunde['id'])) && (darf('anfragen') || !anfragen_zum_kunden($kunde))
-        && (darf('termine') || !termine_zum_kunden($kunde));
+        && (darf('termine') || !termine_zum_kunden($kunde)) && (darf('kundenbereich') || !kundenbereich_benutzt($kunde['id']));
+}
+
+/** Die Ansicht des Kunden zeigt Verträge, Termine und Dateien. Sie darf niemandem mehr zeigen, als er im Backend sieht. */
+function darf_kundenansicht(): bool
+{
+    return darf('vertraege') && darf('termine') && darf('herunterladen');
 }
