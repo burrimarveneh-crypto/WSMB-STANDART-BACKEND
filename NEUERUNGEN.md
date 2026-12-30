@@ -2,6 +2,12 @@
 
 Das Backend zeigt diese Punkte vor einem Update an. Pro Version ein Abschnitt, die neueste oben, jeder Punkt in einer Zeile.
 
+## 0.8.0
+- Unten rechts gibt es jetzt auf jeder Seite ein Fragezeichen. Dahinter stehen kurze Anleitungen, zuerst die zur geöffneten Seite. Du kannst auch eine Frage eintippen, zum Beispiel „Wie storniere ich eine Rechnung?“.
+- Jeder sieht nur Anleitungen zu Bereichen, die für ihn freigegeben sind.
+- Unter „System“ siehst du, ob SPF und DMARC für deine Absender-Domain eingetragen sind. Fehlen sie, landen E-Mails an Kunden leicht im Spam-Ordner.
+- Wer auf der Website einen Termin anfragt, wird gebeten, auch im Spam-Ordner nach der Bestätigung zu sehen.
+
 ## 0.7.0
 - Rechnungen aus Verträgen: Beim Vertrag stellst du einmal ein, wie abgerechnet wird. Danach schreibt das Backend jede Rechnung von selbst und schickt sie dem Kunden per E-Mail, täglich, wöchentlich, monatlich, vierteljährlich, halbjährlich, jährlich oder einmalig.
 - Neuer Menüpunkt „Zahlung“: Dort findest du alle Rechnungen und richtest Konten, Rechnungsvorlagen und das Abbuchen ein.

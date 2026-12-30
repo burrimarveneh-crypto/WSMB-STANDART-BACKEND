@@ -1,6 +1,6 @@
 S="${WSMB_LAUF:?Bitte mit tests/alle.sh starten}"; T="$S/test25"; mkdir -p "$T"
 D="${WSMB_PHP:?}"; cp -r public tests "$T/"; cd "$T" || exit 1
-export WSMB_DATEN="$T/daten"; P=("$D/php.exe" -d extension_dir="$D/ext" -d extension=pdo_sqlite -d extension=mbstring -d extension=gd)
+export WSMB_DATEN="$T/daten" WSMB_DNS="$T/dns.json"; echo '{}' > "$T/dns.json"; P=("$D/php.exe" -d extension_dir="$D/ext" -d extension=pdo_sqlite -d extension=mbstring -d extension=gd)
 "${P[@]}" -r 'require "public/app/bootstrap.php"; $h=password_hash("langes-passwort-1",PASSWORD_DEFAULT); foreach([["chef@example.com","admin","GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"],["rita@example.com","redakteur",null]] as [$m,$r,$t]) abfrage("INSERT INTO benutzer(email,name,passwort_hash,erstellt_am,rolle,totp_geheimnis,rechte) VALUES(?,?,?,?,?,?,\x27anfragen,seiten,analysen,medien,hochladen,herunterladen\x27)",[$m,$m,$h,time(),$r,$t]); einstellungen_speichern(["firmenname"=>"Pizzeria Roma","telefon"=>"0123 456789"]);'
 "${P[@]}" -d error_log="$T/php.log" -d display_errors=0 -d opcache.enable=0 -S 127.0.0.1:8025 -t public "$WSMB_ROUTER" >"$T/server.log" 2>&1 & SV=$!
 "$D/php.exe" tests/mailserver.php "$T/mails.txt" 2528 >/dev/null 2>&1 & SM=$!
@@ -46,6 +46,8 @@ ok "Hauptadresse, fremde Domain, Backend, POST bleiben" "$(h www.example.com /)$
 ok "kein Ausbruch auf fremde Seite" "$(h example.com //boese/x | grep -c '://www.example.com//boese/x')" 1
 ok "aufheben" "$(req a $H -d "csrf=$a&aktion=aufheben")$(h example.com /)" "303 ${H}200 "
 # System und Fehler
+dns(){ echo "$1" > "$T/dns.json"; req a /admin/system.php >/dev/null; hat 'Absender: SPF' | tr -d '\n'; "${P[@]}" -r 'require "public/app/bootstrap.php"; require "public/app/systempruefung.php"; foreach(absender_pruefen($argv[1]) as [$g,,$t]) echo $g?"+":"-",strtok($t," ");' -- "${2:-example.com}"; }
+export WSMB_DNS; ok "Absender-Domain geprueft" "$(dns '{}') $(dns '{"example.com":["google=1","v=spf1 -all"],"_dmarc.example.com":["v=DMARC1; p=none"]}') $(dns '{"web.example.com":["v=spf1 a","v=spf1 b"],"_dmarc.example.com":["v=DMARC1; p=none"]}' web.example.com) $(dns '{"example.com":null,"_dmarc.example.com":null}')" "ja-Fehlt-Fehlt ja+Für+Für ja-Für+Für ja-Ließ-Ließ"
 Y=/admin/system.php; ok "Systempruefung" "$(req a $Y)$(hat 'Systemprüfung')$(hat 'Erweiterung gd')$(hat 'Freier Speicherplatz')$(hat 'Beschreibbar')$(hat 'nichts schiefgegangen')" "200 jajajajaja"
 s=public/design/seiten/kontakt.php; cp $s gut.php; sed -i 's#<main>#<main><?php throw new RuntimeException("Probe <b>Fehler"); ?>#' $s
 ok "schoene Fehlerseite ohne Einzelheiten" "$(req x '/kontakt?geheim=123')$(hat 'Da ist etwas schiefgelaufen')$(hat 'Probe')$(hat '<h1>Kontakt')$(req x /kontakt >/dev/null)" "500 janeinnein"

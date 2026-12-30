@@ -21,6 +21,7 @@ const SYMBOLE = [
     'analysen' => '<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>',
     'weiterleitung' => '<path d="M5 19v-6a4 4 0 0 1 4-4h10M15 5l4 4-4 4"/>',
     'download' => '<path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/>',
+    'hilfe' => '<path d="M8.5 9a3.5 3.5 0 1 1 5.2 3.1c-1.1.6-1.7 1.3-1.7 2.6M12 18.5h.01"/>',
     'suche' => '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
     'einstellungen' => '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     'konto' => '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5"/>',

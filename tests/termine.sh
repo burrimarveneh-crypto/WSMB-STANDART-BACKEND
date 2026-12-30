@@ -49,7 +49,7 @@ ok "Telefon ist Pflicht, Schutz vor Programmen" "$(buche $Z9 -d "stempel=$(st)&f
 "${P[@]}" -r 'require "public/app/bootstrap.php"; mail_einstellungen_speichern(["an"=>"haus@example.com","server"=>"127.0.0.1","port"=>"2530","benutzer"=>"web@example.com","passwort"=>"postfach-geheim"]);'
 s1=$(st); ok "Anfrage" "$(buche $Z9 -d "stempel=$s1&$G")$(buche $Z9 -d "stempel=$s1&$G")$(sql "select status||(beginn=$Z9)||(ende-beginn)||pause||kalender from termine")" "303 /termine?gesendet=terminbuchung#terminbuchung303 /termine?gesendet=terminbuchung#terminbuchunganfrage13600301"
 sleep 1; ok "noch keine E-Mail an den Besucher, aber ans Haus" "$(post max@example.com zahl)$(post haus@example.com zahl)$(in_post haus@example.com 'admin/termin.php?id=1')$(in_post haus@example.com 'Terminanfrage')" "01jaja"
-ok "Dank nennt die Bestaetigung" "$(req x '/termine?gesendet=terminbuchung')$(hat 'gilt erst, wenn wir ihn bestätigt haben')" "200 ja"
+ok "Dank nennt die Bestaetigung" "$(req x '/termine?gesendet=terminbuchung')$(hat 'gilt erst, wenn wir ihn bestätigt haben')$(hat 'im Spam-Ordner')" "200 jaja"
 # 9 bis 10 Uhr und 30 Minuten Pause: 8 Uhr geht wegen der eigenen Pause danach nicht, 10 Uhr auch nicht.
 ok "Anfrage haelt die Zeit samt Pause frei" "$(req x /termine)$(zeiten | grep -c "$Z8\|$Z9\|$Z10")$(hat "$Z11")$(buche $Z9 -d "stempel=$(st)&$G")$(hat 'nicht mehr frei')" "200 0ja422 ja"
 ok "Kalender und Uebersicht zeigen die Anfrage" "$(req r /admin/termine.php)$(hat 'Wartet auf Bestätigung')$(hat 'Max &lt;b&gt;Muster')$(hat 'class="anzahl">1<')$(req r /admin/)$(hat Terminanfragen)$(req k /admin/)$(hat Terminanfragen)" "200 jajaja200 ja200 nein"

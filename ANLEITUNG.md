@@ -35,7 +35,7 @@ Backend und Design kommen getrennt auf den Server:
 2. Das Projekt in Claude Code öffnen und das Frontend beauftragen. Claude liest `CLAUDE.md`, `PROJEKT.md` und das Handbuch `DESIGN.md`.
 3. Zum Schluss prüfen lassen: `php werkzeuge/design-pruefen.php`
 4. Logo und Symbol für den Browser-Tab im Backend unter **Design** hochladen.
-5. Den E-Mail-Versand unter **Einstellungen** einrichten. Dafür bei Hostinger ein Postfach anlegen, z. B. `website@DOMAIN`. Darüber laufen neue Anfragen, Einladungen und „Passwort vergessen“. Benachrichtigungen können an bis zu fünf Adressen gehen. Eine automatische Antwort an Besucher lässt sich unter **Anfragen** → **Eingangsbestätigung** einschalten.
+5. Den E-Mail-Versand unter **Einstellungen** einrichten. Dafür bei Hostinger ein Postfach anlegen, z. B. `website@DOMAIN`. Darüber laufen neue Anfragen, Einladungen und „Passwort vergessen“. Benachrichtigungen können an bis zu fünf Adressen gehen. Eine automatische Antwort an Besucher lässt sich unter **Anfragen** → **Eingangsbestätigung** einschalten. Danach bei Hostinger in den E-Mail-Einstellungen der Domain prüfen, ob SPF, DKIM und DMARC aktiv sind, sonst landen E-Mails im Spam. SPF und DMARC prüft das Backend auch unter **System**.
 
 ## 5. Online gehen
 1. Die richtige Domain verbinden und sich einmal unter der neuen Adresse als Administrator anmelden. Erst dann führen Links aus „Passwort vergessen“ dorthin.

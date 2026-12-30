@@ -106,6 +106,7 @@ function admin_kopf(string $titel, bool $mit_menue = true, ?array $zurueck = nul
     <script src="/assets/admin/admin.js?v=<?= VERSION ?>" defer></script>
     <script src="/assets/admin/entwurf.js?v=<?= VERSION ?>" defer></script>
     <script src="/assets/admin/bildauswahl.js?v=<?= VERSION ?>" defer></script>
+    <script src="/assets/admin/hilfe.js?v=<?= VERSION ?>" defer></script>
 </head>
 <body class="<?= $mit_menue ? 'mit-menue' : 'ohne-menue' ?>"<?= $mit_menue ? ' data-benutzer="' . benutzer()['id'] . '"' : '' ?>>
 <?php if ($mit_menue): ?>
@@ -146,6 +147,9 @@ function admin_kopf(string $titel, bool $mit_menue = true, ?array $zurueck = nul
         <a class="knopf zweitrangig ansehen" href="/" target="_blank" rel="noopener">Website ansehen<?= symbol('extern') ?></a>
     </div>
 </header>
+<?php if ($_SERVER['SCRIPT_NAME'] !== '/admin/hilfe.php'): ?>
+<a class="hilfeknopf" href="/admin/hilfe.php?seite=<?= e(basename($_SERVER['SCRIPT_NAME'], '.php')) ?>" aria-label="Hilfe" title="Hilfe"><?= symbol('hilfe') ?></a>
+<?php endif; ?>
 <?php endif; ?>
 <main>
 <?php if ($mit_menue && kundenansicht()): ?>

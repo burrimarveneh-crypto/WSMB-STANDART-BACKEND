@@ -36,6 +36,7 @@ Diese Datei gehört zum Kern und ist bei jedem Kunden gleich. Alles zu diesem Pr
 - Updates (`public/app/update.php`, `kernwechsel.php`): Jedes Backend holt neue Versionen direkt aus dem offiziellen Repository, nur auf Klick, nie von selbst. Danach ruft es jede Seite auf und nimmt das Update zurück, wenn eine nicht mehr läuft. `kernwechsel.php` läuft bei jedem Aufruf als Erstes, auch mitten im Austausch: dort nichts aus anderen Dateien benutzen. Ein altes Backend spielt die neue Version ein, deshalb Aufbau des Pakets, `kernpfade.txt`, `X-Kernpruefung` und `X-Kernversion` nicht ändern.
 - Protokoll, System und E-Mail-Versand nie freigeben: `anmeldung_verlangen(nur_admin: true)`. Die Benutzerseiten öffnen auch Kundenadmins: `anmeldung_verlangen(leitung: true)`.
 - Änderungen im Adminbereich mit `protokollieren()` festhalten, nie Passwörter, Codes oder Links.
+- Hilfezentrum (Fragezeichen unten rechts): Alle Anleitungen stehen in `public/app/hilfetexte.php`, Ausgabe in `hilfe.php`, Suche im Browser in `hilfe.js`. Kommt etwas Neues ins Backend oder ändert sich ein Ablauf oder eine Beschriftung, die Anleitung im selben Schritt anpassen, in einfachen Worten und höchstens fünf Schritten. Es geht nichts an fremde Dienste.
 - Menü links (`website_menue()`): alles, was die Website betrifft, abgesetzt darunter die Einstellungen des Backends. Konto, Benutzer, Protokoll und System gehören in `konto_menue()` oben rechts.
 - Ausgaben immer mit `e()`, Datenbankzugriffe immer mit `abfrage()` und Platzhaltern.
 - Seiten: Aufbau, Texte, Menü und Kopf stehen nur im Design (`public/design/seiten.php` und `seiten/`). Im Backend gibt es pro Seite nur Titel und SEO, die vom Design freigegebenen Texte und Listen, Seitenmedien und Besucherzahlen. Keine Bearbeitung von Layout, Menü oder Kopf einbauen.
@@ -68,7 +69,7 @@ Diese Datei gehört zum Kern und ist bei jedem Kunden gleich. Alles zu diesem Pr
 - Links in E-Mails, die jemand ohne Anmeldung auslöst, nur mit `backend_adresse()` bauen, nie mit `basis_adresse()`.
 - Fehlversuche nur mit `anmeldeversuch_erlaubt()` und `versuche_vergessen()` zählen. Bekannte Geräte zählen dort für sich.
 - `entwurf.js` schützt Eingaben in allen Adminformularen. Passwörter nie in andere Feldtypen legen, sonst würden sie zwischengespeichert.
-- E-Mails nur über `mail_senden()`.
+- E-Mails nur über `mail_senden()`. Dass sie rausging, heißt nur, dass der Mailserver sie angenommen hat. Ob SPF und DMARC eingetragen sind, prüft `absender_pruefen()` unter „System“, beim Testen mit `WSMB_DNS`.
 - Die Zugangsdaten für E-Mails liegen in `daten/mailversand.json` und gehören nie ins Protokoll oder in Fehlermeldungen.
 - Neue Einstellung der Website: ein Eintrag in `public/app/einstellungen.php`. Die oberste Ebene dort ist die Adminseite (Firmendaten, Rechtliches, Design, SEO).
 - `public/admin/einstellungen.php` gilt nur für das Backend: Aussehen (pro Benutzer) und E-Mail-Versand (nur Administratoren).

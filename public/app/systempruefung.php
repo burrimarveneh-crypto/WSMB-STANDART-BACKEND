@@ -25,6 +25,47 @@ function belegter_speicher(): int
     return $bytes;
 }
 
+/** Alle TXT-Einträge zu einem Namen im DNS oder null, wenn die Abfrage nicht geklappt hat. Beim Testen stehen sie in der Datei aus WSMB_DNS. */
+function dns_texte(string $name): ?array
+{
+    $test = ist_lokal() || PHP_SAPI === 'cli' ? getenv('WSMB_DNS') : false;
+    if (is_string($test) && is_file($test)) {
+        $eintraege = json_decode((string) file_get_contents($test), true, 4, JSON_THROW_ON_ERROR);
+        return array_key_exists($name, $eintraege) ? $eintraege[$name] : [];
+    }
+    // Der Punkt am Ende: Sonst hängen manche Server ihre eigene Domain an.
+    $antwort = @dns_get_record($name . '.', DNS_TXT);
+    return $antwort === false ? null : array_column($antwort, 'txt');
+}
+
+/** Ob andere Anbieter E-Mails von dieser Domain trauen. DKIM lässt sich nicht prüfen, sein Name ist bei jedem Anbieter anders. */
+function absender_pruefen(string $domain): array
+{
+    $mit = fn (?array $texte, string $anfang): ?array => $texte === null ? null : array_filter($texte, fn (string $text): bool => stripos($text, $anfang) === 0);
+    $spf = $mit(dns_texte($domain), 'v=spf1');
+    // Fehlt DMARC bei einer Unterdomain, gilt der Eintrag der Domain darüber.
+    $name = $domain;
+    do {
+        $dmarc = $mit(dns_texte('_dmarc.' . $name), 'v=DMARC1');
+        $name = substr($name, (int) strpos($name, '.') + 1);
+    } while ($dmarc === [] && str_contains($name, '.'));
+    $unklar = 'Ließ sich gerade nicht abfragen. Lade die Seite später noch einmal.';
+    $wo = ' Eintragen lässt sich das beim Hosting in den E-Mail-Einstellungen der Domain, dort auch DKIM.';
+    return [
+        [$spf !== null && count($spf) === 1, 'Absender: SPF', match (true) {
+            $spf === null => $unklar,
+            count($spf) === 1 => 'Für ' . $domain . ' eingetragen. Ob DKIM aktiv ist, siehst du nur beim Hosting.',
+            $spf === [] => 'Fehlt für ' . $domain . '. E-Mails an Kunden landen leicht im Spam-Ordner.' . $wo,
+            default => 'Für ' . $domain . ' mehrfach eingetragen, erlaubt ist nur ein Eintrag. So gilt keiner davon.',
+        }],
+        [(bool) $dmarc, 'Absender: DMARC', match (true) {
+            $dmarc === null => $unklar,
+            $dmarc === [] => 'Fehlt für ' . $domain . '. E-Mails an Kunden landen leicht im Spam-Ordner.' . $wo,
+            default => 'Für ' . $domain . ' eingetragen.',
+        }],
+    ];
+}
+
 /** Alle Prüfungen: [in Ordnung, Name, Erklärung]. PHP-Version und Sicherungen haben auf der Seite eigene Karten. */
 function system_pruefen(): array
 {
@@ -46,7 +87,12 @@ function system_pruefen(): array
     $grenze = $grenzen ? min($grenzen) : BILD_MAX_BYTES;
     $punkte[] = [$grenze >= BILD_MAX_BYTES, 'Hochladen', $grenze >= BILD_MAX_BYTES ? 'Bilder bis 15 MB sind möglich.'
         : 'Der Server erlaubt nur ' . groesse($grenze) . '. Erhöhe upload_max_filesize und post_max_size im Hosting auf mindestens 16 MB.'];
-    $mail = mail_einstellungen() !== null;
+    $postfach = mail_einstellungen();
+    $mail = $postfach !== null;
     $punkte[] = [$mail, 'E-Mail-Versand', $mail ? 'Eingerichtet.' : 'Nicht eingerichtet. Neue Anfragen werden nicht per E-Mail gemeldet.'];
+    // Auf dem eigenen PC ohne Bedeutung. Manche Anbieter sperren die Abfrage.
+    if ($mail && function_exists('dns_get_record') && (!ist_lokal() || getenv('WSMB_DNS'))) {
+        array_push($punkte, ...absender_pruefen(strtolower(substr((string) strrchr($postfach['benutzer'], '@'), 1))));
+    }
     return $punkte;
 }

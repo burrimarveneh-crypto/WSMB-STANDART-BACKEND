@@ -201,7 +201,7 @@ function terminbuchung(): string
     $inhalt = match (true) {
         buchung_angabe('termin') !== '' => buchung_verwalten(),
         buchung_angabe('gesendet') === 'terminbuchung' => '<p class="formular-danke" role="status">Danke, die Terminanfrage ist da. Der Termin gilt erst, wenn wir ihn bestätigt haben. '
-            . (mail_einstellungen() === null ? 'Wir melden uns.' : 'Die Bestätigung kommt per E-Mail.') . '</p>',
+            . (mail_einstellungen() === null ? 'Wir melden uns.' : 'Die Bestätigung kommt per E-Mail. Sehen Sie auch im Spam-Ordner nach.') . '</p>',
         default => buchung_schritte(),
     };
     return '<div class="terminbuchung" id="terminbuchung">' . "\n" . ($meldung === null ? '' : '<p class="formular-fehler" role="alert">' . e($meldung) . "</p>\n") . $inhalt . "\n</div>";
