@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /*
- * Einmal am Tag: Sicherung anlegen, alte Sicherungen, Bilder, Dateien, Anfragen und Fehlermeldungen löschen, fehlende Bildgrößen
+ * Einmal am Tag: Sicherungen anlegen, die Prüfsummen der Buchhaltung nachrechnen, alte Sicherungen, Bilder, Dateien, Anfragen und Fehlermeldungen löschen, fehlende Bildgrößen
  * ergänzen, an Vertragsfristen und Termine erinnern, fällige Rechnungen schreiben, verschicken und abbuchen, alte Termine und abgelaufene Anmeldungen löschen, nach einer neuen Version sehen und andere Websites prüfen. Ein Zeitplan auf dem Server ist nicht nötig, den Anstoß gibt der erste Besuch der Website oder der Übersicht im Backend.
  */
 
@@ -27,7 +27,7 @@ function taegliche_aufgaben(): void
     }
     if (aufgaben_faellig()) {
         file_put_contents(daten_pfad('letzter-lauf.txt'), date('Y-m-d'));
-        foreach (['taegliche_sicherung', 'alte_anfragen_loeschen', 'sicherungen_aufraeumen', 'bilder_aufraeumen', 'dateien_aufraeumen', 'bilder_ergaenzen', 'alte_fehler_loeschen', 'vertraege_erinnern', 'alte_termine_loeschen', 'termine_erinnern', 'rechnungen_schreiben', 'rechnungen_verschicken', 'zahlungen_lauf', 'alte_rechnungen_loeschen', 'kundenbereich_aufraeumen', 'version_pruefen', 'websites_pruefen'] as $aufgabe) {
+        foreach (['taegliche_sicherung', 'buchhaltung_sichern', 'buchhaltung_pruefen', 'belege_aufraeumen', 'alte_anfragen_loeschen', 'sicherungen_aufraeumen', 'bilder_aufraeumen', 'dateien_aufraeumen', 'bilder_ergaenzen', 'alte_fehler_loeschen', 'vertraege_erinnern', 'alte_termine_loeschen', 'termine_erinnern', 'rechnungen_schreiben', 'rechnungen_verschicken', 'zahlungen_lauf', 'buchungen_uebernehmen', 'alte_rechnungen_loeschen', 'kundenbereich_aufraeumen', 'version_pruefen', 'websites_pruefen'] as $aufgabe) {
             try {
                 $aufgabe();
             } catch (Throwable $fehler) {

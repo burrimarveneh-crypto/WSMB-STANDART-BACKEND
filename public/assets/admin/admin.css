@@ -735,3 +735,48 @@ main:has(.kalenderfenster) { max-width: 90rem; }
     .hilfefenster { animation: hilfe-auf .15s ease-out; }
     @keyframes hilfe-auf { from { opacity: 0; transform: translateY(1rem); } }
 }
+
+/* Buchhaltung */
+.zahl { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tabelle tfoot { background: var(--kopf); border-top: 2px solid var(--linie); }
+caption { padding: .75rem 1rem; font-weight: 600; text-align: left; }
+.karte > .tabelle { margin-bottom: 1rem; box-shadow: none; }
+.hilfe + .tabelle { margin-top: .75rem; }
+.tabelle + .hilfe { margin-top: .75rem; }
+.suchleiste select { max-width: 100%; min-width: 0; }
+.beleg { white-space: nowrap; }
+.verlauf td { min-width: 8.5rem; overflow-wrap: anywhere; }
+.verlauf td:nth-child(n+4) { min-width: 11rem; }
+.journal tbody { border-top: 1px solid var(--linie); }
+.journal tbody tr { border-top: 0; }
+.journal tbody tr + tr td { padding-top: 0; }
+.buchzeilen td { min-width: 7.5rem; padding: .35rem .4rem; }
+.buchzeilen td:first-child { min-width: 13rem; white-space: normal; }
+.buchzeilen th { padding-inline: .4rem; }
+.buchzeilen tbody tr { border-top: 0; }
+.buchzeilen .falsch :is(select, input) { border-color: var(--fehler); }
+.buchzeilen [data-soll], .buchzeilen [data-haben] { text-align: right; }
+.buchsumme { margin: .75rem 0; font-weight: 600; }
+.buchsumme.offen { color: var(--fehler); }
+.firmenname { margin: -.5rem 0 1.25rem; }
+main > h2 { margin-top: 1.5rem; }
+
+/* Belege */
+.karte > h2 > .marker + .marker { margin-left: .5rem; }
+.karte > h2 > .marker:has(+ .marker) { margin-left: auto; }
+div:not(.mitbeleg) > .belegvorschau { margin-top: 1.25rem; }
+#belege details > summary { margin-bottom: 1rem; }
+#belege details { margin-top: .5rem; }
+.belegvorschau iframe, .belegvorschau img { display: block; width: 100%; margin-top: .75rem; border: 1px solid var(--linie); border-radius: 12px; background: #fff; }
+.belegvorschau iframe { height: 75vh; }
+.belegvorschau { margin-bottom: 1.25rem; }
+.belegzeile { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .75rem; }
+.belegzeile .zeile { flex: 1; min-width: 0; padding-inline: 0; }
+.karte > .liste { margin-bottom: 0; }
+li.zeile form { flex: none; margin-left: auto; }
+@media (min-width: 75rem) {
+    main:has(.mitbeleg) { max-width: 90rem; }
+    .mitbeleg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+    .mitbeleg .belegvorschau { position: sticky; top: 1rem; }
+}
+@media (max-width: 40rem) { .belegvorschau iframe { display: none; } }

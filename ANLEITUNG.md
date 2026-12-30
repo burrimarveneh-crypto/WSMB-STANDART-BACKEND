@@ -81,6 +81,8 @@ Das Backend warnt ein halbes Jahr, bevor es für die eingestellte Version keine 
 3. Unter **System** nachsehen, ob etwas fehlt, und die Website einmal durchklicken.
 
 ## Datensicherung zurückspielen
+Die Buchhaltung hat eine eigene Datenbank, `daten/buchhaltung.sqlite`, und eigene Sicherungen in `daten/sicherungen-buchhaltung/`. Was hier unter **System** zurückgespielt wird, ändert keine Buchung. Ihre Sicherungen stehen unter **Buchhaltung**, **Einrichtung**, **Sicherungen der Buchhaltung**. Die ZIP-Datei enthält beides, dazu die Belege aus `daten/belege/`. In den täglichen Sicherungen sind Belege nicht enthalten: Lade die ZIP-Datei regelmäßig herunter und bewahre sie an einem zweiten Ort auf.
+
 Einmal am Tag und vor jedem Update entsteht automatisch eine Sicherung der Datenbank in `daten/sicherungen/`, 14 Tage lang. Zurückspielen: im Backend unter **System**.
 
 Diese Sicherungen liegen auf demselben Server. Hochgeladene Bilder und Dateien sind darin nicht enthalten, gelöschte bleiben aber ebenso lange erhalten. Deshalb regelmäßig auch unter **System** eine ZIP-Datei herunterladen, sie enthält alles. So wird sie zurückgespielt:

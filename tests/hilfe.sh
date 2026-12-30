@@ -6,6 +6,7 @@ export WSMB_DATEN="$T/daten" WSMB_GITHUB=aus; P=("$D/php.exe" -d extension_dir="
 foreach([["chef@example.com","admin","GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",0,""],["kai@example.com","redakteur","GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",1,""],["mia@example.com","redakteur",null,0,"anfragen,termine"]] as [$m,$r,$t,$l,$b])
  abfrage("INSERT INTO benutzer(email,name,passwort_hash,erstellt_am,rolle,totp_geheimnis,leitet_team,rechte) VALUES(?,?,?,?,?,?,?,?)",[$m,$m,$h,time(),$r,$t,$l,$b]);
 abfrage("INSERT INTO einstellungen(schluessel,wert) VALUES(\x27rechte_redakteur\x27,\x27anfragen,termine,kunden,rechnungen,seiten\x27),(\x27kunden_mehrzahl\x27,\x27Gäste\x27),(\x27kunden_einzahl\x27,\x27Gast\x27)");
+function benutzer(){return ["email"=>"x"];} firma_anlegen("Test",["beginn"=>date("Y-01-01"),"ende"=>date("Y-12-31"),"gewinn"=>"euer","umsatzsteuer"=>"normal","versteuerung"=>"ist"],true);
 file_put_contents(getenv("WSMB_DATEN")."/letzter-lauf.txt",date("Y-m-d"));'
 "${P[@]}" -d error_log="$T/php.log" -d display_errors=0 -d opcache.enable=0 -S 127.0.0.1:8039 -t public "$WSMB_ROUTER" >"$T/server.log" 2>&1 & SV=$!
 trap 'kill $SV' EXIT; sleep 1.5; B=http://127.0.0.1:8039

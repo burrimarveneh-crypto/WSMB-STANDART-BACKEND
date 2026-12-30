@@ -13,6 +13,8 @@ const BEREICHE = [
     'kunden' => ['Kunden', 'Akten mit Kontaktdaten, Notizen und Dateien ansehen, anlegen, ändern und löschen', false],
     'vertraege' => ['Verträge', 'Verträge, Beträge und Kündigungsfristen ansehen und bearbeiten. Wirkt nur zusammen mit den Kundenakten.', false],
     'rechnungen' => ['Zahlung', 'Verträge abrechnen, Rechnungen und Zahlungen ansehen und bearbeiten. Konten, Vorlagen und das Abbuchen richtet nur der Kundenadmin ein. Wirkt nur zusammen mit den Kundenakten.', false],
+    'buchhaltung' => ['Buchhaltung', 'Belege, Einnahmen und Ausgaben als Entwurf buchen, offene Rechnungen, Journal und Konten ansehen. Firma, Kontenplan und Steuer richtet nur der Kundenadmin ein. Noch im Aufbau.', false],
+    'festschreiben' => ['Buchungen festschreiben', 'Entwürfe endgültig buchen, Buchungen stornieren und Monate sperren. Wirkt nur zusammen mit der Buchhaltung.', false],
     'kundenbereich' => ['Kundenbereich', 'Zugänge für den Kundenbereich auf der Website vergeben, Nachrichten daraus lesen und beantworten, Dateien dafür freigeben. Wirkt nur zusammen mit den Kundenakten.', false],
     'termine' => ['Termine', 'Kalender, Terminanfragen, Terminarten und buchbare Zeiten ansehen und bearbeiten', false],
     'seiten' => ['Seiten', 'Freigegebene Texte, Titel, Beschreibung und Bilder der Seiten ändern, Besucher je Seite sehen', true],
@@ -30,7 +32,7 @@ const ERLAUBNISSE = [
     'herunterladen' => ['Dateien herunterladen', 'Dateien, Tabellen und die Auswertung als PDF aus dem Backend laden', true],
 ];
 /** Diese Bereiche wirken nur zusammen mit dem genannten Bereich und sind auch dort zu finden. */
-const BEREICHE_ZUSATZ = ['vertraege' => 'kunden', 'rechnungen' => 'kunden', 'kundenbereich' => 'kunden'];
+const BEREICHE_ZUSATZ = ['vertraege' => 'kunden', 'rechnungen' => 'kunden', 'kundenbereich' => 'kunden', 'festschreiben' => 'buchhaltung'];
 /** Von diesen Zusätzen hat „Zahlung“ trotzdem einen eigenen Menüpunkt. */
 const ZUSATZ_IM_MENUE = ['rechnungen'];
 /** Diese Bereiche betreffen nicht die Website und stehen deshalb im Menü oben rechts. */

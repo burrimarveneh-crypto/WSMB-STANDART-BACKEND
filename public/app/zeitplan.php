@@ -10,7 +10,7 @@ file_put_contents(daten_pfad('zeitplan.txt'), (string) time(), LOCK_EX);
 if (aufgaben_faellig()) {
     taegliche_aufgaben();
 } else {
-    foreach (['zahlungen_lauf', 'websites_pruefen'] as $aufgabe) {
+    foreach (['zahlungen_lauf', 'buchungen_uebernehmen', 'websites_pruefen'] as $aufgabe) {
         try {
             $aufgabe();
         } catch (Throwable $fehler) {

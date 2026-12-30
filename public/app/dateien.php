@@ -60,6 +60,7 @@ function datei_inhalt_passt(string $pfad, string $art): bool
         'png' => str_starts_with($anfang, "\x89PNG\r\n\x1A\n"),
         'webp' => str_starts_with($anfang, 'RIFF') && substr($anfang, 8, 4) === 'WEBP',
         'text' => !str_contains($anfang, "\0"),
+        'xml' => !str_contains($anfang, "\0") && preg_match('/^(\xEF\xBB\xBF)?\s*</', $anfang) === 1,
         default => false,
     };
 }
@@ -81,16 +82,29 @@ function datei_aus_formular(string $feld): array
     if (!is_array($datei) || !is_string($datei['name'] ?? null) || $datei['error'] === UPLOAD_ERR_NO_FILE) {
         return [null, null];
     }
-    $problem = match (true) {
+    $problem = datei_problem($datei, DATEI_TYPEN);
+    return $problem === null ? [$datei, null] : [null, $problem];
+}
+
+/** Warum eine hochgeladene Datei nicht angenommen wird, oder null. $typen: erlaubte Endungen wie in DATEI_TYPEN. */
+function datei_problem(array $datei, array $typen): ?string
+{
+    return match (true) {
         in_array($datei['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true), $datei['size'] > DATEI_MAX_BYTES
             => 'Die Datei ist zu groß. Erlaubt sind höchstens ' . datei_groesse(datei_hoechstgroesse()) . '.',
         $datei['error'] !== UPLOAD_ERR_OK, !is_uploaded_file($datei['tmp_name']) => 'Die Datei wurde nicht vollständig übertragen.',
-        !isset(DATEI_TYPEN[dateiendung($datei['name'])]) => 'Diese Art von Datei ist nicht erlaubt.',
+        !isset($typen[dateiendung($datei['name'])]) => 'Diese Art von Datei ist nicht erlaubt.',
         $datei['size'] === 0 => 'Die Datei ist leer.',
-        !datei_inhalt_passt($datei['tmp_name'], DATEI_TYPEN[dateiendung($datei['name'])][0]) => 'Der Inhalt der Datei passt nicht zu ihrer Endung.',
+        !datei_inhalt_passt($datei['tmp_name'], $typen[dateiendung($datei['name'])][0]) => 'Der Inhalt der Datei passt nicht zu ihrer Endung.',
         default => null,
     };
-    return $problem === null ? [$datei, null] : [null, $problem];
+}
+
+/** Name ohne Zeichen, die in Dateinamen stören. */
+function dateiname_saeubern(string $name): string
+{
+    $rein = trim((string) preg_replace('/[\x00-\x1F\x7F\/\\\\:*?"<>|]+/', ' ', mb_scrub(pathinfo($name, PATHINFO_FILENAME))));
+    return (mb_substr($rein, 0, 100) ?: 'Datei') . '.' . dateiendung($name);
 }
 
 /** Legt eine geprüfte Datei ab. Eine frühere Datei zum selben Bezug wird ersetzt, eine Freigabe für den Kundenbereich gilt dann nicht mehr. */
@@ -102,12 +116,10 @@ function datei_ablegen(string $bezug, array $datei): void
     }
     chmod(dateien_ordner() . '/' . $ablage, 0600);
     $alt = datei_finden($bezug);
-    $endung = dateiendung($datei['name']);
-    $name = trim((string) preg_replace('/[\x00-\x1F\x7F\/\\\\:*?"<>|]+/', ' ', mb_scrub(pathinfo($datei['name'], PATHINFO_FILENAME))));
     abfrage(
         'INSERT INTO dateien (bezug, ablage, name, groesse, erstellt_am) VALUES (?, ?, ?, ?, ?) ON CONFLICT (bezug)
          DO UPDATE SET ablage = excluded.ablage, name = excluded.name, groesse = excluded.groesse, erstellt_am = excluded.erstellt_am, freigegeben = 0',
-        [$bezug, $ablage, (mb_substr($name, 0, 100) ?: 'Datei') . '.' . $endung, $datei['size'], time()]
+        [$bezug, $ablage, dateiname_saeubern($datei['name']), $datei['size'], time()]
     );
     if ($alt) {
         datei_weglegen($alt['ablage']);
@@ -167,10 +179,10 @@ function dateien_aufraeumen(): void
     }
 }
 
-/** Schickt eine Datei zum Browser. Ob das erlaubt ist, muss vorher geprüft sein. */
-function datei_senden(array $datei, bool $vertraulich = true): never
+/** Schickt eine Datei zum Browser. Ob das erlaubt ist, muss vorher geprüft sein. $ordner: die Ablage, wenn es nicht daten/dateien ist. */
+function datei_senden(array $datei, bool $vertraulich = true, ?string $ordner = null): never
 {
-    $pfad = dateien_ordner() . '/' . $datei['ablage'];
+    $pfad = ($ordner ?? dateien_ordner()) . '/' . $datei['ablage'];
     if (!is_file($pfad)) {
         throw new RuntimeException('Eine Datei fehlt in der Ablage.');
     }

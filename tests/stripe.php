@@ -80,6 +80,9 @@ if ($methode === 'POST' && $pfad === 'refunds') {
 if ($methode === 'POST' && preg_match('~^payment_methods/\w+/detach$~D', $pfad)) {
     $antworten(['id' => 'pm']);
 }
+if ($methode === 'GET' && preg_match('~^disputes/(\w+)$~D', $pfad, $t)) {
+    $antworten($s['disputes'][$t[1]] ?? []);
+}
 if (preg_match('~^(customers|checkout/sessions|payment_intents)/(\w+)$~D', $pfad, $t)) {
     if (!isset($s[$t[1]][$t[2]]) || str_contains($schluessel, 'anderes')) {
         $ablehnen(404, 'resource_missing');

@@ -10,6 +10,7 @@ function formularfeld(string $name, string $beschriftung, string $wert = '', arr
     $beschreibung = array_filter([$hilfe ? $name . '-hilfe' : null, $fehler ? $name . '-fehler' : null]);
     $attribute = ' id="' . e($name) . '" name="' . e($name) . '"'
         . (($optionen['pflicht'] ?? false) ? ' required' : '')
+        . (isset($optionen['liste']) ? ' list="' . e($optionen['liste']) . '" autocomplete="off"' : '')
         . (isset($optionen['autocomplete']) ? ' autocomplete="' . e($optionen['autocomplete']) . '"' : '')
         . ($beschreibung ? ' aria-describedby="' . e(implode(' ', $beschreibung)) . '"' : '')
         . ($fehler ? ' aria-invalid="true"' : '');

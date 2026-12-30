@@ -234,7 +234,7 @@ function kunde_loeschen(int $id, array $anfragen = []): void
     // Überschreibt die gelöschten Daten auch in der Datei der Datenbank.
     db()->exec('PRAGMA secure_delete = ON');
     transaktion(db(), function () use ($id, $anfragen, $termine, $adressen): void {
-        // Zugänge, Nachrichten und Kündigungen hängen an der Akte und verschwinden mit ihr. Rechnungen müssen aufbewahrt werden und bleiben.
+        // Zugänge, Nachrichten und Kündigungen hängen an der Akte und verschwinden mit ihr. Rechnungen und Buchungen müssen aufbewahrt werden und bleiben.
         abfrage('DELETE FROM kunden WHERE id = ?', [$id]);
         foreach ($adressen as $adresse) {
             abfrage('DELETE FROM zugangscodes WHERE email = ?', [$adresse]);
@@ -277,6 +277,9 @@ function auskunft_html(array $kunde, array $anfragen, array $dateien): string
     foreach (rechnungen_laden('kunde = ?', [$kunde['id']]) as $rechnung) {
         $html .= '<h2>Rechnung ' . e($rechnung['nummer']) . '</h2>' . $zeilen(['Datum' => tag_text($rechnung['datum']), 'Zeitraum' => rechnungszeitraum($rechnung['inhalt']), 'Betrag' => euro($rechnung['summe']),
             'Gezahlt' => euro($rechnung['gezahlt']), 'Stand' => rechnung_stand($rechnung)]);
+    }
+    foreach (buchhaltung_da() ? posten_zu_kunde($kunde['id']) : [] as $posten) {
+        $html .= '<h2>Buchung in der Buchhaltung</h2>' . $zeilen(['Rechnung' => $posten['nummer'], 'Name' => $posten['name'], 'Text' => $posten['text'], 'Datum' => tag_text($posten['datum']), 'Betrag' => euro($posten['betrag']), 'Offen' => euro($posten['offen'])]);
     }
     foreach (abfrage("SELECT einzuege.*, titel FROM einzuege JOIN vertraege ON vertraege.id = vertrag WHERE kunde = ? AND mittel <> ''", [$kunde['id']]) as $einzug) {
         $html .= '<h2>Zahlungsart</h2>' . $zeilen(['Vertrag' => $einzug['titel'], 'Zahlungsart' => einzug_text($einzug), 'Eingerichtet' => $datum($einzug['eingerichtet_am']), 'Zahlungsdienstleister' => 'Stripe, dort als ' . stripe_kunde($kunde['id'], $einzug['konto'])]);

@@ -2,6 +2,16 @@
 
 Das Backend zeigt diese Punkte vor einem Update an. Pro Version ein Abschnitt, die neueste oben, jeder Punkt in einer Zeile.
 
+## 0.10.0
+- Neuer Menüpunkt „Buchhaltung“, anfangs nur für Administratoren. **Er ist noch im Aufbau und nicht für die echte Buchhaltung gedacht.** Bankumsätze, Gewinnermittlung und die Übergabe an das Steuerbüro folgen.
+- Einnahmen und Ausgaben buchst du mit wenigen Angaben, die Steuer rechnet das Backend aus. Für Fachleute gibt es eine Ansicht mit Soll und Haben.
+- Jede Buchung ist zuerst ein Entwurf. Nach dem Festschreiben lässt sie sich nicht mehr ändern, nur noch stornieren. Fertige Monate lassen sich sperren.
+- Belege lädst du als PDF oder Foto hoch und buchst sie mit dem Beleg daneben. E-Rechnungen liest das Backend selbst und füllt das Formular aus.
+- „Offen“ zeigt, wer dir Geld schuldet und wem du etwas schuldest. Teilzahlungen, Skonto und Rückzahlungen rechnet das Backend mit der richtigen Steuer aus, auch wenn die Umsatzsteuer erst mit der Zahlung fällig wird.
+- Rechnungen, Zahlungen und Abbuchungen aus „Zahlung“ kommen auf Wunsch als Entwürfe in die Buchhaltung, auch die Gebühren von Stripe.
+- Dazu gehören Journal, Kontenblätter, Summen- und Saldenliste, ein einfacher Kontenplan, Steuerschlüssel und ein Verlauf, der jede Änderung dauerhaft festhält. Mehrere Firmen bekommen getrennte Bücher.
+- Die Buchhaltung hat eine eigene Datenbank mit eigenen Sicherungen. Spielst du eine Sicherung der Website zurück, bleiben die Buchungen, wie sie sind.
+
 ## 0.9.0
 - Neu unter „System“: „Websites“. Dort behältst du andere Websites mit WSMB-Digital von einer Stelle aus im Blick: ob sie laufen, welche Version sie haben, wann die letzte Sicherung entstand und ob es Fehler gibt. Was dringend ist, steht oben und auf der Übersicht.
 - Dafür erlaubst du auf der anderen Website unter „System“, „Überwachung“ das Mitlesen und bekommst einen Code. Übertragen werden nur technische Angaben, keine Kundendaten. Ohne diesen Schritt ändert sich nichts.

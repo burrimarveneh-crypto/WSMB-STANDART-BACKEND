@@ -182,6 +182,113 @@ const HILFETEXTE = [
         'Der Kunde bekommt eine E-Mail und richtet seine Zahlung einmal im Kundenbereich ein.',
     ], 'lastschrift sepa einziehen einzug stripe kreditkarte karte schlüssel', 'Den geheimen Schlüssel gibst du nur dort ein und schickst ihn niemandem.'],
 
+    // Buchhaltung
+    'buch-anfang' => ['Wie fange ich mit der Buchhaltung an?', ['buchhaltung', 'leitung'], ['buchhaltung', 'buchfirma'], [
+        'Öffne links „Buchhaltung“. Beim ersten Mal legst du deine Firma an.',
+        'Trage das Geschäftsjahr ein und wähle aus, wie der Gewinn ermittelt wird und ob du Umsatzsteuer berechnest.',
+        'Lass den Haken bei „Einfachen Kontenplan mitliefern“ stehen, wenn du keinen eigenen hast.',
+        'Klicke auf „Anlegen“. Weitere Firmen legst du später unter „Einrichtung“ an.',
+    ], 'buchführung firma anlegen start einrichten geschäftsjahr eür bilanz kleinunternehmer', 'Die Buchhaltung ist noch im Aufbau. Benutze sie zum Ausprobieren, nicht für die echte Steuer.'],
+    'buch-ausgabe' => ['Wie buche ich eine Ausgabe oder Einnahme?', 'buchhaltung', ['buchen', 'buchhaltung'], [
+        'Öffne „Buchhaltung“ und klicke auf „Buchen“. Wähle oben „Ausgabe“ oder „Einnahme“.',
+        'Trage ein, wofür es ist, und den Betrag so, wie er auf der Rechnung steht.',
+        'Wähle die Art der Ausgabe und womit du bezahlt hast. Die Steuer schlägt das Backend vor.',
+        'Klicke auf „Als Entwurf speichern“ und sieh dir das Ergebnis an.',
+    ], 'beleg rechnung eintragen kosten einkauf verkauf umsatz vorsteuer bezahlt quittung', 'Steuerfragen kann das Backend nicht beantworten. Bist du unsicher, frage dein Steuerbüro.'],
+    'buch-umbuchung' => ['Wie buche ich Geld von einem Konto auf ein anderes?', 'buchhaltung', ['buchen'], [
+        'Klicke in der Buchhaltung auf „Buchen“ und wähle „Umbuchung“.',
+        'Unter „Von Konto“ steht, wo das Geld weggeht, unter „Nach Konto“, wo es ankommt.',
+        'Trage den Betrag ein und klicke auf „Als Entwurf speichern“.',
+    ], 'kasse bank abheben einzahlen überweisen privat transfer rechnung später bezahlt'],
+    'buch-fach' => ['Wie buche ich mit Soll und Haben?', 'buchhaltung', ['buchen'], [
+        'Klicke in der Buchhaltung auf „Buchen“ und wähle „Fachansicht“.',
+        'Trage in jeder Zeile ein Konto und einen Betrag im Soll oder im Haben ein.',
+        'Reichen die Zeilen nicht, klicke auf „Weitere Zeilen“.',
+        'Unter der Tabelle siehst du, wie viel noch fehlt. Festschreiben geht erst, wenn beide Seiten gleich sind.',
+    ], 'buchungssatz doppelte buchführung mehrere zeilen splitten aufteilen profi', 'Mit Steuerschlüssel trägst du den Betrag von der Rechnung ein, die Zeile für die Steuer entsteht von selbst.'],
+    'buch-beleg' => ['Wie buche ich einen Beleg?', ['buchhaltung', 'hochladen'], ['belege', 'beleg'], [
+        'Öffne „Buchhaltung“ und oben „Belege“.',
+        'Wähle eine PDF, ein Foto oder eine E-Rechnung und klicke auf „Hochladen“. Am Handy kannst du den Beleg direkt fotografieren.',
+        'Klicke beim Beleg auf „Als Ausgabe buchen“. Daneben siehst du den Beleg.',
+        'Trage ein, was noch fehlt, und klicke auf „Als Entwurf speichern“.',
+    ], 'rechnung hochladen foto quittung kassenbon scannen pdf xml zugferd xrechnung eingang', 'Eine E-Rechnung füllt das Formular von selbst aus. Einen Beleg zu einer Buchung, die es schon gibt, fügst du in der Buchung unter „Beleg hinzufügen“ dazu.'],
+    'buch-offen' => ['Wie sehe ich, was noch nicht bezahlt ist?', 'buchhaltung', ['offen', 'buchzahlung'], [
+        'Öffne „Buchhaltung“ und oben „Offen“.',
+        'Wähle „Kunden schulden mir“ oder „Ich schulde“. Was am längsten fällig ist, steht oben.',
+        'Klicke auf die Rechnung und trage unter „Zahlung eintragen“ ein, was gezahlt wurde.',
+        'Wird ein Teil nicht mehr bezahlt, trage ihn bei „Skonto oder Nachlass in Euro“ ein.',
+    ], 'offene posten forderungen verbindlichkeiten teilzahlung skonto überzahlung rückzahlung mahnung fällig überfällig', 'In die Liste kommt, was du beim Buchen mit „Forderungen“ oder „Verbindlichkeiten“ statt mit der Bank buchst.'],
+    'buch-lieferant' => ['Wie ändere ich einen Lieferanten?', 'buchhaltung', ['lieferanten'], [
+        'Öffne „Buchhaltung“, dann oben „Offen“ und klicke auf „Lieferanten“.',
+        'Klicke auf den Namen.',
+        'Unter „Vorschlag beim Buchen“ legst du fest, was beim nächsten Mal vorgeschlagen wird.',
+        'Klicke auf „Speichern“.',
+    ], 'händler anlegen löschen iban anschrift kreditor', 'Neue Lieferanten entstehen von selbst, wenn du eine Ausgabe mit ihrem Namen buchst.'],
+    'buch-uebernahme' => ['Wie kommen meine Rechnungen in die Buchhaltung?', ['buchhaltung', 'rechnungen', 'leitung'], ['buchuebernahme', 'bucheinrichtung'], [
+        'Öffne „Buchhaltung“, „Einrichtung“ und „Rechnungen übernehmen“.',
+        'Klicke auf das Konto und trage den ersten Tag ein.',
+        'Prüfe, auf welche Konten gebucht wird, und klicke auf „Speichern und übernehmen“.',
+        'In der Übersicht stehen jetzt Entwürfe. Prüfe sie und schreibe sie fest.',
+    ], 'ausgangsrechnungen automatisch stripe gebühren abbuchungen vorschläge entwürfe import', 'Neue Rechnungen und Zahlungen kommen danach von selbst dazu. Festgeschrieben wird nie etwas automatisch.'],
+    'buch-fest' => ['Was bedeutet Festschreiben?', ['buchhaltung', 'festschreiben'], ['buchhaltung', 'buchung'], [
+        'Eine neue Buchung ist zuerst ein Entwurf. Du kannst sie ändern oder verwerfen, und sie zählt noch nirgends mit.',
+        'Öffne den Entwurf, prüfe ihn und klicke auf „Festschreiben“. Er bekommt eine Nummer.',
+        'Ab dann lässt sich die Buchung nicht mehr ändern oder löschen. So verlangt es das Gesetz.',
+        'Auf der Übersicht der Buchhaltung kannst du auch alle Entwürfe auf einmal festschreiben.',
+    ], 'endgültig abschließen entwurf bestätigen gobd unveränderlich'],
+    'buch-storno' => ['Wie berichtige ich eine falsche Buchung?', ['buchhaltung', 'festschreiben'], ['journal', 'buchung'], [
+        'Öffne die Buchung im „Journal“.',
+        'Klappe „Stornieren oder berichtigen“ auf.',
+        'Klicke auf „Stornieren und neu buchen“. Die alte Buchung wird aufgehoben, und eine neue mit denselben Angaben öffnet sich.',
+        'Ändere, was falsch war, und speichere.',
+    ], 'fehler korrigieren löschen rückgängig storno falsch ändern', 'Ist es noch ein Entwurf, klickst du einfach auf „Ändern“.'],
+    'buch-journal' => ['Wie finde ich eine Buchung wieder?', 'buchhaltung', ['journal'], [
+        'Öffne in der Buchhaltung das „Journal“.',
+        'Wähle Jahr und Zeitraum, bei Bedarf auch ein Konto.',
+        'Suche nach Text, Belegnummer oder Buchungsnummer und klicke auf „Anzeigen“.',
+    ], 'suchen liste alle buchungen filter beleg'],
+    'buch-konten' => ['Wo sehe ich, wie viel auf einem Konto gebucht ist?', 'buchhaltung', ['buchkonten'], [
+        'Öffne in der Buchhaltung „Konten“. Dort stehen alle Konten mit ihren Summen.',
+        'Wähle oben Jahr und Zeitraum und klicke auf „Anzeigen“.',
+        'Klicke auf eine Kontonummer. Du siehst jede Bewegung und den Stand danach.',
+    ], 'saldo kontostand kontenblatt susa summen saldenliste bank kasse auswertung', 'Entwürfe sind darin nicht enthalten.'],
+    'buch-monat' => ['Wie schließe ich einen Monat ab?', ['buchhaltung', 'festschreiben'], ['buchjahre'], [
+        'Schreibe zuerst alle Entwürfe des Monats fest oder verwirf sie.',
+        'Öffne in der Buchhaltung „Monate“.',
+        'Klicke beim ersten offenen Monat auf „Monat sperren“. Danach lässt sich darin nichts mehr buchen.',
+    ], 'monatsabschluss periode sperren öffnen schließen', 'Den zuletzt gesperrten Monat kann der Kundenadmin mit einer Begründung wieder öffnen.'],
+    'buch-jahr' => ['Wie lege ich ein neues Geschäftsjahr an?', ['buchhaltung', 'leitung'], ['buchjahre'], [
+        'Öffne in der Buchhaltung „Monate“.',
+        'Klicke auf „Nächstes Geschäftsjahr“. Es schließt direkt an das letzte an.',
+        'Hat sich bei der Steuer etwas geändert, klicke beim neuen Jahr auf „Steuer einstellen“.',
+    ], 'jahreswechsel neues jahr kleinunternehmer umsatzsteuer istversteuerung sollversteuerung'],
+    'buch-kontenplan' => ['Wie ändere ich den Kontenplan?', ['buchhaltung', 'leitung'], ['kontenplan', 'bucheinrichtung'], [
+        'Öffne in der Buchhaltung „Einrichtung“ und dann „Kontenplan“.',
+        'Mit „Konto anlegen“ kommt ein neues dazu. Ein vorhandenes änderst du mit einem Klick darauf.',
+        'Wähle Art und Kategorie. Mit „Steuerschlüssel vorschlagen“ sparst du dir später Arbeit.',
+        'Brauchst du ein Konto nicht mehr, nimm den Haken bei „Konto ist eingeschaltet“ weg.',
+    ], 'sachkonto nummer skr03 skr04 kategorie hinzufügen abschalten'],
+    'buch-einlesen' => ['Wie lese ich einen eigenen Kontenplan ein?', ['buchhaltung', 'leitung', 'hochladen'], ['kontenplan'], [
+        'Bitte dein Steuerbüro um den Kontenplan als CSV-Datei mit den Spalten Nummer, Name und Art.',
+        'Öffne in der Buchhaltung „Einrichtung“ und dann „Kontenplan“.',
+        'Klappe „Kontenplan einlesen“ auf, wähle die Datei und klicke auf „Einlesen“.',
+    ], 'import csv excel skr03 skr04 datev hochladen', 'Steht etwas Falsches in der Datei, wird nichts übernommen und du siehst, in welcher Zeile.'],
+    'buch-steuer' => ['Was mache ich, wenn sich ein Steuersatz ändert?', ['buchhaltung', 'leitung'], ['steuerschluessel'], [
+        'Öffne in der Buchhaltung „Einrichtung“ und dann „Steuerschlüssel“.',
+        'Trage beim alten Schlüssel unter „Gilt bis“ den letzten Tag ein.',
+        'Klicke auf „Schlüssel anlegen“ und lege ihn mit dem neuen Satz und demselben Kürzel ab dem nächsten Tag an.',
+    ], 'mehrwertsteuer umsatzsteuer vorsteuer prozent satz mwst', 'Alte Buchungen behalten ihren Satz.'],
+    'buch-verlauf' => ['Wer hat in der Buchhaltung was geändert?', ['buchhaltung', 'leitung'], ['buchverlauf', 'bucheinrichtung'], [
+        'Öffne in der Buchhaltung „Einrichtung“ und dann „Verlauf“.',
+        'Dort steht jede Änderung mit Zeit, Person und dem Stand vorher und nachher.',
+        'Unter „Einrichtung“, „Echtheit“ siehst du, ob jemand die Daten außerhalb des Backends verändert hat.',
+    ], 'protokoll nachvollziehen prüfsumme manipulation prüfung'],
+    'buch-sicherung' => ['Wie hole ich einen alten Stand der Buchhaltung zurück?', 'admin', ['buchsicherung'], [
+        'Öffne in der Buchhaltung „Einrichtung“ und dann „Sicherungen der Buchhaltung“.',
+        'Klappe „Sicherung zurückspielen“ auf und wähle den Stand.',
+        'Bestätige es mit deinem Passwort und klicke auf „Zurückspielen“.',
+    ], 'backup wiederherstellen beschädigt', 'Alle Buchungen danach verschwinden. Das ist nur für den Notfall gedacht.'],
+
     // Kundenbereich
     'kundenbereich-einrichten' => ['Wie schalte ich den Kundenbereich ein?', ['kundenbereich', 'leitung'], ['kundenbereich-einstellungen', 'kundenbereich'], [
         'Öffne „{mehrzahl}“, dann „Kundenbereich“ und oben „Einstellungen“.',

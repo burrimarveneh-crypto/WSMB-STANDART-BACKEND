@@ -83,6 +83,15 @@ function system_pruefen(): array
     }
     $antwort = abfrage('PRAGMA quick_check')->fetchColumn();
     $punkte[] = [$antwort === 'ok', 'Datenbank', $antwort === 'ok' ? 'Ohne Fehler.' : 'Beschädigt. Spiele am besten die letzte Sicherung zurück.'];
+    if (buchhaltung_da()) {
+        $antwort = buch_abfrage('PRAGMA quick_check')->fetchColumn();
+        $probleme = buchpruefung_stand()['probleme'] ?? [];
+        $punkte[] = [$antwort === 'ok' && !$probleme, 'Buchhaltung', match (true) {
+            $antwort !== 'ok' => 'Die Datenbank ist beschädigt. Spiele unter „Buchhaltung“, „Einrichtung“ die letzte Sicherung der Buchhaltung zurück.',
+            $probleme !== [] => implode(' ', $probleme),
+            default => 'Ohne Fehler, alle Prüfsummen stimmen.',
+        }];
+    }
     $grenzen = array_filter([ini_bytes('upload_max_filesize'), ini_bytes('post_max_size')], fn (int $wert): bool => $wert > 0);
     $grenze = $grenzen ? min($grenzen) : BILD_MAX_BYTES;
     $punkte[] = [$grenze >= BILD_MAX_BYTES, 'Hochladen', $grenze >= BILD_MAX_BYTES ? 'Bilder bis 15 MB sind möglich.'
