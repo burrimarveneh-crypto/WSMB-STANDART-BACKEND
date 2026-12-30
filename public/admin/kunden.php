@@ -66,16 +66,7 @@ if ($vorhanden && darf('rechtliches') && rechtstext_zustand('datenschutz') === '
 <?php endforeach; ?>
 </ul>
 <?php endif; ?>
-<?php if ($anzahl > PRO_SEITE): ?>
-<nav class="blaettern" aria-label="Seiten">
-<?php if ($seite > 1): ?>
-    <a class="knopf klein zweitrangig" href="<?= $adresse('/admin/kunden.php', ['seite' => $seite - 1]) ?>">Zurück</a>
-<?php endif; ?>
-<?php if ($seite * PRO_SEITE < $anzahl): ?>
-    <a class="knopf klein zweitrangig" href="<?= $adresse('/admin/kunden.php', ['seite' => $seite + 1]) ?>">Weiter</a>
-<?php endif; ?>
-</nav>
-<?php endif; ?>
+<?php blaettern('/admin/kunden.php', $filter, $seite, (int) ceil($anzahl / PRO_SEITE)); ?>
 <div class="knopfreihe unten">
 <?php if (darf('hochladen')): ?>
     <a class="knopf klein zweitrangig" href="/admin/kunden-einlesen.php">Liste einlesen</a>

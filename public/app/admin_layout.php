@@ -44,6 +44,10 @@ function konto_menue(): array
     if (ist_admin()) {
         $menue['/admin/protokoll.php'] = 'Protokoll';
         $menue['/admin/system.php'] = 'System';
+        // Nur wer andere Websites überwacht, braucht den Punkt. Den Anfang macht man unter „System“.
+        if (websites_vorhanden()) {
+            $menue['/admin/websites.php'] = 'Websites';
+        }
     }
     foreach (array_filter(BEREICHE_KONTOMENUE, darf(...)) as $bereich) {
         $menue['/admin/' . $bereich . '.php'] = BEREICHE[$bereich][0];
@@ -66,7 +70,8 @@ function menue_links(array $menue): void
         '/admin/termin.php', '/admin/termin-bearbeiten.php', '/admin/zeit-sperren.php', '/admin/terminarten.php', '/admin/terminzeiten.php', '/admin/termineinstellungen.php' => '/admin/termine.php',
         '/admin/seite.php', '/admin/liste.php' => '/admin/seiten.php',
         '/admin/inhalt.php' => '/admin/inhalte.php',
-        '/admin/wartung.php' => '/admin/system.php',
+        '/admin/wartung.php', '/admin/ueberwachung.php' => '/admin/system.php',
+        '/admin/website.php', '/admin/websitemeldungen.php' => '/admin/websites.php',
         '/admin/weiterleitungen.php', '/admin/hauptadresse.php' => '/admin/suchmaschinen.php',
         '/admin/rechtstext.php', '/admin/dienste.php' => '/admin/rechtliches.php',
         default => $_SERVER['SCRIPT_NAME'],
@@ -192,6 +197,17 @@ function rechtstext_marker(string $zustand): string
         'veraltet' => 'Veraltet',
         'aktuell' => 'Aktuell',
     ][$zustand] . '</span>';
+}
+
+/** Knöpfe zum Blättern unter einer langen Liste. $filter bleibt dabei in der Adresse stehen. */
+function blaettern(string $pfad, array $filter, int $seite, int $seiten): void
+{
+    if ($seiten < 2) {
+        return;
+    }
+    $knopf = fn (int $ziel, string $text): string => '<a class="knopf klein zweitrangig" href="' . e($pfad . '?' . http_build_query($filter + ['seite' => $ziel])) . '">' . $text . '</a>';
+    echo '<nav class="blaettern" aria-label="Seiten">' . ($seite > 1 ? $knopf($seite - 1, 'Zurück') : '') . '<span class="hilfe">Seite ' . $seite . ' von ' . $seiten . '</span>'
+        . ($seite < $seiten ? $knopf($seite + 1, 'Weiter') : '') . "</nav>\n";
 }
 
 function fehlermeldung(?string $text): void

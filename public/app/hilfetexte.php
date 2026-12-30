@@ -372,6 +372,24 @@ const HILFETEXTE = [
         'Schalte „Wartungsmodus einschalten“ ein und schreibe einen kurzen Text für Besucher.',
         'Klicke auf „Speichern“. Schalte ihn später genauso wieder aus.',
     ], 'offline wartungsseite baustelle abschalten'],
+    'ueberwachung' => ['Wie lasse ich diese Website überwachen?', 'admin', ['ueberwachung', 'system'], [
+        'Öffne oben rechts „System“ und dort „Überwachung“.',
+        'Klicke auf „Überwachung erlauben“ und kopiere den Code. Er wird nur einmal angezeigt.',
+        'Füge ihn im anderen Backend unter „Websites“ ein.',
+        'Mit „Überwachung beenden“ gilt der Code nicht mehr.',
+    ], 'monitoring code agentur zustand fernwartung', 'Der Code erlaubt nur, technische Angaben zu lesen. Kundendaten gehören nicht dazu.'],
+    'websites' => ['Wie behalte ich mehrere Websites im Blick?', 'admin', ['websites', 'website'], [
+        'Erstelle im Backend der anderen Website unter „System“, „Überwachung“ einen Code.',
+        'Öffne in diesem Backend „System“ und dort „Websites“. Klicke auf „Website hinzufügen“.',
+        'Füge den Code ein, gib der Website einen Namen und klicke auf „Hinzufügen“.',
+        'Danach steht „Websites“ auch oben rechts im Menü. Probleme stehen dort ganz oben.',
+    ], 'monitoring überwachen alle kunden ausfall erreichbar offline version übersicht', 'Updates spielst du weiter im Backend der jeweiligen Website ein.'],
+    'websitemeldungen' => ['Wie erfahre ich, wenn eine Website ausfällt?', 'admin', ['websitemeldungen', 'websites'], [
+        'Öffne „Websites“ und klicke auf „Meldungen“.',
+        'Trage deine Adresse unter „Meldungen an“ ein und speichere.',
+        'Kopiere den Befehl unter „Zeitplan“ und lege damit im Hosting einen Cronjob an, der alle 15 Minuten läuft.',
+        'Nach dem ersten Lauf steht beim Zeitplan „Läuft“.',
+    ], 'ausfall offline benachrichtigung cronjob alarm e-mail nicht erreichbar', 'Ohne Zeitplan wird nur einmal am Tag geprüft und wenn du „Websites“ öffnest.'],
     'protokoll' => ['Wo sehe ich, wer was geändert hat?', 'admin', ['protokoll'], [
         'Öffne oben rechts „Protokoll“.',
         'Dort steht, wer wann etwas im Backend geändert hat.',

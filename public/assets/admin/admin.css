@@ -4,6 +4,8 @@
     --text: #151c2c;
     --text-leise: #55607a;
     --linie: #d2d9e6;
+    --rollen: #b4bdd0;
+    --rollen-stark: #7f8aa3;
     --aktion: #0b57d0;
     --aktion-blass: #a3c0f2;
     --knopf: #0b57d0;
@@ -41,6 +43,8 @@
     --text: #e8ecf5;
     --text-leise: #a7b1c6;
     --linie: #303b52;
+    --rollen: #3d4a66;
+    --rollen-stark: #6b7894;
     --aktion: #8ab4ff;
     --aktion-blass: #3f5a8c;
     --knopf: #1f63d6;
@@ -73,6 +77,16 @@
 }
 
 * { box-sizing: border-box; }
+
+/* Scrollleisten: schmal, abgerundet, ohne Pfeile und Hintergrund. Firefox kennt nur die zweite Schreibweise. */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-thumb { border-radius: 4px; background: var(--rollen); }
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background: var(--rollen-stark); }
+@supports not selector(::-webkit-scrollbar) {
+    * { scrollbar-width: thin; scrollbar-color: var(--rollen) transparent; }
+}
 
 body {
     margin: 0;
@@ -224,13 +238,28 @@ main { width: 100%; max-width: 60rem; padding: 2rem 1.25rem 4rem; }
         gap: 1.5rem;
         width: auto;
         min-height: 0;
-        padding: 0;
+        margin-right: -1rem;
+        padding: 0 .5rem 0 0;
+        scrollbar-gutter: stable;
         animation: none;
     }
     .menue::backdrop { display: none; }
     .leiste nav { margin: 0; }
     .mit-menue main { max-width: 66rem; padding: 2rem 6rem 4rem 3rem; }
     .backend { padding-top: 1rem; border-top: 1px solid var(--linie); }
+}
+/* Auf niedrigen Bildschirmen rückt das Menü zusammen, damit es ohne Scrollen passt. */
+@media (min-width: 60rem) and (max-height: 60rem) {
+    .leiste { gap: 1rem; padding-block: 1.25rem 1rem; }
+    .menue, .menue:popover-open { gap: .75rem; }
+    .leiste nav { gap: .1rem; }
+    .leiste nav a { padding-block: .4rem; }
+    .backend { padding-top: .75rem; }
+}
+@media (min-width: 60rem) and (max-height: 48rem) {
+    .leiste nav { gap: 0; }
+    .leiste nav a { padding-block: .25rem; }
+    .menue .ansehen { padding-block: .4rem; }
 }
 
 /* Formulare */
@@ -391,7 +420,7 @@ th, td { padding: .6rem 1rem; text-align: left; vertical-align: top; }
 td:first-child { white-space: nowrap; }
 tbody tr { border-top: 1px solid var(--linie); }
 .warnung strong { color: var(--fehler); }
-.blaettern { display: flex; gap: .75rem; margin-top: 1rem; }
+.blaettern { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1rem; }
 
 /* Medien */
 .haken { display: flex; align-items: center; gap: .6rem; margin-bottom: 1.25rem; font-weight: 400; }
@@ -488,6 +517,7 @@ input[type="checkbox"] { flex: none; width: 1.2rem; height: 1.2rem; accent-color
 .karte > .hilfe:not(:last-child) { margin-bottom: 1.25rem; }
 .rechtsvorschau p { max-width: 44rem; margin: 0 0 .75rem; }
 .zustaende { margin: 0 0 1.25rem; }
+.fehlliste + .zustaende { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--linie); }
 .zustaende div { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; }
 .zustaende dd { margin: 0; }
 

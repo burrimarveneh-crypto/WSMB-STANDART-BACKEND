@@ -65,6 +65,12 @@ admin_kopf('Hallo ' . $benutzer['name'] . '!');
     <a class="knopf klein zweitrangig" href="/admin/system.php">Ansehen</a>
 </div>
 <?php endif; ?>
+<?php if (ist_admin() && ($gestoert = array_values(array_filter(websites_laden(), website_dringend(...))))): ?>
+<div class="tipp">
+    <p><strong><?= count($gestoert) === 1 ? e($gestoert[0]['name']) . ' braucht Aufmerksamkeit' : count($gestoert) . ' Websites brauchen Aufmerksamkeit' ?></strong><br><?= count($gestoert) === 1 ? e(reset($gestoert[0]['probleme'])[1]) . '.' : e(implode(', ', array_column(array_slice($gestoert, 0, 5), 'name'))) . (count($gestoert) > 5 ? ' und weitere' : '') ?></p>
+    <a class="knopf klein" href="/admin/websites.php">Ansehen</a>
+</div>
+<?php endif; ?>
 <?php if (!hat_bereiche()): ?>
 <p>Für dich ist noch kein Bereich freigegeben. <?= leitet_team() ? 'Ein Administrator' : 'Wer dich eingeladen hat,' ?> kann das ändern.</p>
 <?php endif; ?>

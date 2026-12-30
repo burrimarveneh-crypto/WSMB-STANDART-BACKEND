@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/voraussetzungen.php';
 
 const PRODUKT = 'WSMB-Digital';
-const VERSION = '0.8.0';
+const VERSION = '0.9.0';
 
 date_default_timezone_set('Europe/Berlin');
 mb_internal_encoding('UTF-8');
@@ -45,6 +45,7 @@ require __DIR__ . '/dienste.php';
 require __DIR__ . '/rechtliches.php';
 require __DIR__ . '/wartung.php';
 require __DIR__ . '/schutz.php';
+require __DIR__ . '/websites.php';
 
 // Das Design kommt getrennt vom Kern auf den Server. Bis dahin gibt es nichts zu zeigen.
 if (PHP_SAPI !== 'cli' && !is_file(dirname(__DIR__) . '/design/seiten.php')) {

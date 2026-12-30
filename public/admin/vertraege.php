@@ -5,11 +5,14 @@ require __DIR__ . '/../app/kundenverwaltung.php';
 admin_starten();
 anmeldung_verlangen(bereich: 'vertraege');
 
+const PRO_SEITE = 50;
 $beendet = aus_adresse('zeigen') === 'beendet';
 $heute = date('Y-m-d');
 $alle = vertraege_laden();
 $vertraege = array_filter($alle, fn (array $vertrag): bool => (vertrag_zustand($vertrag, $heute) === 'beendet') === $beendet);
 
+$seiten = (int) ceil(count($vertraege) / PRO_SEITE);
+$seite = max(1, min($seiten, (int) aus_adresse('seite')));
 $kuendigungen = array_column(kuendigungen_offen(), 'vertrag');
 admin_kopf('Verträge');
 kunden_reiter('vertraege');
@@ -31,7 +34,8 @@ kunden_reiter('vertraege');
 <?php endif; ?>
 <?php if ($vertraege): ?>
 <p><?= $beendet ? 'Diese Verträge sind beendet.' : 'Wo als Nächstes etwas ansteht, steht oben.' ?></p>
-<?php vertragsliste($vertraege, true); ?>
+<?php vertragsliste(array_slice($vertraege, ($seite - 1) * PRO_SEITE, PRO_SEITE), true); ?>
+<?php blaettern('/admin/vertraege.php', $beendet ? ['zeigen' => 'beendet'] : [], $seite, $seiten); ?>
 <?php else: ?>
 <div class="leer">
     <?= symbol('vertraege') ?>

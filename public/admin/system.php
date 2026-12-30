@@ -70,6 +70,17 @@ fehlermeldung($fehler);
         <span class="neben"><span class="marker<?= wartung_aktiv() ? '' : ' gut' ?>"><?= wartung_aktiv() ? 'Eingeschaltet' : 'Aus' ?></span></span>
         <?= symbol('weiter') ?>
     </a></li>
+    <li><a class="zeile" href="/admin/ueberwachung.php">
+        <span class="zeilensymbol"><?= symbol('ansehen') ?></span>
+        <span class="haupt"><strong>Überwachung</strong><span class="hilfe">Einem anderen Backend zeigen, ob hier alles läuft</span></span>
+        <span class="neben"><span class="marker<?= ueberwachung() ? ' gut' : '' ?>"><?= ueberwachung() ? 'Erlaubt' : 'Aus' ?></span></span>
+        <?= symbol('weiter') ?>
+    </a></li>
+    <li><a class="zeile" href="/admin/websites.php">
+        <span class="zeilensymbol"><?= symbol('startseite') ?></span>
+        <span class="haupt"><strong>Websites</strong><span class="hilfe">Andere Websites von hier aus im Blick behalten</span></span>
+        <?= symbol('weiter') ?>
+    </a></li>
 </ul>
 <section class="karte">
     <h2>PHP <?= e(PHP_VERSION) ?><span class="marker<?= $php['gut'] ? ' gut' : '' ?>"><?= $php['schild'] ?></span></h2>

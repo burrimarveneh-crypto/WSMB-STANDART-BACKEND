@@ -111,7 +111,9 @@ function vertraege_laden(?int $kunde = null): array
 {
     $vertraege = abfrage('SELECT * FROM vertraege' . ($kunde === null ? '' : ' WHERE kunde = ?') . ' ORDER BY id', $kunde === null ? [] : [$kunde])->fetchAll();
     $heute = date('Y-m-d');
-    usort($vertraege, fn (array $a, array $b): int => [vertrag_termin($a, $heute)['tag'] ?? '9999', $a['id']] <=> [vertrag_termin($b, $heute)['tag'] ?? '9999', $b['id']]);
+    // Jede Frist nur einmal berechnen, beim Sortieren selbst wäre es bei vielen Verträgen sehr langsam.
+    $tage = array_map(fn (array $vertrag): string => vertrag_termin($vertrag, $heute)['tag'] ?? '9999', $vertraege);
+    array_multisort($tage, SORT_STRING, array_column($vertraege, 'id'), SORT_NUMERIC, $vertraege);
     return $vertraege;
 }
 

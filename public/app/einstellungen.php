@@ -62,6 +62,12 @@ function einstellungs_gruppen(): array
                     'hilfe' => 'Firmenname, Telefon und E-Mail aus den Firmendaten stehen automatisch darunter.'],
             ],
         ],
+        // Eigene Seite unter Websites.
+        'websitemeldungen' => [
+            'Per E-Mail' => [
+                'websites_mail' => ['Meldungen an', 'email', 'hilfe' => 'Du bekommst eine E-Mail, wenn eine Website ausfällt oder wieder läuft, ihr Backend keine Angaben mehr liefert oder keine aktuelle Sicherung hat. Leer lassen, wenn du keine möchtest.'],
+            ],
+        ],
         // Eigene Seiten unter Kunden.
         'kundenbezeichnung' => [
             'Bezeichnung' => [

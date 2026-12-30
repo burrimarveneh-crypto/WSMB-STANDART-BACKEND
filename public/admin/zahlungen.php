@@ -131,7 +131,7 @@ if (!$konten): ?>
     <details>
         <summary>Zuverlässig auch ohne Besucher</summary>
         <p>Den Anstoß gibt der erste Besuch am Tag. Kommt einmal niemand auf die Website, wird erst später abgebucht. Damit es sicher jeden Tag läuft, lege im Hosting einen Cronjob an, zum Beispiel stündlich, mit diesem Befehl:</p>
-        <p class="befehl"><code><?= e('/usr/bin/php ' . str_replace('\\', '/', (string) realpath(__DIR__ . '/../app/zeitplan.php'))) ?></code></p>
+        <p class="befehl"><code><?= e(zeitplan_befehl()) ?></code></p>
     </details>
 </section>
 <?php endif; ?>

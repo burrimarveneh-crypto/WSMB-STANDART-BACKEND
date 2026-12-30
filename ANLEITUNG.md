@@ -66,6 +66,14 @@ Für größere Umbauten lässt sich die Website unter **System** → **Wartungsm
 
 Läuft etwas nicht, stehen unter **System** die letzten Fehler.
 
+## Alle Kunden im Blick behalten
+Dafür braucht es ein eigenes, dauerhaft laufendes WSMB-Digital, zum Beispiel unter einer eigenen Adresse. Auf einem PC geht es nicht.
+1. Im Backend des Kunden unter **System** → **Überwachung** auf **Überwachung erlauben** klicken und den Code kopieren.
+2. Im eigenen Backend unter **System** → **Websites** auf **Website hinzufügen** klicken und den Code einfügen.
+3. Einmalig unter **Websites** → **Meldungen** eine E-Mail-Adresse eintragen und bei Hostinger einen Cronjob mit dem dort angezeigten Befehl anlegen, alle 15 Minuten.
+
+Der Code erlaubt nur, technische Angaben zu lesen. Updates werden weiterhin im Backend des Kunden eingespielt. Zieht eine Website auf eine andere Domain um, dort einen neuen Code erstellen und eintragen.
+
 ## PHP-Version wechseln
 Das Backend warnt ein halbes Jahr, bevor es für die eingestellte Version keine Sicherheitsupdates mehr gibt. Dann:
 1. Im Backend unter **Updates** die neueste Version einspielen.

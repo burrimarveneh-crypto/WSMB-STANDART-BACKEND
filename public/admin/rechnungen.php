@@ -6,14 +6,17 @@ require __DIR__ . '/../app/tabelle.php';
 admin_starten();
 anmeldung_verlangen(bereich: 'rechnungen');
 
+const PRO_SEITE = 50;
 $jahre = abfrage('SELECT DISTINCT jahr FROM rechnungen ORDER BY jahr DESC')->fetchAll(PDO::FETCH_COLUMN);
 $jahr = in_array((int) aus_adresse('jahr'), $jahre, true) ? (int) aus_adresse('jahr') : ($jahre[0] ?? (int) date('Y'));
 $monat = max(0, min(12, (int) aus_adresse('monat')));
 $konten = konten();
 $konto = isset($konten[(int) aus_adresse('konto')]) ? (int) aus_adresse('konto') : 0;
-$rechnungen = rechnungen_laden($konto ? 'konto = ' . $konto . ' AND datum BETWEEN ? AND ?' : 'datum BETWEEN ? AND ?', $monat ? [sprintf('%d-%02d-01', $jahr, $monat), sprintf('%d-%02d-31', $jahr, $monat)] : [$jahr . '-01-01', $jahr . '-12-31']);
+$wo = $konto ? 'konto = ' . $konto . ' AND datum BETWEEN ? AND ?' : 'datum BETWEEN ? AND ?';
+$zeitraum = $monat ? [sprintf('%d-%02d-01', $jahr, $monat), sprintf('%d-%02d-31', $jahr, $monat)] : [$jahr . '-01-01', $jahr . '-12-31'];
+$summen = rechnungen_summen($wo, $zeitraum);
 
-if (aus_adresse('laden') === '1' && $rechnungen) {
+if (aus_adresse('laden') === '1' && $summen['anzahl']) {
     // Für den Steuerberater: eine Tabelle, dazu jede Rechnung als PDF und E-Rechnung.
     anmeldung_verlangen(bereich: 'herunterladen');
     set_time_limit(300);
@@ -28,7 +31,12 @@ if (aus_adresse('laden') === '1' && $rechnungen) {
     if ($archiv->open($zip, ZipArchive::CREATE | ZipArchive::EXCL) !== true) {
         throw new RuntimeException('Die Rechnungen können nicht gepackt werden.');
     }
-    foreach (array_reverse($rechnungen) as $rechnung) {
+    // Einzeln laden und zwischendurch schreiben, sonst reicht der Arbeitsspeicher bei vielen Rechnungen nicht.
+    foreach (abfrage('SELECT id FROM rechnungen WHERE ' . $wo . ' ORDER BY id', $zeitraum)->fetchAll(PDO::FETCH_COLUMN) as $nummer => $id) {
+        if ($nummer % 500 === 499 && (!$archiv->close() || $archiv->open($zip) !== true)) {
+            throw new RuntimeException('Die Rechnungen können nicht gepackt werden.');
+        }
+        $rechnung = rechnung_laden($id);
         $r = $rechnung['inhalt'];
         $zeilen[] = [$rechnung['nummer'], tag_text($rechnung['datum']), tag_text($r['von']), tag_text($r['bis']), $r['empfaenger']['name'], (string) $r['empfaenger']['nummer'], betrag_text($r['netto']), $r['satz'] . ' %',
             betrag_text($r['steuer']), betrag_text($r['brutto']), betrag_text($rechnung['gezahlt']),
@@ -42,7 +50,7 @@ if (aus_adresse('laden') === '1' && $rechnungen) {
     if (!$archiv->close()) {
         throw new RuntimeException('Die Rechnungen können nicht gepackt werden.');
     }
-    protokollieren('Rechnungen heruntergeladen', 'Anzahl: ' . count($rechnungen));
+    protokollieren('Rechnungen heruntergeladen', 'Anzahl: ' . $summen['anzahl']);
     session_write_close();
     header('Content-Type: application/zip');
     header('Content-Disposition: attachment; filename="Rechnungen-' . $jahr . ($monat ? sprintf('-%02d', $monat) : '') . '.zip"');
@@ -52,6 +60,9 @@ if (aus_adresse('laden') === '1' && $rechnungen) {
 }
 
 $ueberfaellig = rechnungen_ueberfaellig();
+$nur_ueberfaellig = aus_adresse('zeigen') === 'nicht-bezahlt' && $ueberfaellig;
+$seiten = (int) ceil(($nur_ueberfaellig ? count($ueberfaellig) : $summen['anzahl']) / PRO_SEITE);
+$seite = max(1, min($seiten, (int) aus_adresse('seite')));
 $blockiert = abrechnungen_blockiert();
 admin_kopf('Rechnungen');
 zahlung_reiter('rechnungen');
@@ -71,10 +82,17 @@ if ($blockiert) {
 if ($ueberfaellig): ?>
 <section class="karte">
     <h2>Nicht bezahlt<span class="marker farbe-rot"><?= count($ueberfaellig) ?></span></h2>
-<?php rechnungsliste($ueberfaellig, true); ?>
+<?php rechnungsliste($nur_ueberfaellig ? array_slice($ueberfaellig, ($seite - 1) * PRO_SEITE, PRO_SEITE) : array_slice($ueberfaellig, 0, 10), true); ?>
+<?php if ($nur_ueberfaellig): ?>
+<?php blaettern('/admin/rechnungen.php', ['zeigen' => 'nicht-bezahlt'], $seite, $seiten); ?>
+    <a class="knopf zweitrangig" href="/admin/rechnungen.php">Alle Rechnungen</a>
+<?php elseif (count($ueberfaellig) > 10): ?>
+    <a class="knopf zweitrangig" href="/admin/rechnungen.php?zeigen=nicht-bezahlt">Alle <?= count($ueberfaellig) ?> ansehen</a>
+<?php endif; ?>
 </section>
 <?php endif; ?>
-<?php if ($jahre): ?>
+<?php if ($nur_ueberfaellig): ?>
+<?php elseif ($jahre): ?>
 <form method="get" class="suchleiste">
     <select name="jahr" aria-label="Jahr">
 <?php foreach ($jahre as $wahl): ?>
@@ -96,13 +114,14 @@ if ($ueberfaellig): ?>
     </select>
 <?php endif; ?>
     <button class="knopf zweitrangig">Anzeigen</button>
-<?php if ($rechnungen && darf('herunterladen')): ?>
+<?php if ($summen['anzahl'] && darf('herunterladen')): ?>
     <button class="knopf zweitrangig" name="laden" value="1">Herunterladen</button>
 <?php endif; ?>
 </form>
-<?php if ($rechnungen): ?>
-<p class="hilfe">Zusammen <?= euro(array_sum(array_column($rechnungen, 'summe'))) ?>, davon offen <?= euro(array_sum(array_map(fn (array $r): int => max(0, rechnung_offen($r)), $rechnungen))) ?>.</p>
-<?php rechnungsliste($rechnungen, true); ?>
+<?php if ($summen['anzahl']): ?>
+<p class="hilfe">Zusammen <?= euro($summen['summe']) ?>, davon offen <?= euro($summen['offen']) ?>.</p>
+<?php rechnungsliste(rechnungen_laden($wo, $zeitraum, PRO_SEITE, ($seite - 1) * PRO_SEITE), true); ?>
+<?php blaettern('/admin/rechnungen.php', array_filter(['jahr' => $jahr, 'monat' => $monat, 'konto' => $konto]), $seite, $seiten); ?>
 <?php else: ?>
 <p>In diesem Zeitraum gibt es keine Rechnungen.</p>
 <?php endif; ?>

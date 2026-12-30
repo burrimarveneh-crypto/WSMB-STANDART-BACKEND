@@ -322,7 +322,10 @@ function rechnung_stornieren(int $id, bool $neu): array
 
 /* ---------- Laden und Stand ---------- */
 
-const RECHNUNG_SQL = 'SELECT rechnungen.*, (SELECT COALESCE(SUM(betrag), 0) FROM zahlungen WHERE rechnung = rechnungen.id) AS gezahlt,
+const RECHNUNG_GEZAHLT = '(SELECT COALESCE(SUM(betrag), 0) FROM zahlungen WHERE rechnung = rechnungen.id)';
+/** Weder eine Stornorechnung noch storniert. */
+const RECHNUNG_GILT = '(storno_zu IS NULL AND NOT EXISTS (SELECT 1 FROM rechnungen AS s WHERE s.storno_zu = rechnungen.id))';
+const RECHNUNG_SQL = 'SELECT rechnungen.*, ' . RECHNUNG_GEZAHLT . ' AS gezahlt,
     (SELECT nummer FROM rechnungen AS s WHERE s.storno_zu = rechnungen.id) AS storniert,
     (SELECT status FROM abbuchungen WHERE rechnung = rechnungen.id ORDER BY abbuchungen.id DESC LIMIT 1) AS abbuchung,
     (SELECT grund FROM abbuchungen WHERE rechnung = rechnungen.id ORDER BY abbuchungen.id DESC LIMIT 1) AS abbuchung_grund FROM rechnungen';
@@ -338,10 +341,17 @@ function rechnung_laden(int $id): ?array
     return $zeile ? rechnung_auspacken($zeile) : null;
 }
 
-/** Die neueste zuerst. */
-function rechnungen_laden(string $wo = '1', array $werte = []): array
+/** Die neueste zuerst. $anzahl begrenzt die Liste, $ab überspringt die ersten. */
+function rechnungen_laden(string $wo = '1', array $werte = [], int $anzahl = -1, int $ab = 0): array
 {
-    return array_map(rechnung_auspacken(...), abfrage(RECHNUNG_SQL . ' WHERE ' . $wo . ' ORDER BY id DESC', $werte)->fetchAll());
+    return array_map(rechnung_auspacken(...), abfrage(RECHNUNG_SQL . ' WHERE ' . $wo . ' ORDER BY id DESC LIMIT ' . $anzahl . ' OFFSET ' . $ab, $werte)->fetchAll());
+}
+
+/** Zählt in der Datenbank zusammen, ohne die Rechnungen zu laden: ['anzahl', 'summe', 'offen']. Rechnet wie rechnung_offen(). */
+function rechnungen_summen(string $wo, array $werte): array
+{
+    return abfrage('SELECT COUNT(*) AS anzahl, COALESCE(SUM(summe), 0) AS summe, COALESCE(SUM(MAX(0, CASE WHEN ' . RECHNUNG_GILT . ' THEN summe ELSE 0 END - ' . RECHNUNG_GEZAHLT . ')), 0) AS offen
+        FROM rechnungen WHERE ' . $wo, $werte)->fetch();
 }
 
 /** Was noch zu zahlen ist. Negativ: Es wurde zu viel gezahlt, zum Beispiel vor einem Storno. */
@@ -384,7 +394,9 @@ function rechnung_mahnbar(array $rechnung): bool
 /** Rechnungen, die nicht ordnungsgemäß bezahlt sind: Frist vorbei oder Abbuchung gescheitert. Die älteste zuerst. */
 function rechnungen_ueberfaellig(): array
 {
-    return array_reverse(array_filter(rechnungen_laden("(faellig < ? OR id IN (SELECT rechnung FROM abbuchungen WHERE status IN ('fehlgeschlagen', 'zurueck'))) AND storno_zu IS NULL", [date('Y-m-d')]), rechnung_mahnbar(...)));
+    // Bezahlte gleich in der Datenbank aussortieren: Das Menü fragt bei jedem Aufruf danach.
+    $wo = "(faellig < ? OR id IN (SELECT rechnung FROM abbuchungen WHERE status IN ('fehlgeschlagen', 'zurueck'))) AND " . RECHNUNG_GILT . ' AND summe > ' . RECHNUNG_GEZAHLT;
+    return array_reverse(array_filter(rechnungen_laden($wo, [date('Y-m-d')]), rechnung_mahnbar(...)));
 }
 
 /** Verträge, deren fällige Rechnung nicht geschrieben werden kann, mit 'hindernisse'. */

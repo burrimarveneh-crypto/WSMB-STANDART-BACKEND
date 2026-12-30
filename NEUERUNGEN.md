@@ -2,6 +2,13 @@
 
 Das Backend zeigt diese Punkte vor einem Update an. Pro Version ein Abschnitt, die neueste oben, jeder Punkt in einer Zeile.
 
+## 0.9.0
+- Neu unter „System“: „Websites“. Dort behältst du andere Websites mit WSMB-Digital von einer Stelle aus im Blick: ob sie laufen, welche Version sie haben, wann die letzte Sicherung entstand und ob es Fehler gibt. Was dringend ist, steht oben und auf der Übersicht.
+- Dafür erlaubst du auf der anderen Website unter „System“, „Überwachung“ das Mitlesen und bekommst einen Code. Übertragen werden nur technische Angaben, keine Kundendaten. Ohne diesen Schritt ändert sich nichts.
+- Fällt eine Website aus oder fehlt eine aktuelle Sicherung, kommt auf Wunsch eine E-Mail. Damit das schnell geht, richtest du im Hosting einmal einen Zeitplan ein. Den Befehl dafür zeigt das Backend.
+- Übersicht, „Verträge“ und „Rechnungen“ sind bei vielen Einträgen deutlich schneller. Lange Listen sind jetzt auf Seiten mit je 50 Einträgen verteilt. Bei mehreren Tausend Rechnungen im Jahr konnte die Liste vorher ganz ausfallen.
+- Scrollleisten im Backend sind jetzt schmal und unauffällig. Auf niedrigen Bildschirmen rückt das Menü links zusammen und passt meist ganz ohne Scrollen.
+
 ## 0.8.0
 - Unten rechts gibt es jetzt auf jeder Seite ein Fragezeichen. Dahinter stehen kurze Anleitungen, zuerst die zur geöffneten Seite. Du kannst auch eine Frage eintippen, zum Beispiel „Wie storniere ich eine Rechnung?“.
 - Jeder sieht nur Anleitungen zu Bereichen, die für ihn freigegeben sind.
