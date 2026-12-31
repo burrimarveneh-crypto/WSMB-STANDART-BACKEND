@@ -7,7 +7,7 @@ config.local.php
 
 # Backups und Exporte
 *.sql
-!/public/app/migrationen/*.sql
+!/public/app/**/*.sql
 *.zip
 *.log
 

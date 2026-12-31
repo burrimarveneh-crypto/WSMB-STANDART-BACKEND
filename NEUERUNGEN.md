@@ -2,6 +2,9 @@
 
 Das Backend zeigt diese Punkte vor einem Update an. Pro Version ein Abschnitt, die neueste oben, jeder Punkt in einer Zeile.
 
+## 0.10.1
+- Die Buchhaltung aus 0.10.0 ließ sich nicht einrichten, weil im Update zwei Dateien fehlten. Sie sind jetzt dabei. Alles andere war nicht betroffen.
+
 ## 0.10.0
 - Neuer Menüpunkt „Buchhaltung“, anfangs nur für Administratoren. **Er ist noch im Aufbau und nicht für die echte Buchhaltung gedacht.** Bankumsätze, Gewinnermittlung und die Übergabe an das Steuerbüro folgen.
 - Einnahmen und Ausgaben buchst du mit wenigen Angaben, die Steuer rechnet das Backend aus. Für Fachleute gibt es eine Ansicht mit Soll und Haben.
