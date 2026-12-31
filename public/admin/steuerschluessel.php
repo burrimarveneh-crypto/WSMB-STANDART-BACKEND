@@ -12,7 +12,7 @@ if ($id !== '' && $id !== 'neu' && !$schluessel) {
     weiterleiten('/admin/steuerschluessel.php');
 }
 $fehler = [];
-$werte = $schluessel ? ['satz' => rtrim(satz_text($schluessel['satz']), ' %')] + $schluessel : ['kennung' => '', 'name' => '', 'art' => 'vorsteuer', 'satz' => '', 'vorsteuerkonto' => 0, 'umsatzsteuerkonto' => 0, 'feld' => '', 'ab' => date('Y-01-01'), 'bis' => ''];
+$werte = $schluessel ? ['satz' => rtrim(satz_text($schluessel['satz']), ' %')] + $schluessel : ['kennung' => '', 'name' => '', 'art' => 'vorsteuer', 'satz' => '', 'vorsteuerkonto' => 0, 'umsatzsteuerkonto' => 0, 'feld' => '', 'datev' => '', 'ab' => date('Y-01-01'), 'bis' => ''];
 if ($id !== '' && eingabe('aktion') === 'speichern') {
     [$neue, $fehler] = steuerschluessel_pruefen($firma['id'], $_POST, $schluessel);
     if (!$fehler) {
@@ -50,7 +50,7 @@ else:
     <?= buch_felder($firma) ?>
     <fieldset class="karte"><legend><?= $schluessel ? e($schluessel['kennung'] . ' ' . $schluessel['name']) : 'Neuer Steuerschlüssel' ?></legend>
 <?php if ($schluessel && steuerschluessel_benutzt($schluessel['id'])): ?>
-        <p class="hilfe">Mit diesem Schlüssel wurde schon gebucht. Ändern lassen sich nur noch der Name, die Zeile im Formular und bis wann er gilt. Eine andere Zeile gilt auch für alte Buchungen.</p>
+        <p class="hilfe">Mit diesem Schlüssel wurde schon gebucht. Ändern lassen sich nur noch der Name, die Zeile im Formular, der Schlüssel bei DATEV und bis wann er gilt. Eine andere Zeile gilt auch für alte Buchungen.</p>
 <?php endif; ?>
         <div class="nebeneinander">
 <?php formularfeld('kennung', 'Kürzel', $werte['kennung'], ['pflicht' => true, 'fehler' => $fehler['kennung'] ?? null, 'hilfe' => 'Zum Beispiel V19']);
@@ -81,6 +81,7 @@ else:
     kontowahl('umsatzsteuerkonto', 'Konto für die Umsatzsteuer', $steuerkonten('Umsatzsteuer'), (int) $werte['umsatzsteuerkonto'], $fehler['umsatzsteuerkonto'] ?? null, 'Beim Verkauf, bei Waren aus der EU und wenn der Empfänger die Steuer schuldet');
     felder_ausgeben(['ab' => ['Gilt ab', 'datum', 'pflicht' => true], 'bis' => ['Gilt bis', 'datum', 'hilfe' => 'Leer lassen, solange er gilt']], $werte, $fehler); ?>
         </div>
+<?php formularfeld('datev', 'Schlüssel bei DATEV', $werte['datev'], ['fehler' => $fehler['datev'] ?? null, 'hilfe' => 'Nur für die Übergabe. Den Schlüssel nennt dein Steuerbüro, 0 heißt: keiner nötig.']); ?>
     </fieldset>
     <div class="speichern"><button class="knopf" name="aktion" value="speichern">Speichern</button></div>
 </form>

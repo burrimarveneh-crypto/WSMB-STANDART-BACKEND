@@ -34,13 +34,7 @@ $fehlt = array_filter(anlagen_jahr($firma['id'], $jahr), fn (array $eintrag): bo
 $bewirtung = [$euer['felder']['175'] ?? 0, $euer['felder']['165'] ?? 0];
 $hinweise = $euer['hinweise'];
 admin_kopf('Einnahmenüberschussrechnung', zurueck: ['/admin/auswertungen.php', 'Zurück zu den Auswertungen']);
-if (count($jahre) > 1): ?>
-<nav class="zeitraum" aria-label="Geschäftsjahr">
-<?php foreach ($jahre as $id => $eines): ?>
-    <a href="/admin/euer.php?jahr=<?= $id ?>"<?= $id === $jahr['id'] ? ' aria-current="true"' : '' ?>><?= buchjahr_name($eines) ?></a>
-<?php endforeach; ?>
-</nav>
-<?php endif;
+buch_jahreswahl($firma['id'], $jahr, 'euer.php');
 if ($jahr['gewinn'] === 'bilanz'): ?>
 <div class="tipp"><p><strong>Dieses Geschäftsjahr rechnet mit einer Bilanz</strong><br>Die EÜR gilt dafür nicht. Du siehst sie hier nur zum Vergleich.</p></div>
 <?php endif; ?>
@@ -85,7 +79,7 @@ if ($hinweise['konten'] || $hinweise['offen'] || $hinweise['ohne_wirkung'] || $b
     endif; ?>
 </section>
 <?php endif;
-foreach (['ein' => 'Einnahmen', 'aus' => 'Ausgaben', 'nicht' => 'Nicht abziehbar, zählt nicht mit', 'privat' => 'Zusätzliche Angaben'] as $gruppe => $titel):
+foreach (EUER_GRUPPEN as $gruppe => $titel):
     $zeilen = array_filter(EUER_FELDER, fn (array $feld, int $nummer): bool => $feld[0] === $gruppe && ($euer['felder'][$nummer] ?? 0) !== 0, ARRAY_FILTER_USE_BOTH);
     if (!$zeilen) {
         continue;

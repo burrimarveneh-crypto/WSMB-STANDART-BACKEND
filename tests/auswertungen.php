@@ -186,7 +186,7 @@ ok('Zeile passt zur Art', [array_keys(buchkonto_pruefen($firma, ['feld' => '112'
 $u19 = steuerschluessel($firma)[$s['U19']];
 $als_text = ['satz' => '19', 'umsatzsteuerkonto' => (string) $u19['umsatzsteuerkonto']] + $u19;
 ok('Kennzahl passt zum Satz und lässt sich auch benutzt ändern', [array_keys(steuerschluessel_pruefen($firma, ['feld' => '86'] + $als_text, $u19)[1]), steuerschluessel_pruefen($firma, ['feld' => '35'] + $als_text, $u19)[1]], [['feld'], []]);
-$fehlend = array_filter(array_merge(array_column(KONTENPLAN, 5), []), fn (string $feld): bool => !isset(EUER_FELDER[$feld]) && !in_array($feld, ['62', 'finanzamt'], true));
+$fehlend = array_filter(array_merge(array_column(KONTENPLAN, 5), []), fn (string $feld): bool => !isset(EUER_FELDER[$feld]) && !in_array($feld, ['62', 'finanzamt', 'vorraete', 'kapital', 'privat', 'ergebnis'], true));
 ok('Alle Zeilen im Kontenplan gibt es', $fehlend, []);
 ok('Leere Firma lässt sich mit allem löschen', meldung(function (): void {
     [$weg] = testfirma('Weg', J26);
@@ -205,7 +205,7 @@ foreach (array_slice($dateien, 0, 3) as $datei) {
     $db->exec((string) file_get_contents($datei));
 }
 $db->exec("INSERT INTO firmen (id, name, angelegt_am) VALUES (1, 'Alt', 0), (2, 'Leer', 0), (3, 'Eigener', 0)");
-$neue = ['3140', '4700', '6510', '6520', '6540', '6550', '6710'];
+$neue = ['3140', '4700', '6510', '6520', '6540', '6550', '6710', '1950', '2950', '9800'];
 foreach (KONTENPLAN as $nummer => $angaben) {
     if (!in_array((string) $nummer, $neue, true)) {
         $db->prepare('INSERT INTO konten (firma, nummer, name, art, kategorie, rolle, steuer) VALUES (1, ?, ?, ?, ?, ?, ?)')->execute([$nummer, ...array_slice($angaben, 0, 5)]);
@@ -219,7 +219,9 @@ $db->exec("INSERT INTO jahre (id, firma, beginn, ende, gewinn, umsatzsteuer, ver
     INSERT INTO monate (id, jahr, beginn, ende) VALUES (1, 1, '2026-01-01', '2026-01-31');
     INSERT INTO buchungen (id, firma, monat, jahr, datum, belegdatum, belegnummer, text, vorgang, eingabe, erstellt_von, erstellt_am) VALUES (1, 1, 1, 1, '2026-01-01', '2026-01-01', '', '', 'v', '{}', '', 0);
     INSERT INTO zeilen (buchung, position, konto, soll, schluessel, konto_nummer, konto_name) VALUES (1, 1, 1, 100, (SELECT id FROM steuerschluessel WHERE kennung = 'UEU'), '', '')");
-$db->exec((string) file_get_contents($dateien[3]));
+foreach (array_slice($dateien, 3) as $datei) {
+    $db->exec((string) file_get_contents($datei));
+}
 $paare = fn (string $sql): array => $db->query($sql)->fetchAll(PDO::FETCH_KEY_PAIR);
 $soll_konten = $soll_schluessel = [];
 foreach (KONTENPLAN as $nummer => $angaben) {

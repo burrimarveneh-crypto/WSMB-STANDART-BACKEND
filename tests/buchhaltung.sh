@@ -30,7 +30,7 @@ ok "ohne Firma zum Anlegen, Mitarbeiter zur Uebersicht" "$(req k /admin/buchhalt
 t=$(tok k '/admin/buchfirma.php?id=neu')
 firma(){ req k '/admin/buchfirma.php?id=neu' -d "csrf=$t&aktion=speichern&beginn=$J-01-01&ende=$2" -d "name=$(u "$1")" -d "gewinn=$(u 'Einnahmenüberschussrechnung (EÜR)')" -d "umsatzsteuer=$(u 'Mit Umsatzsteuer')" -d "versteuerung=$(u 'Istversteuerung: Steuer wird fällig, wenn der Kunde bezahlt')" -d kontenplan=1; }
 ok "Firma anlegen, falsches Ende" "$(firma X "$J-12-30")$(hat 'endet am letzten Tag')$(firma 'Müller <b>&</b> Co' "$J-12-31")$(sq 'select count(*) from konten')$(firma 'Müller <b>&</b> Co' "$J-12-31")$(hat 'gibt es schon')" "200 ja303 /admin/buchhaltung.php$("$D/php.exe" -r 'require "public/app/kontenplan.php"; echo count(KONTENPLAN);')200 ja"
-ok "alle Seiten, Name sicher ausgegeben" "$(for s in $SEITEN; do req k /admin/$s.php; done | tr -d ' ')$(req k /admin/buchfirma.php)$(hat 'Müller &lt;b&gt;')$(hat 'Müller <b>')$(req k /admin/buchhaltung.php)$(hat 'Im Aufbau')" "200200200200200200200200200200200 janein200 ja"
+ok "alle Seiten, Name sicher ausgegeben" "$(for s in $SEITEN; do req k /admin/$s.php; done | tr -d ' ')$(req k /admin/buchfirma.php)$(hat 'Müller &lt;b&gt;')$(hat 'Müller <b>')$(req k /admin/buchhaltung.php)$(hat 'Bevor es ernst wird')" "200200200200200200200200200200200 janein200 ja"
 
 # Rechte
 ok "Mitarbeiter ohne Einrichtung" "$(for s in $SEITEN buchsicherung; do req m /admin/$s.php; done | tr -d ' ')" "200200200200200403403403403403403"

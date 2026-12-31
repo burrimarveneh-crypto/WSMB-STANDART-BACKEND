@@ -66,6 +66,8 @@ const EUER_BERECHNET = ['111', '112', '103', '140', '141', '185', '186', '122', 
 /** Kosten, die typischerweise regelmäßig wiederkehren. Für sie gilt um den Jahreswechsel die 10-Tage-Regel (§ 11 EStG). */
 const EUER_WIEDERKEHREND = ['120', '141', '144', '145', '150', '151', '186', '222', '223', '228', '232', '234', '280'];
 
+const EUER_GRUPPEN = ['ein' => 'Einnahmen', 'aus' => 'Ausgaben', 'nicht' => 'Nicht abziehbar, zählt nicht mit', 'privat' => 'Zusätzliche Angaben'];
+
 /** Womit sich ein Konto im Formular verbinden lässt, je nach Art: [Wert => Name]. */
 function kontofelder(string $art, string $rolle = ''): array
 {
@@ -75,6 +77,9 @@ function kontofelder(string $art, string $rolle = ''): array
         $art === 'aufwand' => array_filter($namen, fn (int $feld): bool => EUER_FELDER[$feld][0] !== 'ein', ARRAY_FILTER_USE_KEY),
         $art === 'steuer' => ['62' => 'Einfuhrumsatzsteuer', 'finanzamt' => 'Zahlungen an das Finanzamt'],
         $rolle === 'anlage' => ANLAGE_ARTEN,
+        $art === 'aktiv' => ['vorraete' => 'Vorräte'],
+        $art === 'passiv' => ['kapital' => 'Eigenkapital, nimmt den Gewinn auf', 'privat' => 'Private Entnahmen und Einlagen'],
+        $art === 'verrechnung' => ['ergebnis' => 'Übertrag des Gewinns'],
         default => [],
     };
 }
@@ -269,6 +274,10 @@ function euer_jahr_waehlen(int $firma, int $buchung, int $jahr): void
         $gebucht = buchung_laden($firma, $buchung);
         if (!$gebucht || $gebucht['status'] !== 'fest' || !in_array($jahr, [$gebucht['jahr'], euer_nachbarjahr($jahre, $jahre[$gebucht['jahr']], $gebucht['datum'])], true) || !isset($jahre[$jahr])) {
             throw new BuchungFehler('Diese Zahlung kann nicht zu diesem Jahr zählen.');
+        }
+        $bisher = (int) buch_abfrage('SELECT jahr FROM euerjahre WHERE buchung = ?', [$buchung])->fetchColumn();
+        foreach (array_filter([$gebucht['jahr'], $jahr, $bisher]) as $betroffen) {
+            jahr_offen_verlangen($jahre[$betroffen]);
         }
         buch_abfrage('DELETE FROM euerjahre WHERE buchung = ?', [$buchung]);
         if ($jahr !== $gebucht['jahr']) {

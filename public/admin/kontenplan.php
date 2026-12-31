@@ -13,7 +13,7 @@ if ($id !== '' && $id !== 'neu' && !$konto) {
 }
 $fehler = [];
 $problem = null;
-$werte = $konto ?? ['nummer' => '', 'name' => '', 'art' => 'aufwand', 'kategorie' => 'Sonstige Ausgaben', 'rolle' => '', 'steuer' => '', 'fremdnummer' => '', 'feld' => '', 'aktiv' => 1];
+$werte = $konto ?? ['nummer' => '', 'name' => '', 'art' => 'aufwand', 'kategorie' => 'Sonstige Ausgaben', 'rolle' => '', 'steuer' => '', 'fremdnummer' => '', 'feld' => '', 'automatik' => '', 'aktiv' => 1];
 
 if ($id !== '' && eingabe('aktion') === 'speichern') {
     // Art und Kategorie stehen in einem Feld, damit beide immer zusammenpassen.
@@ -127,23 +127,34 @@ else:
 <?php endforeach; ?>
             </select></div>
         </div>
-        <div class="feld"><label for="feld">Zeile in der EÜR</label>
+        <div class="feld"><label for="feld">Zeile in EÜR oder Abschluss</label>
             <select id="feld" name="feld" aria-describedby="feld-hilfe">
                 <option value="">Von selbst</option>
-<?php foreach (['ertrag' => 'Einnahmen', 'aufwand' => 'Ausgaben', 'aktiv' => 'Größere Anschaffungen', 'steuer' => 'Steuerkonten'] as $art => $name): ?>
+<?php foreach ([['ertrag', '', 'Einnahmen'], ['aufwand', '', 'Ausgaben'], ['aktiv', 'anlage', 'Größere Anschaffungen'], ['aktiv', '', 'Anderes Vermögen'], ['passiv', '', 'Schulden und Kapital'], ['steuer', '', 'Steuerkonten'], ['verrechnung', '', 'Verrechnung']] as [$art, $rolle, $name]): ?>
                 <optgroup label="<?= $name ?>">
-<?php foreach (kontofelder($art, $art === 'aktiv' ? 'anlage' : '') as $feld => $text): ?>
+<?php foreach (kontofelder($art, $rolle) as $feld => $text): ?>
                     <option value="<?= $feld ?>"<?= $werte['feld'] === (string) $feld && $werte['art'] === $art ? ' selected' : '' ?>><?= e($text) ?></option>
 <?php endforeach; ?>
                 </optgroup>
 <?php endforeach; ?>
             </select>
-            <p class="hilfe" id="feld-hilfe">„Von selbst“ passt bei normalen Einnahmen, Banken und Schulden. Ausgaben kommen dann zu „Übrige Ausgaben“.</p>
+            <p class="hilfe" id="feld-hilfe">„Von selbst“ passt bei den meisten Konten. Ausgaben kommen dann zu „Übrige Ausgaben“.</p>
 <?php if (isset($fehler['feld'])): ?>
             <p class="feldfehler"><?= e($fehler['feld']) ?></p>
 <?php endif; ?>
         </div>
-<?php formularfeld('fremdnummer', 'Nummer beim Steuerbüro', $werte['fremdnummer'], ['fehler' => $fehler['fremdnummer'] ?? null, 'hilfe' => 'Freiwillig. Zum Beispiel die Nummer in SKR03 oder SKR04, für die spätere Übergabe.']);
+        <div class="nebeneinander">
+<?php formularfeld('fremdnummer', 'Nummer beim Steuerbüro', $werte['fremdnummer'], ['fehler' => $fehler['fremdnummer'] ?? null, 'hilfe' => 'Nur für die Übergabe. Zum Beispiel die Nummer in SKR03 oder SKR04.']); ?>
+        <div class="feld"><label for="automatik">Automatik bei DATEV</label>
+            <select id="automatik" name="automatik" aria-describedby="automatik-hilfe">
+                <option value="">Keine</option>
+<?php foreach (array_column(steuerschluessel($firma['id']), 'name', 'kennung') as $kennung => $name): ?>
+                <option value="<?= e((string) $kennung) ?>"<?= $werte['automatik'] === (string) $kennung ? ' selected' : '' ?>><?= e($name . ' (' . $kennung . ')') ?></option>
+<?php endforeach; ?>
+                <option value="ja"<?= $werte['automatik'] === 'ja' ? ' selected' : '' ?>>Andere Automatik</option>
+            </select><p class="hilfe" id="automatik-hilfe">Nur wenn dein Steuerbüro sagt, dass dieses Konto die Steuer selbst rechnet.</p></div>
+        </div>
+<?php
     if ($konto) {
         schalter('aktiv', 'Konto ist eingeschaltet', (bool) $werte['aktiv'], 'Abgeschaltete Konten bleiben in allen Auswertungen, lassen sich aber nicht mehr neu benutzen.');
     } ?>

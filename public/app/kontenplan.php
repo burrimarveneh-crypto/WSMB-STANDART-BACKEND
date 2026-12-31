@@ -8,8 +8,8 @@ declare(strict_types=1);
 
 /** Art => [Name, Seite, auf der das Konto wächst, Kategorien für Bilanz, Gewinn und EÜR]. */
 const BUCHKONTO_ARTEN = [
-    'aktiv' => ['Vermögen (Aktivkonto)', 'soll', ['Anlagevermögen', 'Umlaufvermögen']],
-    'passiv' => ['Schulden und Kapital (Passivkonto)', 'haben', ['Eigenkapital', 'Rückstellungen', 'Verbindlichkeiten']],
+    'aktiv' => ['Vermögen (Aktivkonto)', 'soll', ['Anlagevermögen', 'Umlaufvermögen', 'Rechnungsabgrenzung']],
+    'passiv' => ['Schulden und Kapital (Passivkonto)', 'haben', ['Eigenkapital', 'Rückstellungen', 'Verbindlichkeiten', 'Rechnungsabgrenzung']],
     'ertrag' => ['Einnahmen (Ertragskonto)', 'haben', ['Umsatzerlöse', 'Sonstige Erträge']],
     'aufwand' => ['Ausgaben (Aufwandskonto)', 'soll', ['Material und Fremdleistungen', 'Personal', 'Räume', 'Fahrzeuge', 'Werbung und Reisen', 'Büro und Verwaltung', 'Abschreibungen', 'Zinsen', 'Steuern', 'Sonstige Ausgaben']],
     'steuer' => ['Steuerkonto', 'soll', ['Vorsteuer', 'Umsatzsteuer']],
@@ -28,28 +28,30 @@ const BUCHKONTO_ROLLEN = [
 /** Rolle => dazu passende Arten. */
 const ROLLE_ARTEN = ['geld' => ['aktiv', 'passiv'], 'privat' => ['aktiv', 'passiv'], 'forderung' => ['aktiv'], 'verbindlichkeit' => ['passiv'], 'anlage' => ['aktiv'], 'ust-offen' => ['steuer']];
 
-/** Nummer => [Name, Art, Kategorie, Rolle, Steuerschlüssel, Zeile in der EÜR]. Die letzte Angabe steht in EUER_FELDER, bei Anlage- und Steuerkonten in kontofelder(). */
+/** Nummer => [Name, Art, Kategorie, Rolle, Steuerschlüssel, Zeile in EÜR oder Abschluss]. Die letzte Angabe steht in kontofelder(). */
 const KONTENPLAN = [
     '1010' => ['Software und Lizenzen', 'aktiv', 'Anlagevermögen', 'anlage', 'V19', '131'],
     '1100' => ['Grundstücke und Gebäude', 'aktiv', 'Anlagevermögen', 'anlage', 'V0', '136'],
     '1200' => ['Maschinen und Werkzeuge', 'aktiv', 'Anlagevermögen', 'anlage', 'V19', '130'],
     '1300' => ['Fahrzeuge', 'aktiv', 'Anlagevermögen', 'anlage', 'V19', '130'],
     '1400' => ['Einrichtung und Geräte', 'aktiv', 'Anlagevermögen', 'anlage', 'V19', '130'],
-    '1500' => ['Warenbestand', 'aktiv', 'Umlaufvermögen', '', ''],
+    '1500' => ['Warenbestand', 'aktiv', 'Umlaufvermögen', '', '', 'vorraete'],
     '1600' => ['Forderungen an Kunden', 'aktiv', 'Umlaufvermögen', 'forderung', ''],
     '1700' => ['Kasse', 'aktiv', 'Umlaufvermögen', 'geld', ''],
     '1800' => ['Bank', 'aktiv', 'Umlaufvermögen', 'geld', ''],
     '1810' => ['Zweites Bankkonto', 'aktiv', 'Umlaufvermögen', 'geld', ''],
     '1900' => ['Sonstige Forderungen', 'aktiv', 'Umlaufvermögen', '', ''],
-    '2000' => ['Eigenkapital', 'passiv', 'Eigenkapital', '', ''],
-    '2100' => ['Private Entnahmen', 'passiv', 'Eigenkapital', '', ''],
-    '2200' => ['Private Einlagen', 'passiv', 'Eigenkapital', 'privat', ''],
+    '1950' => ['Im Voraus bezahlte Kosten', 'aktiv', 'Rechnungsabgrenzung', '', ''],
+    '2000' => ['Eigenkapital', 'passiv', 'Eigenkapital', '', '', 'kapital'],
+    '2100' => ['Private Entnahmen', 'passiv', 'Eigenkapital', '', '', 'privat'],
+    '2200' => ['Private Einlagen', 'passiv', 'Eigenkapital', 'privat', '', 'privat'],
     '2300' => ['Gewinnvortrag', 'passiv', 'Eigenkapital', '', ''],
     '2400' => ['Rückstellungen', 'passiv', 'Rückstellungen', '', ''],
     '2500' => ['Darlehen', 'passiv', 'Verbindlichkeiten', '', ''],
     '2600' => ['Verbindlichkeiten bei Lieferanten', 'passiv', 'Verbindlichkeiten', 'verbindlichkeit', ''],
     '2700' => ['Löhne, Lohnsteuer und Sozialversicherung offen', 'passiv', 'Verbindlichkeiten', '', ''],
     '2900' => ['Sonstige Verbindlichkeiten', 'passiv', 'Verbindlichkeiten', '', ''],
+    '2950' => ['Im Voraus erhaltene Einnahmen', 'passiv', 'Rechnungsabgrenzung', '', ''],
     '3100' => ['Vorsteuer 19 %', 'steuer', 'Vorsteuer', '', ''],
     '3110' => ['Vorsteuer 7 %', 'steuer', 'Vorsteuer', '', ''],
     '3120' => ['Vorsteuer aus Einkauf in der EU', 'steuer', 'Vorsteuer', '', ''],
@@ -105,6 +107,7 @@ const KONTENPLAN = [
     '6900' => ['Sonstige Ausgaben', 'aufwand', 'Sonstige Ausgaben', '', 'V19', '183'],
     '9000' => ['Anfangsbestände', 'verrechnung', 'Verrechnung', '', ''],
     '9100' => ['Geld unterwegs', 'verrechnung', 'Verrechnung', '', ''],
+    '9800' => ['Übertrag des Gewinns', 'verrechnung', 'Verrechnung', '', '', 'ergebnis'],
     '9900' => ['Ungeklärt', 'verrechnung', 'Verrechnung', '', ''],
 ];
 
@@ -180,6 +183,7 @@ function buchkonto_pruefen(int $firma, array $eingaben, ?array $konto): array
         'steuer' => ['Steuerschlüssel', 'auswahl', 'optionen' => $kennungen],
         'fremdnummer' => ['Nummer beim Steuerbüro', 'text', 'muster' => ['/^\d{3,9}$/D', 'Bitte 3 bis 9 Ziffern eingeben.']],
         'feld' => ['Zeile', 'text'],
+        'automatik' => ['Automatik', 'auswahl', 'optionen' => ['ja', ...$kennungen]],
     ], $eingaben);
     if (!isset($fehler['art'])) {
         if ($werte['feld'] !== '' && !isset(kontofelder($werte['art'], $werte['rolle'])[$werte['feld']])) {
@@ -322,7 +326,11 @@ function steuerschluessel_pruefen(int $firma, array $eingaben, ?array $schluesse
         'ab' => ['Gilt ab', 'datum', 'pflicht' => true],
         'bis' => ['Gilt bis', 'datum'],
         'feld' => ['Zeile', 'text'],
+        'datev' => ['Schlüssel bei DATEV', 'text'],
     ], $eingaben);
+    if (($problem = datev_schluessel_problem($werte['datev'])) !== null) {
+        $fehler['datev'] = $problem;
+    }
     $art = isset($fehler['art']) ? '' : $werte['art'];
     if (!isset($fehler['satz'])) {
         [$ganz, $rest] = explode(',', $werte['satz'] . ',0');

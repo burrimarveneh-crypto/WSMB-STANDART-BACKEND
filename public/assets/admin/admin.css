@@ -743,6 +743,15 @@ caption { padding: .75rem 1rem; font-weight: 600; text-align: left; }
 .karte > .tabelle { margin-bottom: 1rem; box-shadow: none; }
 .hilfe + .tabelle { margin-top: .75rem; }
 .tabelle + .hilfe { margin-top: .75rem; }
+/* Bilanz: beide Seiten nebeneinander, wenn genug Platz ist. */
+.bilanzseiten { display: grid; gap: 1rem; margin-block: 1rem; }
+.bilanzseiten > .tabelle, .bilanzseiten > .tabelle + .tabelle { min-width: 0; margin: 0; }
+@media (max-width: 35rem) { .bilanzseiten :is(th, td) { padding-inline: .5rem; font-size: .85rem; overflow-wrap: anywhere; } }
+.bilanzseiten td:first-child { white-space: normal; }
+@media (min-width: 87.5rem) {
+    main:has(.bilanzseiten) { max-width: 90rem; }
+    .bilanzseiten { grid-template-columns: 1fr 1fr; }
+}
 /* Werte für ein amtliches Formular: Die Kennzahl steht klein hinter dem Betrag, immer gleich breit. */
 .kz { display: inline-block; min-width: 2.2rem; margin-left: .4rem; padding: .05rem .3rem; border: 1px solid var(--linie); border-radius: 4px; color: var(--leise); font-size: .75rem; text-align: center; }
 .tabelle .gruppe th { padding-top: .9rem; }

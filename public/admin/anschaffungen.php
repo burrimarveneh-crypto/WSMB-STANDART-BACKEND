@@ -66,13 +66,7 @@ if ($id === ''):
     $offen = count(array_filter($liste, fn (array $eintrag): bool => $eintrag['fehlt']));
     admin_kopf('Anschaffungen', zurueck: ['/admin/auswertungen.php', 'Zurück zu den Auswertungen'], aktion: leitet_team() ? '<a class="knopf" href="/admin/anschaffungen.php?id=neu">' . symbol('plus') . 'Ältere eintragen</a>' : '');
     fehlermeldung($problem);
-    if (count($jahre) > 1): ?>
-<nav class="zeitraum" aria-label="Geschäftsjahr">
-<?php foreach ($jahre as $nummer => $eines): ?>
-    <a href="/admin/anschaffungen.php?jahr=<?= $nummer ?>"<?= $nummer === $jahr['id'] ? ' aria-current="true"' : '' ?>><?= buchjahr_name($eines) ?></a>
-<?php endforeach; ?>
-</nav>
-<?php endif;
+    buch_jahreswahl($firma['id'], $jahr, 'anschaffungen.php');
     if ($fehlend): ?>
 <section class="karte">
     <h2>Noch nicht in der Liste<span class="marker"><?= count($fehlend) ?></span></h2>

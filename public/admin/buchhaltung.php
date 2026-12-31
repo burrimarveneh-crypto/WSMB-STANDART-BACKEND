@@ -54,9 +54,14 @@ buch_reiter('buchhaltung', $firma);
 if ($pruefung && $pruefung['probleme']): ?>
 <p class="meldung fehler" role="alert"><?= e(implode(' ', $pruefung['probleme'])) ?> Jemand hat die Datenbank außerhalb des Backends geändert. Bitte sprich mit dem, der die Website betreut.</p>
 <?php endif; ?>
+<?php if (!uebergaben($firma['id'])): ?>
 <div class="tipp">
-    <p><strong>Im Aufbau, noch nicht für die echte Buchhaltung</strong><br>Bilanz, Jahresabschluss und die Übergabe an das Steuerbüro folgen noch. Probiere alles in Ruhe aus.</p>
+    <p><strong>Bevor es ernst wird</strong><br>Lass Kontenplan, Steuerschlüssel und die erste Übergabe von einem Steuerbüro prüfen. Dieser Hinweis verschwindet nach der ersten Übergabe.</p>
+<?php if (darf('herunterladen')): ?>
+    <a class="knopf klein" href="/admin/uebergabe.php">Zur Übergabe</a>
+<?php endif; ?>
 </div>
+<?php endif; ?>
 <?php if (count($firmen) > 1): ?>
 <form method="post" class="suchleiste" data-sofort>
     <?= buch_felder($firma) ?>

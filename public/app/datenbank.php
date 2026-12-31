@@ -35,7 +35,14 @@ function db(): PDO
 /** Führt $arbeit exklusiv aus: ganz oder gar nicht. */
 function transaktion(PDO $db, callable $arbeit): mixed
 {
+    // Läuft schon eine, gehört die Arbeit dazu. Geht etwas schief, macht die äußere alles rückgängig.
+    // Selbst gemerkt, weil PDO vor PHP 8.4 eine mit exec() begonnene Transaktion nicht erkennt.
+    static $laufend = new WeakMap();
+    if (isset($laufend[$db])) {
+        return $arbeit();
+    }
     $db->exec('BEGIN IMMEDIATE');
+    $laufend[$db] = true;
     try {
         $ergebnis = $arbeit();
         $db->exec('COMMIT');
@@ -43,6 +50,8 @@ function transaktion(PDO $db, callable $arbeit): mixed
     } catch (Throwable $fehler) {
         $db->exec('ROLLBACK');
         throw $fehler;
+    } finally {
+        unset($laufend[$db]);
     }
 }
 

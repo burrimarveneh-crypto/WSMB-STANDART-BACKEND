@@ -152,8 +152,8 @@ function belege_aufraeumen(): void
     if (!buchhaltung_da()) {
         return;
     }
-    // Bankdateien, bei denen niemand die Spalten zugeordnet hat.
-    foreach (glob(daten_pfad('bankdatei-') . '*') ?: [] as $pfad) {
+    // Bankdateien, bei denen niemand die Spalten zugeordnet hat, und Reste abgebrochener Übergaben.
+    foreach ([...glob(daten_pfad('bankdatei-') . '*') ?: [], ...glob(daten_pfad('uebergabe-') . '*') ?: []] as $pfad) {
         if (filemtime($pfad) < time() - 86400) {
             unlink($pfad);
         }

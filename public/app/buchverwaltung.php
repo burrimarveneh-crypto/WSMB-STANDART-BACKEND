@@ -183,6 +183,20 @@ function buch_zeiten(int $firma, array $jahr): array
     return $zeiten;
 }
 
+/** Knöpfe zum Wechseln des Geschäftsjahrs. */
+function buch_jahreswahl(int $firma, array $jahr, string $seite): void
+{
+    $jahre = buchjahre($firma);
+    if (count($jahre) < 2) {
+        return;
+    }
+    echo '<nav class="zeitraum" aria-label="Geschäftsjahr">';
+    foreach ($jahre as $id => $eines) {
+        echo '<a href="/admin/' . $seite . '?jahr=' . $id . '"' . ($id === $jahr['id'] ? ' aria-current="true"' : '') . '>' . buchjahr_name($eines) . '</a>';
+    }
+    echo "</nav>\n";
+}
+
 function buch_zeitraum_felder(array $zeitraum): void
 {
     echo '<select name="jahr" aria-label="Geschäftsjahr">';
@@ -302,7 +316,7 @@ function verlauf_text(int $firma, string $json): string
     static $konten = [], $schluessel = [];
     $konten[$firma] ??= buchkonten($firma);
     $schluessel[$firma] ??= steuerschluessel($firma);
-    $namen = ['geldkonto' => 'Gegenkonto', 'belegdatum' => 'Belegdatum', 'belegnummer' => 'Belegnummer', 'pruefsumme' => 'Prüfsumme', 'fremdnummer' => 'Nummer beim Steuerbüro', 'von' => 'Von', 'nach' => 'Nach', 'ab' => 'Gilt ab', 'bis' => 'Gilt bis', 'faellig' => 'Fällig', 'rueck' => 'Rückzahlung', 'posten' => 'Rechnung', 'ustid' => 'USt-IdNr.', 'iban' => 'IBAN', 'gebuehren' => 'Gebühren', 'erloes19' => 'Einnahmen 19 %', 'erloes7' => 'Einnahmen 7 %', 'erloes0' => 'Einnahmen ohne Steuer', 'kunde' => 'Akte', 'vorgang' => 'Vorgang', 'datei' => 'Datei', 'enthaelt' => 'Enthält', 'feld' => 'Zeile im Formular', 'turnus' => 'Voranmeldung', 'sonder' => 'Sondervorauszahlung', 'monate' => 'Nutzungsdauer in Monaten', 'vorher' => 'Schon abgeschrieben', 'buchung' => 'Vorgang', 'bankkonto' => 'Bankkonto'];
+    $namen = ['geldkonto' => 'Gegenkonto', 'belegdatum' => 'Belegdatum', 'belegnummer' => 'Belegnummer', 'pruefsumme' => 'Prüfsumme', 'fremdnummer' => 'Nummer beim Steuerbüro', 'automatik' => 'Automatik bei DATEV', 'datev' => 'Schlüssel bei DATEV', 'berater' => 'Beraternummer', 'mandant' => 'Mandantennummer', 'laenge' => 'Stellen der Konten', 'rahmen' => 'Kontenrahmen', 'von' => 'Von', 'nach' => 'Nach', 'ab' => 'Gilt ab', 'bis' => 'Gilt bis', 'faellig' => 'Fällig', 'rueck' => 'Rückzahlung', 'posten' => 'Rechnung', 'ustid' => 'USt-IdNr.', 'iban' => 'IBAN', 'gebuehren' => 'Gebühren', 'erloes19' => 'Einnahmen 19 %', 'erloes7' => 'Einnahmen 7 %', 'erloes0' => 'Einnahmen ohne Steuer', 'kunde' => 'Akte', 'vorgang' => 'Vorgang', 'datei' => 'Datei', 'enthaelt' => 'Enthält', 'feld' => 'Zeile im Formular oder Abschluss', 'turnus' => 'Voranmeldung', 'sonder' => 'Sondervorauszahlung', 'monate' => 'Nutzungsdauer in Monaten', 'vorher' => 'Schon abgeschrieben', 'buchung' => 'Vorgang', 'bankkonto' => 'Bankkonto'];
     $teil = function (string $feld, mixed $wert) use (&$teil, $firma, $konten, $schluessel, $namen): string {
         $text = match (true) {
             is_array($wert) => '(' . implode('; ', array_map(fn (array $zeile): string => implode(', ', array_map($teil, array_keys($zeile), $zeile)), $wert)) . ')',
@@ -315,6 +329,7 @@ function verlauf_text(int $firma, string $json): string
             $wert === BUCHUNGSART_ZAHLUNG => 'Zahlung',
             $feld === 'art' => BUCHUNGSARTEN[$wert] ?? BUCHKONTO_ARTEN[$wert][0] ?? STEUERARTEN[$wert][0] ?? (string) $wert,
             in_array($feld, ['gewinn', 'umsatzsteuer', 'versteuerung'], true) => GEWINN_ARTEN[$wert] ?? UMSATZSTEUER_ARTEN[$wert] ?? VERSTEUERUNG_ARTEN[$wert] ?? (string) $wert,
+            $feld === 'steuer' && isset(DATEV_STEUER[$wert]) => DATEV_STEUER[$wert][0],
             $feld === 'turnus' => USTTURNUS[$wert] ?? (string) $wert,
             $feld === 'methode' => ANLAGE_METHODEN[$wert][0] ?? (string) $wert,
             in_array($feld, ['aktiv', 'rueck', 'dauerfrist'], true) => $wert ? 'ja' : 'nein',

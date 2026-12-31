@@ -21,6 +21,7 @@ buch_reiter('bucheinrichtung', $firma); ?>
     ['bankregeln.php', 'einstellungen', 'Regeln für Bankumsätze', 'Wiederkehrendes wie Miete automatisch vorschlagen lassen'],
     ['kontenplan.php', 'buchhaltung', 'Kontenplan', 'Konten anlegen, ändern, abschalten oder einlesen'],
     ['steuerschluessel.php', 'design', 'Steuerschlüssel', 'Steuersätze und ihre Konten'],
+    ['steuerbuero.php', 'rechtliches', 'Steuerbüro', 'Beraternummer und Kontonummern für die Übergabe an DATEV'],
     ['buchverlauf.php', 'seiten', 'Verlauf', 'Wer wann was gebucht oder geändert hat'],
 ] as [$seite, $symbol, $name, $text]): ?>
     <li><a class="zeile" href="/admin/<?= $seite ?>">

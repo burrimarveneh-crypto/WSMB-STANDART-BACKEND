@@ -2,6 +2,16 @@
 
 Das Backend zeigt diese Punkte vor einem Update an. Pro Version ein Abschnitt, die neueste oben, jeder Punkt in einer Zeile.
 
+## 0.13.0
+- Neu unter „Auswertungen“: „Jahresabschluss“. Eine Liste zeigt, was vor dem Abschluss noch fehlt. Danach ist das ganze Jahr gesperrt und der Abschluss als PDF gespeichert.
+- Firmen mit Bilanz sehen dort jetzt Bilanz sowie Gewinn- und Verlustrechnung, daneben das Vorjahr.
+- Gewinn, Entnahmen und Einlagen kommen beim Abschluss von selbst ins Eigenkapital des neuen Jahres. Alles andere läuft weiter, Anfangsbestände musst du nicht buchen.
+- Ein abgeschlossenes Jahr lässt sich mit Begründung wieder öffnen. Der alte Abschluss bleibt erhalten.
+- Neu unter „Auswertungen“: „Übergabe“. Du lädst Buchungen, Listen für Excel und alle Belege für dein Steuerbüro in einer Datei herunter, für ein Jahr, ein Quartal oder einen Monat.
+- Auf Wunsch ist eine Datei für DATEV dabei. Die Nummern dafür trägt dein Steuerbüro einmal in eine Liste ein, die du unter „Einrichtung“ und „Steuerbüro“ findest. Bitte es, die erste Datei zur Probe einzulesen.
+- Jede Übergabe wird vermerkt. Kommt danach etwas dazu, siehst du es und kannst nur das Neue übergeben.
+- Für eine Prüfung durch das Finanzamt gibt es ein eigenes Paket mit dem Verlauf aller Änderungen.
+
 ## 0.12.0
 - Neu in der Buchhaltung: „Auswertungen“ mit Umsatzsteuer, Gewinn, Einnahmenüberschussrechnung und Anschaffungen.
 - Umsatzsteuer: Das Backend rechnet die Werte für jede Voranmeldung aus, mit den Kennzahlen des Formulars. Du tippst sie in ELSTER ein und vermerkst die Abgabe. Ändert sich danach etwas, siehst du es.

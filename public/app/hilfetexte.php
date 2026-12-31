@@ -278,6 +278,42 @@ const HILFETEXTE = [
         'Trage unter „Verkauft, weggegeben oder kaputt“ den Tag ein.',
         'Klicke danach in der Liste auf „Entwürfe anlegen“. Der Rest, der noch nicht abgeschrieben war, wird mitgebucht.',
     ], 'abgang verkauf restwert restbuchwert verschrottet defekt entsorgt'],
+    'buch-abschluss' => ['Wie schließe ich ein Geschäftsjahr ab?', ['buchhaltung', 'leitung'], ['jahresabschluss', 'auswertungen', 'buchjahre'], [
+        'Schreibe alle Entwürfe des Jahres fest und sperre unter „Monate“ alle Monate.',
+        'Öffne „Buchhaltung“, „Auswertungen“ und „Jahresabschluss“.',
+        'Erledige, was mit „Fehlt“ markiert ist, und sieh dir die Punkte mit „Prüfen“ an.',
+        'Klicke auf „Jahr abschließen“ und lade das PDF herunter.',
+    ], 'jahresende abschließen sperren fertig silvester eigenkapital übertrag anfangsbestand eröffnung neues jahr', 'Bei einer Bilanz bestätigst du vorher, dass du Warenbestand, Rückstellungen und Kosten zwischen zwei Jahren geprüft hast. Lass den Abschluss am Anfang von einem Steuerbüro ansehen.'],
+    'buch-abschluss-auf' => ['Wie ändere ich etwas in einem abgeschlossenen Jahr?', ['buchhaltung', 'leitung'], ['jahresabschluss', 'buchjahre'], [
+        'Öffne „Buchhaltung“, „Auswertungen“ und „Jahresabschluss“ und wähle das Jahr.',
+        'Klicke unten auf „wieder öffnen“ und schreibe dazu, warum.',
+        'Öffne unter „Monate“ den letzten Monat, dann kannst du wieder buchen.',
+        'Sperre den Monat danach wieder und schließe das Jahr neu ab.',
+    ], 'öffnen korrigieren nachbuchen entsperren fehler steuerbüro fassung', 'Es geht nur beim zuletzt abgeschlossenen Jahr. Der alte Abschluss bleibt als frühere Fassung gespeichert.'],
+    'buch-uebergabe' => ['Wie bekommt mein Steuerbüro die Buchhaltung?', ['buchhaltung', 'herunterladen'], ['uebergabe', 'auswertungen'], [
+        'Schreibe zuerst alle Entwürfe fest, nur feste Buchungen kommen mit.',
+        'Öffne „Buchhaltung“, „Auswertungen“ und „Übergabe“.',
+        'Wähle Jahr und Zeitraum und klicke auf „Anzeigen“.',
+        'Klicke auf „Paket herunterladen“ und gib die Datei deinem Steuerbüro.',
+    ], 'steuerberater datev excel csv export exportieren belege zip herunterladen weitergeben', 'Bucht später jemand etwas in diesen Zeitraum, erscheint ein Hinweis. Beim nächsten Mal wählst du dann „Nur was neu ist“.'],
+    'buch-datev' => ['Wie richte ich die DATEV-Datei ein?', ['buchhaltung', 'leitung'], ['steuerbuero', 'uebergabe', 'bucheinrichtung'], [
+        'Öffne „Buchhaltung“, „Einrichtung“ und „Steuerbüro“.',
+        'Trage Beraternummer und Mandantennummer ein und klicke auf „Speichern“. Beides nennt dir dein Steuerbüro.',
+        'Klicke auf „Liste herunterladen“ und schicke sie dem Steuerbüro zum Ausfüllen.',
+        'Wähle die ausgefüllte Liste aus und klicke auf „Einlesen“.',
+    ], 'datev steuerberater beraternummer mandantennummer kontonummer skr03 skr04 automatik schlüssel', 'Fehlt eine Nummer, zeigt die Übergabe, welche. Bis dahin gibt es das Paket ohne DATEV-Datei. Bitte das Steuerbüro, die erste Datei zur Probe einzulesen.'],
+    'buch-pruefung' => ['Was gebe ich dem Finanzamt bei einer Prüfung?', ['buchhaltung', 'leitung', 'herunterladen'], ['uebergabe'], [
+        'Sprich zuerst mit deinem Steuerbüro ab, was die Prüfer sehen möchten.',
+        'Öffne „Buchhaltung“, „Auswertungen“ und „Übergabe“ und wähle das Jahr.',
+        'Klicke unten auf „Für eine Prüfung durch das Finanzamt“.',
+        'Klicke auf „herunterladen“. Die Datei enthält auch den Verlauf aller Änderungen.',
+    ], 'betriebsprüfung prüfer außenprüfung verlauf prüfsumme gobd nachweis'],
+    'buch-bilanz' => ['Wie lese ich die Bilanz?', 'buchhaltung', ['bilanz', 'auswertungen'], [
+        'Öffne „Buchhaltung“, „Auswertungen“ und „Bilanz“ und wähle das Jahr.',
+        'Unter „Aktiva“ steht, was der Firma gehört: Geräte, Waren, offene Rechnungen und Geld.',
+        'Unter „Passiva“ steht, woher das kommt: dein Eigenkapital, der Gewinn und die Schulden.',
+        'Klicke auf eine Zeile, um die Buchungen dahinter zu sehen.',
+    ], 'aktiva passiva vermögen schulden eigenkapital guv gewinn und verlustrechnung', 'Die Bilanz erscheint nur, wenn ein Geschäftsjahr so eingestellt ist. Mit einer EÜR brauchst du keine.'],
     'buch-lieferant' => ['Wie ändere ich einen Lieferanten?', 'buchhaltung', ['lieferanten'], [
         'Öffne „Buchhaltung“, dann oben „Offen“ und klicke auf „Lieferanten“.',
         'Klicke auf den Namen.',

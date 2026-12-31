@@ -106,7 +106,7 @@ function firma_loeschen(int $firma): void
         foreach (['belegzuordnung', 'umsatzbuchungen', 'ausgleich', 'zeilen'] as $tabelle) {
             buch_abfrage('DELETE FROM ' . $tabelle . ' WHERE buchung IN (SELECT id FROM buchungen WHERE firma = ?)', [$firma]);
         }
-        foreach (['posten', 'uebernommen', 'uebernahmen', 'belege', 'lieferanten', 'bankregeln'] as $tabelle) {
+        foreach (['posten', 'uebernommen', 'uebernahmen', 'belege', 'lieferanten', 'bankregeln', 'steuerbuero'] as $tabelle) {
             buch_abfrage('DELETE FROM ' . $tabelle . ' WHERE firma = ?', [$firma]);
         }
         buch_abfrage('DELETE FROM buchungen WHERE firma = ?', [$firma]);
@@ -175,6 +175,7 @@ function jahr_aendern(int $firma, array $jahr, array $werte): void
         if ($alt == $werte) {
             return;
         }
+        jahr_offen_verlangen($jahr);
         buch_abfrage('UPDATE jahre SET gewinn = ?, umsatzsteuer = ?, versteuerung = ? WHERE id = ? AND firma = ?', [$werte['gewinn'], $werte['umsatzsteuer'], $werte['versteuerung'], $jahr['id'], $firma]);
         verlauf_schreiben($firma, 'Steuereinstellung geändert', 'Geschäftsjahr ' . buchjahr_name($jahr), array_diff_assoc($alt, $werte), array_diff_assoc($werte, $alt));
     });
@@ -236,6 +237,7 @@ function monat_oeffnen(int $firma, int $id, string $grund): void
         if (!$monat || $monat['id'] !== $id) {
             throw new BuchungFehler('Öffnen lässt sich nur der zuletzt gesperrte Monat.');
         }
+        jahr_offen_verlangen(buchjahre($firma)[$monat['jahr']]);
         buch_abfrage('UPDATE monate SET gesperrt = 0 WHERE id = ?', [$id]);
         verlauf_schreiben($firma, 'Monat wieder geöffnet', buchmonat_name($monat), [], ['Grund' => $grund]);
     });
@@ -519,6 +521,9 @@ function buchung_stornieren(int $firma, int $id): int
         if ($buchung['storniert_von'] !== null) {
             return $buchung['storniert_von'];
         }
+        if (buch_abfrage('SELECT EXISTS (SELECT 1 FROM abschluesse WHERE uebertrag = ? AND geoeffnet IS NULL)', [$id])->fetchColumn()) {
+            throw new BuchungFehler('Diese Buchung gehört zu einem Jahresabschluss. Öffne das Jahr wieder, dann wird sie storniert.');
+        }
         if (posten_zahlungen($id)) {
             throw new BuchungFehler('Zu dieser Rechnung ist eine Zahlung oder ein Abzug gebucht. Storniere zuerst das.');
         }
@@ -546,7 +551,7 @@ const BUCH_ANFANG = "(datum < :von AND (konten.art NOT IN ('ertrag', 'aufwand') 
  */
 function saldenliste(int $firma, string $jahresbeginn, string $von, string $bis): array
 {
-    $zeilen = buch_abfrage('SELECT konten.id, konten.nummer, konten.name, konten.art, konten.kategorie, SUM(CASE WHEN ' . BUCH_ANFANG . ' THEN soll - haben ELSE 0 END) AS anfang,
+    $zeilen = buch_abfrage('SELECT konten.id, konten.nummer, konten.name, konten.art, konten.kategorie, konten.feld, SUM(CASE WHEN ' . BUCH_ANFANG . ' THEN soll - haben ELSE 0 END) AS anfang,
             SUM(CASE WHEN datum >= :von THEN soll ELSE 0 END) AS soll, SUM(CASE WHEN datum >= :von THEN haben ELSE 0 END) AS haben,
             SUM(CASE WHEN datum < :jahr THEN soll - haben ELSE 0 END) AS frueher, SUM(datum >= :von OR ' . BUCH_ANFANG . ") AS anzahl
         FROM buchungen JOIN zeilen ON zeilen.buchung = buchungen.id JOIN konten ON konten.id = zeilen.konto
@@ -555,7 +560,18 @@ function saldenliste(int $firma, string $jahresbeginn, string $von, string $bis)
     $frueher = array_sum(array_column(array_filter($zeilen, konto_erfolg(...)), 'frueher'));
     $zeilen = array_filter($zeilen, fn (array $zeile): bool => $zeile['anzahl'] > 0);
     if ($frueher) {
-        $zeilen[] = ['id' => null, 'nummer' => '', 'name' => 'Ergebnis früherer Jahre, noch nicht übertragen', 'art' => 'verrechnung', 'kategorie' => '', 'anfang' => $frueher, 'soll' => 0, 'haben' => 0];
+        // Hat ein Jahresabschluss es übertragen, steht die Gegenbuchung auf den Konten dafür. Beides zusammen ergibt, was noch fehlt.
+        $zeile = ['id' => null, 'nummer' => '', 'name' => '', 'art' => 'verrechnung', 'kategorie' => '', 'anfang' => $frueher, 'soll' => 0, 'haben' => 0];
+        foreach (array_filter($zeilen, fn (array $eine): bool => $eine['feld'] === 'ergebnis') as $i => $uebertrag) {
+            unset($zeilen[$i]);
+            foreach (['anfang', 'soll', 'haben'] as $spalte) {
+                $zeile[$spalte] += $uebertrag[$spalte];
+            }
+        }
+        $zeile['name'] = $zeile['anfang'] + $zeile['soll'] - $zeile['haben'] ? 'Ergebnis früherer Jahre, noch nicht übertragen' : 'Ergebnis früherer Jahre, übertragen';
+        if ($zeile['anfang'] || $zeile['soll'] || $zeile['haben']) {
+            $zeilen[] = $zeile;
+        }
     }
     return array_map(fn (array $zeile): array => $zeile + ['ende' => $zeile['anfang'] + $zeile['soll'] - $zeile['haben']], array_values($zeilen));
 }

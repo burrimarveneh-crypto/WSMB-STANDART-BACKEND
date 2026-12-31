@@ -22,8 +22,8 @@ if (aus_adresse('id') !== '') {
     if ($aktion === 'speichern') {
         [$werte, $fehler] = felder_pruefen($felder, $_POST);
         if (!$fehler) {
-            jahr_aendern($firma['id'], $jahr, ['gewinn' => array_search($werte['gewinn'], GEWINN_ARTEN, true), 'umsatzsteuer' => array_search($werte['umsatzsteuer'], UMSATZSTEUER_ARTEN, true), 'versteuerung' => array_search($werte['versteuerung'], VERSTEUERUNG_ARTEN, true)]);
-            hinweis_setzen('Gespeichert. Es gilt für Buchungen ab jetzt.');
+            $problem = buch_versuchen(fn () => jahr_aendern($firma['id'], $jahr, ['gewinn' => array_search($werte['gewinn'], GEWINN_ARTEN, true), 'umsatzsteuer' => array_search($werte['umsatzsteuer'], UMSATZSTEUER_ARTEN, true), 'versteuerung' => array_search($werte['versteuerung'], VERSTEUERUNG_ARTEN, true)]));
+            hinweis_setzen($problem ?? 'Gespeichert. Es gilt für Buchungen ab jetzt.');
             weiterleiten('/admin/buchjahre.php');
         }
     }
@@ -68,10 +68,10 @@ $heute = date('Y-m-d');
 admin_kopf('Monate', aktion: !leitet_team() ? '' : '<form method="post" data-sofort>' . buch_felder($firma) . '<input type="hidden" name="nach" value="' . array_key_first($jahre) . '"><button class="knopf zweitrangig" name="aktion" value="jahr">' . symbol('plus') . 'Nächstes Geschäftsjahr</button></form>');
 buch_reiter('buchjahre', $firma);
 fehlermeldung($problem); ?>
-<p>Ist ein Monat fertig gebucht, sperre ihn. Danach lässt sich darin nichts mehr buchen. Gesperrt wird immer der Reihe nach.</p>
+<p>Ist ein Monat fertig gebucht, sperre ihn. Danach lässt sich darin nichts mehr buchen. Gesperrt wird immer der Reihe nach. Ist das ganze Jahr fertig, geht es mit dem <a href="/admin/jahresabschluss.php">Jahresabschluss</a> weiter.</p>
 <?php foreach ($jahre as $id => $jahr): ?>
 <section class="karte">
-    <h2>Geschäftsjahr <?= buchjahr_name($jahr) ?><?php if (leitet_team()): ?><a class="knopf klein zweitrangig" href="/admin/buchjahre.php?id=<?= $id ?>">Steuer einstellen</a><?php endif; ?></h2>
+    <h2>Geschäftsjahr <?= buchjahr_name($jahr) ?><?php if (abschluss_zu_jahr($id)): ?><span class="marker gut">Abgeschlossen</span><?php elseif (leitet_team()): ?><a class="knopf klein zweitrangig" href="/admin/buchjahre.php?id=<?= $id ?>">Steuer einstellen</a><?php endif; ?></h2>
     <p class="hilfe"><?= e(trim(strtok(GEWINN_ARTEN[$jahr['gewinn']], '('))) ?>, <?= e(lcfirst(UMSATZSTEUER_ARTEN[$jahr['umsatzsteuer']])) ?><?= $jahr['umsatzsteuer'] === 'klein' ? '' : ', ' . strtok(VERSTEUERUNG_ARTEN[$jahr['versteuerung']], ':') ?></p>
     <ul class="fehlliste">
 <?php foreach (array_filter($monate, fn (array $monat): bool => $monat['jahr'] === $id) as $monat): ?>
@@ -89,7 +89,7 @@ fehlermeldung($problem); ?>
     </ul>
 </section>
 <?php endforeach; ?>
-<?php if ($letzter && leitet_team()): ?>
+<?php if ($letzter && leitet_team() && !abschluss_zu_jahr($monate[$letzter]['jahr'])): ?>
 <details class="karte"<?= $problem !== null && $aktion === 'oeffnen' ? ' open' : '' ?>>
     <summary><?= buchmonat_name($monate[$letzter]) ?> wieder öffnen</summary>
     <p>Nur für den Notfall. Einen Fehler berichtigst du besser, indem du die Buchung stornierst. Das Öffnen steht mit deiner Begründung im Verlauf.</p>
