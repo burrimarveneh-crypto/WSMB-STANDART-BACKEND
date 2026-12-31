@@ -113,7 +113,7 @@ h1 { margin: 0; font-size: 1.75rem; line-height: 1.2; overflow-wrap: anywhere; }
 h2, legend { font-size: 1.125rem; font-weight: 600; }
 h2 { margin: 0 0 .5rem; }
 
-main { width: 100%; max-width: 60rem; padding: 2rem 1.25rem 4rem; }
+main { width: 100%; min-width: 0; max-width: 60rem; padding: 2rem 1.25rem 4rem; }
 .ohne-menue { display: grid; align-items: center; min-height: 100vh; min-height: 100dvh; }
 .ohne-menue main { max-width: 28rem; margin: 0 auto; padding-block: 6.5rem; }
 
@@ -743,6 +743,17 @@ caption { padding: .75rem 1rem; font-weight: 600; text-align: left; }
 .karte > .tabelle { margin-bottom: 1rem; box-shadow: none; }
 .hilfe + .tabelle { margin-top: .75rem; }
 .tabelle + .hilfe { margin-top: .75rem; }
+/* Werte für ein amtliches Formular: Die Kennzahl steht klein hinter dem Betrag, immer gleich breit. */
+.kz { display: inline-block; min-width: 2.2rem; margin-left: .4rem; padding: .05rem .3rem; border: 1px solid var(--linie); border-radius: 4px; color: var(--leise); font-size: .75rem; text-align: center; }
+.tabelle .gruppe th { padding-top: .9rem; }
+.tabelle + .hilfe + *, main > .hilfe + .tipp { margin-top: 1rem; }
+.formularwerte td:first-child { white-space: normal; }
+@media (max-width: 40rem) {
+    .formularwerte.mit-zeile :is(th, td):first-child { display: none; }
+    .formularwerte :is(th, td) { padding-inline: .5rem; }
+    .formularwerte thead .zahl { white-space: normal; }
+}
+.tabelle + .tabelle { margin-top: 1rem; }
 .suchleiste select { max-width: 100%; min-width: 0; }
 .beleg { white-space: nowrap; }
 .verlauf td { min-width: 8.5rem; overflow-wrap: anywhere; }
@@ -780,3 +791,10 @@ li.zeile form { flex: none; margin-left: auto; }
     .mitbeleg .belegvorschau { position: sticky; top: 1rem; }
 }
 @media (max-width: 40rem) { .belegvorschau iframe { display: none; } }
+
+/* Umsätze der Bank mit ihrem Vorschlag darunter */
+.vorschlag { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .75rem 1.25rem; background: var(--grund); }
+.umsatz > .zeile + .vorschlag { margin: 0 1.25rem 1rem; border-radius: 10px; }
+.vorschlag p { flex: 1 1 14rem; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.vorschlag .hilfe { display: block; margin: .15rem 0 0; }
+.vorschlag .marker { margin-right: .35rem; }

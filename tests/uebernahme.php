@@ -17,7 +17,7 @@ $alt->exec("PRAGMA user_version = 1; INSERT INTO firmen (id, name, angelegt_am) 
     INSERT INTO buchungen (id, firma, monat, jahr, datum, belegdatum, belegnummer, text, vorgang, eingabe, erstellt_von, erstellt_am) VALUES (1, 1, 1, 1, '2024-01-05', '2024-01-05', 'A1', 'Alt', 'v1', '{}', 'x', 1);
     INSERT INTO zeilen (buchung, position, konto, soll, haben, konto_nummer, konto_name) VALUES (1, 1, 1, 500, 0, '1600', 'F'), (1, 2, 2, 0, 500, '4000', 'E')");
 $alt = null;
-ok('alte Datenbank bekommt offene Rechnungen', [posten_zu_buchung(1)['offen'], posten_zu_buchung(1)['nummer'], buchkonto_laden(1, 3)['rolle'], (int) buch_db()->query('PRAGMA user_version')->fetchColumn()], [500, 'A1', 'ust-offen', 2]);
+ok('alte Datenbank bekommt offene Rechnungen', [posten_zu_buchung(1)['offen'], posten_zu_buchung(1)['nummer'], buchkonto_laden(1, 3)['rolle'], (int) buch_db()->query('PRAGMA user_version')->fetchColumn()], [500, 'A1', 'ust-offen', (int) basename((string) max(glob('public/app/buchhaltung/*.sql')))]);
 
 [$firma, $k, , $buche] = testfirma('Ist', ['beginn' => "$j-01-01", 'ende' => "$j-12-31", 'gewinn' => 'euer', 'umsatzsteuer' => 'normal', 'versteuerung' => 'ist']);
 abfrage('INSERT INTO konten (name, inhaber, strasse, plz, ort, iban, umsatzsteuer) VALUES (?, ?, ?, ?, ?, ?, ?)', ['Eins', 'Eva', 'Ring 3', '20095', 'Hamburg', 'DE89370400440532013000', UMSATZSTEUER_NORMAL]);

@@ -21,6 +21,14 @@ $werte = ($vorlage['eingabe'] ?? $aus_beleg) + ['art' => isset(BUCHUNGSARTEN[aus
 if ($werte['belegdatum'] === $werte['datum']) {
     $werte['belegdatum'] = '';
 }
+// Zu einem Umsatz der Bank (umsatz): Betrag, Tag und Konto stehen fest.
+$umsatz = $vorlage ? null : umsatz_laden($firma['id'], (int) aus_adresse('umsatz'));
+if ($umsatz) {
+    $rein = $umsatz['rest'] > 0;
+    $bekannt = $rein ? null : lieferant_finden($firma['id'], $umsatz['name'], '', $umsatz['iban']);
+    $werte = ['datum' => $umsatz['tag'], 'betrag' => abs($umsatz['rest']), 'text' => mb_substr($umsatz['zweck'] ?: $umsatz['name'], 0, 180), 'name' => $bekannt['name'] ?? mb_substr($umsatz['name'], 0, 100), 'konto' => (int) ($bekannt['konto'] ?? 0), 'geldkonto' => $umsatz['konto'],
+        $rein ? 'nach' : 'von' => $umsatz['konto'], 'zeilen' => [['konto' => $umsatz['konto'], 'soll' => max(0, $umsatz['rest']), 'haben' => max(0, -$umsatz['rest']), 'steuer' => 0, 'text' => '']]] + $werte;
+}
 $art = $werte['art'];
 $lieferanten = lieferanten($firma['id']);
 $kunden = $art !== 'ausgabe' && darf('kunden') ? abfrage('SELECT id, art, firma, vorname, nachname FROM kunden ORDER BY geaendert_am DESC LIMIT 500')->fetchAll() : [];
@@ -95,8 +103,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $eingabe['belegdatum'] = $eingabe['belegdatum'] ?: $eingabe['datum'];
         $eingabe += array_filter(array_intersect_key($werte, ['name' => 1, 'lieferant' => 1, 'kunde' => 1, 'faellig' => 1]));
         $id = null;
-        $problem = buch_versuchen(function () use ($firma, $entwurf, $eingabe, $belege, $lieferant, $art, &$id, &$fehler): void {
-            [, $fehler] = buchung_berechnen($firma['id'], $eingabe, $entwurf['id'] ?? null);
+        $problem = buch_versuchen(function () use ($firma, $entwurf, $eingabe, $belege, $lieferant, $art, $umsatz, &$id, &$fehler): void {
+            [$zeilen, $fehler] = buchung_berechnen($firma['id'], $eingabe, $entwurf['id'] ?? null);
+            if (!$fehler && $umsatz && ($passt_nicht = umsatz_problem($umsatz, buchung_bewegt($zeilen, $umsatz['konto'])))) {
+                $fehler['zeilen'] = $passt_nicht;
+            }
             if ($fehler) {
                 return;
             }
@@ -114,6 +125,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$fehler && $belege) {
                 belege_zuordnen($firma['id'], array_column($belege, 'id'), $id);
             }
+            if (!$fehler && $umsatz) {
+                umsatz_verbinden($firma['id'], $umsatz['id'], $id);
+            }
         });
         if ($problem !== null) {
             hinweis_setzen($problem);
@@ -121,7 +135,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         if (!$fehler) {
             hinweis_setzen(buch_abschliessen($firma['id'], $id, eingabe('aktion') === 'fest'));
-            weiterleiten('/admin/buchung.php?id=' . $id);
+            weiterleiten($umsatz ? '/admin/bank.php?konto=' . $umsatz['konto'] : '/admin/buchung.php?id=' . $id);
         }
     } elseif (eingabe('aktion') === 'mehr') {
         $fehler = [];
@@ -129,8 +143,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $steuern = fn (bool $einkauf): array => array_filter($alle_schluessel, fn (array $s): bool => STEUERARTEN[$s['art']][2] === $einkauf);
-admin_kopf($entwurf ? 'Entwurf ändern' : 'Buchen', zurueck: $entwurf ? ['/admin/buchung.php?id=' . $entwurf['id'], 'Zurück zum Entwurf'] : null);
-if (!$entwurf) {
+admin_kopf($entwurf ? 'Entwurf ändern' : 'Buchen', zurueck: $entwurf ? ['/admin/buchung.php?id=' . $entwurf['id'], 'Zurück zum Entwurf'] : ($umsatz ? ['/admin/bankumsatz.php?id=' . $umsatz['id'], 'Zurück zum Umsatz'] : null));
+if ($umsatz) {
+    umsatz_hinweis($umsatz);
+} elseif (!$entwurf) {
     buch_reiter('buchen', $firma);
 }
 fehlermeldung($fehler ? 'Noch nicht gespeichert. ' . ($fehler['zeilen'] ?? $fehler['posten'] ?? 'Bitte prüfe die markierten Felder.') : null);
@@ -144,7 +160,7 @@ if (!$konten): ?>
 if (!$entwurf): ?>
 <nav class="zeitraum" aria-label="Art der Buchung">
 <?php foreach (BUCHUNGSARTEN as $wahl => $name): ?>
-    <a href="/admin/buchen.php?art=<?= $wahl ?><?= $belege && !$vorlage ? '&amp;beleg=' . $belege[0]['id'] : '' ?>"<?= $wahl === $art ? ' aria-current="true"' : '' ?>><?= $name ?></a>
+    <a href="/admin/buchen.php?art=<?= $wahl ?><?= $belege && !$vorlage ? '&amp;beleg=' . $belege[0]['id'] : '' ?><?= $umsatz ? '&amp;umsatz=' . $umsatz['id'] : '' ?>"<?= $wahl === $art ? ' aria-current="true"' : '' ?>><?= $name ?></a>
 <?php endforeach; ?>
 </nav>
 <?php endif;

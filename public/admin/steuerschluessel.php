@@ -12,7 +12,7 @@ if ($id !== '' && $id !== 'neu' && !$schluessel) {
     weiterleiten('/admin/steuerschluessel.php');
 }
 $fehler = [];
-$werte = $schluessel ? ['satz' => rtrim(satz_text($schluessel['satz']), ' %')] + $schluessel : ['kennung' => '', 'name' => '', 'art' => 'vorsteuer', 'satz' => '', 'vorsteuerkonto' => 0, 'umsatzsteuerkonto' => 0, 'ab' => date('Y-01-01'), 'bis' => ''];
+$werte = $schluessel ? ['satz' => rtrim(satz_text($schluessel['satz']), ' %')] + $schluessel : ['kennung' => '', 'name' => '', 'art' => 'vorsteuer', 'satz' => '', 'vorsteuerkonto' => 0, 'umsatzsteuerkonto' => 0, 'feld' => '', 'ab' => date('Y-01-01'), 'bis' => ''];
 if ($id !== '' && eingabe('aktion') === 'speichern') {
     [$neue, $fehler] = steuerschluessel_pruefen($firma['id'], $_POST, $schluessel);
     if (!$fehler) {
@@ -36,7 +36,7 @@ if ($id === ''):
 <?php foreach ($gruppe as $nummer => $s): ?>
     <li><a class="zeile" href="/admin/steuerschluessel.php?id=<?= $nummer ?>">
         <span class="haupt"><strong><?= e($s['kennung'] . ' ' . $s['name']) ?></strong><span class="hilfe"><?= e(STEUERARTEN[$s['art']][0]) ?>, gilt ab <?= tag_text($s['ab']) ?><?= $s['bis'] === '' ? '' : ' bis ' . tag_text($s['bis']) ?></span></span>
-        <span class="neben"><?= satz_text($s['satz']) ?></span>
+        <span class="neben"><?= satz_text($s['satz']) ?><?= $s['feld'] === '' && $s['art'] !== 'ohne' ? '<span class="marker farbe-rot">Zeile fehlt</span>' : '' ?></span>
         <?= symbol('weiter') ?>
     </a></li>
 <?php endforeach; ?>
@@ -50,7 +50,7 @@ else:
     <?= buch_felder($firma) ?>
     <fieldset class="karte"><legend><?= $schluessel ? e($schluessel['kennung'] . ' ' . $schluessel['name']) : 'Neuer Steuerschlüssel' ?></legend>
 <?php if ($schluessel && steuerschluessel_benutzt($schluessel['id'])): ?>
-        <p class="hilfe">Mit diesem Schlüssel wurde schon gebucht. Ändern lassen sich nur noch der Name und bis wann er gilt.</p>
+        <p class="hilfe">Mit diesem Schlüssel wurde schon gebucht. Ändern lassen sich nur noch der Name, die Zeile im Formular und bis wann er gilt. Eine andere Zeile gilt auch für alte Buchungen.</p>
 <?php endif; ?>
         <div class="nebeneinander">
 <?php formularfeld('kennung', 'Kürzel', $werte['kennung'], ['pflicht' => true, 'fehler' => $fehler['kennung'] ?? null, 'hilfe' => 'Zum Beispiel V19']);
@@ -64,6 +64,17 @@ else:
             <p class="feldfehler"><?= e($fehler['art']) ?></p>
 <?php endif; ?>
         </fieldset>
+        <div class="feld"><label for="feld">Zeile in der Umsatzsteuer-Voranmeldung</label>
+            <select id="feld" name="feld">
+                <option value="">Noch nicht festgelegt</option>
+<?php foreach (USTFELDER as $feld => [, $name]): ?>
+                <option value="<?= $feld ?>"<?= $werte['feld'] === (string) $feld ? ' selected' : '' ?>><?= e($name . ' (' . $feld . ')') ?></option>
+<?php endforeach; ?>
+            </select>
+<?php if (isset($fehler['feld'])): ?>
+            <p class="feldfehler"><?= e($fehler['feld']) ?></p>
+<?php endif; ?>
+        </div>
         <div class="nebeneinander">
 <?php formularfeld('satz', 'Steuersatz in Prozent', $werte['satz'], ['fehler' => $fehler['satz'] ?? null, 'hilfe' => 'Bei „ohne“ leer lassen']);
     kontowahl('vorsteuerkonto', 'Konto für die Vorsteuer', $steuerkonten('Vorsteuer'), (int) $werte['vorsteuerkonto'], $fehler['vorsteuerkonto'] ?? null, 'Nur beim Einkauf mit Steuer');

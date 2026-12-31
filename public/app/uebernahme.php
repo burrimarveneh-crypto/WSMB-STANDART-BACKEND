@@ -141,6 +141,10 @@ function uebernahme_konto(array $regel): array
                 uebernahme_merken($firma, $schluessel, null, 'Test ohne echtes Geld');
                 continue;
             }
+            if ($schon_gebucht = uebernahme_aus_bank($firma, $rechnung['nummer'], $zahlung)) {
+                uebernahme_merken($firma, $schluessel, $schon_gebucht);
+                continue;
+            }
             $probleme[] = uebernahme_buchen($firma, $schluessel, 'Zahlung zu Rechnung ' . $rechnung['nummer'], uebernahme_zahlung($regel, $rechnung, $zahlung));
         } elseif ($rechnung['summe'] === 0) {
             uebernahme_merken($firma, $schluessel, null, 'Ohne Betrag');
@@ -149,6 +153,14 @@ function uebernahme_konto(array $regel): array
         }
     }
     return array_values(array_filter($probleme));
+}
+
+/** Die Buchung zu einer Überweisung, die schon über einen Umsatz der Bank gebucht und noch keiner Zahlung zugeordnet ist. */
+function uebernahme_aus_bank(int $firma, string $nummer, array $zahlung): ?int
+{
+    $posten = $zahlung['stripe_id'] !== '' || $zahlung['art'] === 'Bar' ? null : uebernahme_posten($firma, $nummer);
+    return $posten ? (buch_abfrage('SELECT z.id FROM ' . AUSGLEICH_GILT . ' AND posten = ? AND ausgleich.betrag = ? AND EXISTS (SELECT 1 FROM umsatzbuchungen WHERE buchung = z.id) AND NOT EXISTS (SELECT 1 FROM uebernommen WHERE buchung = z.id) ORDER BY z.id',
+        [$posten['id'], $zahlung['betrag']])->fetchColumn() ?: null) : null;
 }
 
 /** Rückzahlungen gehören zum Test, wenn alle Abbuchungen der Rechnung Tests waren. */

@@ -46,6 +46,7 @@ $pruefung = buchpruefung_stand();
 $probleme = leitet_team() && darf('rechnungen') ? count(buch_probleme($firma['id'])) : 0;
 $im_eingang = belege_laden($firma['id'], true, '', 1, 0)[1];
 $posten = ['forderung' => posten_summen($firma['id'], 'forderung'), 'verbindlichkeit' => posten_summen($firma['id'], 'verbindlichkeit')];
+$bank_offen = umsaetze_offen($firma['id']);
 $firmen = buchfirmen();
 
 admin_kopf('Buchhaltung', aktion: '<a class="knopf" href="/admin/buchen.php">' . symbol('plus') . 'Buchen</a>');
@@ -54,7 +55,7 @@ if ($pruefung && $pruefung['probleme']): ?>
 <p class="meldung fehler" role="alert"><?= e(implode(' ', $pruefung['probleme'])) ?> Jemand hat die Datenbank außerhalb des Backends geändert. Bitte sprich mit dem, der die Website betreut.</p>
 <?php endif; ?>
 <div class="tipp">
-    <p><strong>Im Aufbau, noch nicht für die echte Buchhaltung</strong><br>Bankumsätze, Gewinnermittlung und die Übergabe an das Steuerbüro folgen noch. Probiere alles in Ruhe aus.</p>
+    <p><strong>Im Aufbau, noch nicht für die echte Buchhaltung</strong><br>Bilanz, Jahresabschluss und die Übergabe an das Steuerbüro folgen noch. Probiere alles in Ruhe aus.</p>
 </div>
 <?php if (count($firmen) > 1): ?>
 <form method="post" class="suchleiste" data-sofort>
@@ -74,7 +75,7 @@ if ($pruefung && $pruefung['probleme']): ?>
         <div><dt>Ausgaben</dt><dd><?= betrag_text($summen['aufwand']) ?> €</dd></div>
         <div><dt>Ergebnis</dt><dd><?= betrag_text(-$summen['ertrag'] - $summen['aufwand']) ?> €</dd></div>
     </dl>
-    <p class="hilfe">Ohne Umsatzsteuer und nur aus festen Buchungen. Das ist noch keine Gewinnermittlung für das Finanzamt.</p>
+    <p class="hilfe">Ohne Umsatzsteuer und nur aus festen Buchungen. Was für das Finanzamt zählt, steht unter „Auswertungen“.</p>
 </section>
 <?php if ($probleme): ?>
 <div class="tipp">
@@ -90,6 +91,7 @@ if ($pruefung && $pruefung['probleme']): ?>
 <ul class="liste">
 <?php foreach ([
     ['belege.php', 'seiten', 'Belege im Eingang', $im_eingang ? ($im_eingang === 1 ? 'Einer wartet' : $im_eingang . ' warten') . ' auf eine Buchung' : 'Alles gebucht', '', 0],
+    ['bank.php', 'zahlung', 'Bank', $bank_offen ? ($bank_offen === 1 ? 'Ein Umsatz wartet' : $bank_offen . ' Umsätze warten') . ' auf eine Zuordnung' : 'Alles zugeordnet', '', 0],
     ['offen.php', 'kunden', 'Kunden schulden mir', $posten['forderung']['anzahl'] === 1 ? 'Eine Rechnung' : $posten['forderung']['anzahl'] . ' Rechnungen', betrag_text($posten['forderung']['offen']) . ' €', $posten['forderung']['ueberfaellige']],
     ['offen.php?art=verbindlichkeit', 'zahlung', 'Ich schulde', $posten['verbindlichkeit']['anzahl'] === 1 ? 'Eine Rechnung' : $posten['verbindlichkeit']['anzahl'] . ' Rechnungen', betrag_text($posten['verbindlichkeit']['offen']) . ' €', $posten['verbindlichkeit']['ueberfaellige']],
 ] as [$seite, $symbol, $name, $text, $summe, $faellig]): ?>

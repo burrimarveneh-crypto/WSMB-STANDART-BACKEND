@@ -32,7 +32,7 @@ function buch_felder(array $firma): string
 function buch_reiter(string $aktuell, array $firma): void
 {
     echo '<nav class="zeitraum" aria-label="Bereich">';
-    foreach (['buchhaltung' => 'Übersicht', 'buchen' => 'Buchen', 'belege' => 'Belege', 'offen' => 'Offen', 'journal' => 'Journal', 'buchkonten' => 'Konten', 'buchjahre' => 'Monate'] + (leitet_team() ? ['bucheinrichtung' => 'Einrichtung'] : []) as $seite => $name) {
+    foreach (['buchhaltung' => 'Übersicht', 'buchen' => 'Buchen', 'belege' => 'Belege', 'offen' => 'Offen', 'bank' => 'Bank', 'journal' => 'Journal', 'buchkonten' => 'Konten', 'auswertungen' => 'Auswertungen', 'buchjahre' => 'Monate'] + (leitet_team() ? ['bucheinrichtung' => 'Einrichtung'] : []) as $seite => $name) {
         echo '<a href="/admin/' . $seite . '.php"' . ($seite === $aktuell ? ' aria-current="true"' : '') . '>' . $name . '</a>';
     }
     echo "</nav>\n";
@@ -256,6 +256,28 @@ function buchung_marker(array $buchung): string
     return '<span class="marker' . ($stand === 'Fest' ? ' gut' : '') . '">' . $stand . '</span>';
 }
 
+/** Liste von Buchungen, die hinter einer Zahl stehen. $betraege: [Buchung => Cent oder null]. Ohne $seite wird nicht geblättert. */
+function buchungsliste(int $firma, array $betraege, string $seite, array $adresse): void
+{
+    $pro_seite = 100;
+    $aktuell = $seite === '' ? 1 : max(1, min(100000, (int) aus_adresse('seite')));
+    $teil = array_slice($betraege, ($aktuell - 1) * $pro_seite, $pro_seite, true);
+    $buchungen = $teil ? array_column(buch_abfrage('SELECT * FROM buchungen WHERE firma = ? AND id IN (' . implode(', ', array_fill(0, count($teil), '?')) . ')', [$firma, ...array_keys($teil)])->fetchAll(), null, 'id') : [];
+    if ($seite !== '') {
+        echo '<p>' . (count($betraege) === 1 ? 'Eine Buchung' : count($betraege) . ' Buchungen') . ', zusammen ' . betrag_text(array_sum($betraege)) . " €.</p>\n";
+    }
+    echo '<ul class="liste">';
+    foreach ($teil as $id => $cent) {
+        $buchung = $buchungen[$id];
+        echo '<li><a class="zeile" href="/admin/buchung.php?id=' . $id . '"><span class="haupt"><strong>' . e($buchung['text']) . '</strong><span class="hilfe">' . tag_text($buchung['datum']) . ', Nr. ' . $buchung['nummer']
+            . ($buchung['belegnummer'] === '' ? '' : ', Beleg ' . e($buchung['belegnummer'])) . '</span></span><span class="neben">' . ($cent === null ? '' : betrag_text($cent) . ' €') . '</span>' . symbol('weiter') . '</a></li>';
+    }
+    echo "</ul>\n";
+    if ($seite !== '') {
+        blaettern($seite, $adresse, $aktuell, (int) ceil(count($betraege) / $pro_seite));
+    }
+}
+
 /** Zeilen einer Buchung als Tabelle. */
 function buchungszeilen(array $buchung): void
 {
@@ -280,20 +302,22 @@ function verlauf_text(int $firma, string $json): string
     static $konten = [], $schluessel = [];
     $konten[$firma] ??= buchkonten($firma);
     $schluessel[$firma] ??= steuerschluessel($firma);
-    $namen = ['geldkonto' => 'Gegenkonto', 'belegdatum' => 'Belegdatum', 'belegnummer' => 'Belegnummer', 'pruefsumme' => 'Prüfsumme', 'fremdnummer' => 'Nummer beim Steuerbüro', 'von' => 'Von', 'nach' => 'Nach', 'ab' => 'Gilt ab', 'bis' => 'Gilt bis', 'faellig' => 'Fällig', 'rueck' => 'Rückzahlung', 'posten' => 'Rechnung', 'ustid' => 'USt-IdNr.', 'iban' => 'IBAN', 'gebuehren' => 'Gebühren', 'erloes19' => 'Einnahmen 19 %', 'erloes7' => 'Einnahmen 7 %', 'erloes0' => 'Einnahmen ohne Steuer', 'kunde' => 'Akte'];
+    $namen = ['geldkonto' => 'Gegenkonto', 'belegdatum' => 'Belegdatum', 'belegnummer' => 'Belegnummer', 'pruefsumme' => 'Prüfsumme', 'fremdnummer' => 'Nummer beim Steuerbüro', 'von' => 'Von', 'nach' => 'Nach', 'ab' => 'Gilt ab', 'bis' => 'Gilt bis', 'faellig' => 'Fällig', 'rueck' => 'Rückzahlung', 'posten' => 'Rechnung', 'ustid' => 'USt-IdNr.', 'iban' => 'IBAN', 'gebuehren' => 'Gebühren', 'erloes19' => 'Einnahmen 19 %', 'erloes7' => 'Einnahmen 7 %', 'erloes0' => 'Einnahmen ohne Steuer', 'kunde' => 'Akte', 'vorgang' => 'Vorgang', 'datei' => 'Datei', 'enthaelt' => 'Enthält', 'feld' => 'Zeile im Formular', 'turnus' => 'Voranmeldung', 'sonder' => 'Sondervorauszahlung', 'monate' => 'Nutzungsdauer in Monaten', 'vorher' => 'Schon abgeschrieben', 'buchung' => 'Vorgang', 'bankkonto' => 'Bankkonto'];
     $teil = function (string $feld, mixed $wert) use (&$teil, $firma, $konten, $schluessel, $namen): string {
         $text = match (true) {
             is_array($wert) => '(' . implode('; ', array_map(fn (array $zeile): string => implode(', ', array_map($teil, array_keys($zeile), $zeile)), $wert)) . ')',
-            in_array($feld, ['konto', 'geldkonto', 'von', 'nach', 'vorsteuerkonto', 'umsatzsteuerkonto', ...array_keys(UEBERNAHME_KONTEN)], true) && is_int($wert) => $konten[$firma][$wert]['nummer'] ?? (string) $wert,
+            in_array($feld, ['konto', 'geldkonto', 'von', 'nach', 'bankkonto', 'vorsteuerkonto', 'umsatzsteuerkonto', ...array_keys(UEBERNAHME_KONTEN)], true) && is_int($wert) => $konten[$firma][$wert]['nummer'] ?? (string) $wert,
             $feld === 'steuer' && is_int($wert) => $schluessel[$firma][$wert]['kennung'] ?? 'ohne',
-            in_array($feld, ['betrag', 'abzug', 'soll', 'haben'], true) => betrag_text((int) $wert),
+            in_array($feld, ['betrag', 'abzug', 'soll', 'haben', 'kosten', 'vorher', 'sonder'], true) => betrag_text((int) $wert),
             $feld === 'satz' => satz_text((int) $wert),
             $feld === 'posten' => posten_laden($firma, (int) $wert)['nummer'] ?? (string) $wert,
             $feld === 'kunde' => (string) kundennummer((int) $wert),
             $wert === BUCHUNGSART_ZAHLUNG => 'Zahlung',
             $feld === 'art' => BUCHUNGSARTEN[$wert] ?? BUCHKONTO_ARTEN[$wert][0] ?? STEUERARTEN[$wert][0] ?? (string) $wert,
             in_array($feld, ['gewinn', 'umsatzsteuer', 'versteuerung'], true) => GEWINN_ARTEN[$wert] ?? UMSATZSTEUER_ARTEN[$wert] ?? VERSTEUERUNG_ARTEN[$wert] ?? (string) $wert,
-            in_array($feld, ['aktiv', 'rueck'], true) => $wert ? 'ja' : 'nein',
+            $feld === 'turnus' => USTTURNUS[$wert] ?? (string) $wert,
+            $feld === 'methode' => ANLAGE_METHODEN[$wert][0] ?? (string) $wert,
+            in_array($feld, ['aktiv', 'rueck', 'dauerfrist'], true) => $wert ? 'ja' : 'nein',
             is_string($wert) && preg_match('/^\d{4}-\d\d-\d\d$/D', $wert) === 1 => tag_text($wert),
             default => (string) $wert,
         };
@@ -301,4 +325,79 @@ function verlauf_text(int $firma, string $json): string
     };
     $werte = $json === '' ? [] : json_decode($json, true, 16, JSON_THROW_ON_ERROR);
     return implode(', ', array_map($teil, array_map(strval(...), array_keys($werte)), $werte));
+}
+
+/* ---------- Bank ---------- */
+
+/** Hebt eine CSV-Datei auf, bis die Spalten zugeordnet sind. Bleibt sie liegen, räumt die tägliche Aufgabe sie weg. */
+function bankdatei_merken(int $konto, array $datei): void
+{
+    bankdatei_vergessen();
+    $pfad = daten_pfad('bankdatei-' . bin2hex(random_bytes(16)));
+    if (!move_uploaded_file($datei['tmp_name'], $pfad)) {
+        throw new RuntimeException('Eine Bankdatei lässt sich nicht ablegen.');
+    }
+    $_SESSION['bankdatei'] = ['konto' => $konto, 'pfad' => $pfad, 'name' => banktext($datei['name'], 120)];
+}
+
+function bankdatei_vergessen(): void
+{
+    if (is_file($_SESSION['bankdatei']['pfad'] ?? '')) {
+        unlink($_SESSION['bankdatei']['pfad']);
+    }
+    unset($_SESSION['bankdatei']);
+}
+
+/** Satz für den Benutzer zum Ergebnis von bankauszuege_einlesen(). */
+function bank_meldung(array $zahlen): string
+{
+    $viele = fn (int $anzahl, string $einer, string $mehrere): string => $anzahl === 1 ? $einer : $anzahl . ' ' . $mehrere;
+    return implode(' ', array_filter([
+        $zahlen['neu'] ? $viele($zahlen['neu'], 'Ein neuer Umsatz ist', 'neue Umsätze sind') . ' eingelesen.' : 'In der Datei steht kein neuer Umsatz.',
+        $zahlen['schon'] ? $viele($zahlen['schon'], 'Einer war', 'waren') . ' schon da.' : '',
+        $zahlen['alt'] ? $viele($zahlen['alt'], 'Einer liegt', 'liegen') . ' vor deinem ersten Geschäftsjahr und wurde' . ($zahlen['alt'] === 1 ? '' : 'n') . ' ausgelassen.' : '',
+        $zahlen['vorgemerkt'] ? $viele($zahlen['vorgemerkt'], 'Einer ist', 'sind') . ' bei der Bank nur vorgemerkt und komm' . ($zahlen['vorgemerkt'] === 1 ? 't' : 'en') . ' beim nächsten Mal.' : '',
+        $zahlen['fremd'] ? $viele($zahlen['fremd'], 'Einer ist', 'sind') . ' nicht in Euro. Buche ' . ($zahlen['fremd'] === 1 ? 'ihn' : 'sie') . ' von Hand.' : '',
+    ]));
+}
+
+/** Setzt den Vorschlag mit diesem Schlüssel um, wenn es ihn noch gibt. Gibt null oder das Problem zurück. */
+function bank_vorschlag_annehmen(int $firma, ?array $umsatz, string $schluessel): ?string
+{
+    if (!$umsatz || $umsatz['rest'] === 0) {
+        return 'Dieser Umsatz ist schon zugeordnet.';
+    }
+    $kontext = bank_kontext($firma, $umsatz['konto']);
+    foreach (umsatz_vorschlaege($kontext, $umsatz) as $vorschlag) {
+        if ($vorschlag['schluessel'] === $schluessel) {
+            return umsatz_vorschlag_umsetzen($kontext, $umsatz, $vorschlag);
+        }
+    }
+    return 'Diesen Vorschlag gibt es nicht mehr. Inzwischen hat sich etwas geändert.';
+}
+
+function umsatz_marker(array $umsatz): string
+{
+    return match (true) {
+        $umsatz['ausgelassen'] !== '' => '<span class="marker">Ausgelassen</span>',
+        $umsatz['rest'] === 0 => '<span class="marker gut">Zugeordnet</span>',
+        $umsatz['buchungen'] > 0 => '<span class="marker">Teilweise</span>',
+        default => '',
+    };
+}
+
+/** Übernommene Rechnungen, die laut Bank bezahlt, unter „Zahlung“ aber noch offen sind: ihre Nummern. */
+function bank_bezahlte_rechnungen(int $firma): array
+{
+    $nummern = buch_abfrage("SELECT DISTINCT SUBSTR(schluessel, 10), posten.id FROM uebernommen JOIN posten ON posten.buchung = uebernommen.buchung JOIN ausgleich ON posten = posten.id JOIN umsatzbuchungen AS u ON u.buchung = ausgleich.buchung
+        WHERE uebernommen.firma = ? AND schluessel LIKE 'rechnung:%' AND ausgleich.betrag > 0 AND NOT EXISTS (SELECT 1 FROM uebernommen AS z WHERE z.buchung = ausgleich.buchung) AND NOT EXISTS (SELECT 1 FROM buchungen AS s WHERE s.storno_zu = u.buchung)
+        ORDER BY posten.id DESC LIMIT 500", [$firma])->fetchAll(PDO::FETCH_COLUMN);
+    return array_values(array_filter($nummern, fn (string $nummer): bool => (bool) abfrage('SELECT EXISTS (SELECT 1 FROM rechnungen WHERE nummer = ? AND summe > COALESCE((SELECT SUM(betrag) FROM zahlungen WHERE rechnung = rechnungen.id), 0) AND NOT EXISTS (SELECT 1 FROM rechnungen AS s WHERE s.storno_zu = rechnungen.id))', [$nummer])->fetchColumn()));
+}
+
+/** Zeigt über einem Formular, zu welchem Umsatz die Buchung gehört. */
+function umsatz_hinweis(array $umsatz): void
+{
+    echo '<div class="tipp"><p><strong>' . ($umsatz['betrag'] > 0 ? 'Geldeingang' : 'Geldausgang') . ' vom ' . tag_text($umsatz['tag']) . ', ' . betrag_text($umsatz['rest']) . ' €</strong><br>'
+        . e(mb_strimwidth(implode(', ', array_filter([$umsatz['name'], $umsatz['zweck']])), 0, 200, '…')) . "</p></div>\n";
 }

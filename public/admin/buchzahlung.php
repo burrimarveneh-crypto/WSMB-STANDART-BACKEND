@@ -20,6 +20,11 @@ foreach ($konten as $konto) {
 }
 $werte = $entwurf['eingabe'] ?? ['datum' => date('Y-m-d'), 'belegnummer' => $posten['nummer'], 'text' => mb_substr(($offen < 0 ? 'Rückzahlung' : 'Zahlung') . ($posten['nummer'] === '' ? '' : ' zu Rechnung ' . $posten['nummer']) . ', ' . posten_name($posten), 0, 180),
     'geldkonto' => $bank['id'] ?? 0, 'betrag' => abs($offen), 'abzug' => 0, 'rueck' => $offen < 0];
+// Aus einem Umsatz der Bank (umsatz): Betrag, Tag, Konto und Richtung stehen fest.
+$umsatz = $entwurf ? null : umsatz_laden($firma['id'], (int) aus_adresse('umsatz'));
+if ($umsatz) {
+    $werte = array_diff_key(umsatz_zahlung($posten, $umsatz, abs($umsatz['rest']), 0), ['art' => 1, 'posten' => 1, 'belegdatum' => 1]);
+}
 $roh = ['betrag' => $werte['betrag'] ? betrag_text($werte['betrag']) : '', 'abzug' => $werte['abzug'] ? betrag_text($werte['abzug']) : ''];
 $felder = ['datum' => ['Datum der Zahlung', 'datum', 'pflicht' => true], 'text' => ['Text', 'text', 'pflicht' => true, 'max' => 180], 'belegnummer' => ['Belegnummer', 'text', 'max' => 60]];
 $fehler = [];
@@ -39,8 +44,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $werte += ['geldkonto' => (int) eingabe('geldkonto'), 'rueck' => eingabe('rueck') === '1'];
     if (!$fehler) {
         $id = null;
-        $problem = buch_versuchen(function () use ($firma, $entwurf, $werte, $posten, &$id, &$fehler): void {
+        $problem = buch_versuchen(function () use ($firma, $entwurf, $werte, $posten, $umsatz, &$id, &$fehler): void {
+            if ($umsatz && ($werte['geldkonto'] !== $umsatz['konto'] || ($passt_nicht = umsatz_problem($umsatz, ($posten['art'] === 'forderung') === !$werte['rueck'] ? $werte['betrag'] : -$werte['betrag'])))) {
+                $fehler['zeilen'] = $passt_nicht ?? 'Der Umsatz gehört zu einem anderen Bankkonto.';
+                return;
+            }
             [$id, $fehler] = buchung_speichern($firma['id'], $entwurf['id'] ?? null, ['art' => BUCHUNGSART_ZAHLUNG, 'belegdatum' => $werte['datum'], 'posten' => $posten['id']] + $werte, buch_vorgang());
+            if (!$fehler && $umsatz) {
+                umsatz_verbinden($firma['id'], $umsatz['id'], $id);
+            }
         });
         if ($problem !== null) {
             hinweis_setzen($problem);
@@ -48,14 +60,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         if (!$fehler) {
             hinweis_setzen(buch_abschliessen($firma['id'], $id, eingabe('aktion') === 'fest'));
-            weiterleiten('/admin/buchung.php?id=' . $id);
+            weiterleiten($umsatz ? '/admin/bank.php?konto=' . $umsatz['konto'] : '/admin/buchung.php?id=' . $id);
         }
     }
 }
 $geldkonten = array_filter($konten, fn (array $konto): bool => in_array($konto['rolle'], ['geld', 'privat'], true) || $konto['id'] === $werte['geldkonto']);
 $zahlungen = posten_zahlungen($posten['buchung']);
 admin_kopf($entwurf ? 'Zahlung ändern' : ($posten['nummer'] === '' ? 'Offene Rechnung' : 'Rechnung ' . $posten['nummer']),
-    zurueck: $entwurf ? ['/admin/buchung.php?id=' . $entwurf['id'], 'Zurück zum Entwurf'] : ['/admin/offen.php' . ($kunde ? '' : '?art=verbindlichkeit'), 'Zurück zu den offenen Rechnungen']);
+    zurueck: $entwurf ? ['/admin/buchung.php?id=' . $entwurf['id'], 'Zurück zum Entwurf'] : ($umsatz ? ['/admin/bankumsatz.php?id=' . $umsatz['id'], 'Zurück zum Umsatz'] : ['/admin/offen.php' . ($kunde ? '' : '?art=verbindlichkeit'), 'Zurück zu den offenen Rechnungen']));
+if ($umsatz) {
+    umsatz_hinweis($umsatz);
+}
 fehlermeldung($fehler ? 'Noch nicht gespeichert. ' . ($fehler['posten'] ?? $fehler['zeilen'] ?? 'Bitte prüfe die markierten Felder.') : null); ?>
 <section class="karte">
     <h2><?= e(posten_name($posten)) ?><?= posten_marker($posten) ?></h2>
@@ -77,7 +92,7 @@ fehlermeldung($fehler ? 'Noch nicht gespeichert. ' . ($fehler['posten'] ?? $fehl
 <?php endforeach; ?>
     </ul>
 </section>
-<?php if ($offen !== 0 || $entwurf || $fehler): ?>
+<?php if ($offen !== 0 || $entwurf || $umsatz || $fehler): ?>
 <form method="post" novalidate>
     <?= buch_felder($firma) ?>
     <input type="hidden" name="vorgang" value="<?= buch_vorgang() ?>">

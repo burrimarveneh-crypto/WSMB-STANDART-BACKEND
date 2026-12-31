@@ -28,13 +28,13 @@ const BUCHKONTO_ROLLEN = [
 /** Rolle => dazu passende Arten. */
 const ROLLE_ARTEN = ['geld' => ['aktiv', 'passiv'], 'privat' => ['aktiv', 'passiv'], 'forderung' => ['aktiv'], 'verbindlichkeit' => ['passiv'], 'anlage' => ['aktiv'], 'ust-offen' => ['steuer']];
 
-/** Nummer => [Name, Art, Kategorie, Rolle, Steuerschlüssel]. */
+/** Nummer => [Name, Art, Kategorie, Rolle, Steuerschlüssel, Zeile in der EÜR]. Die letzte Angabe steht in EUER_FELDER, bei Anlage- und Steuerkonten in kontofelder(). */
 const KONTENPLAN = [
-    '1010' => ['Software und Lizenzen', 'aktiv', 'Anlagevermögen', 'anlage', 'V19'],
-    '1100' => ['Grundstücke und Gebäude', 'aktiv', 'Anlagevermögen', 'anlage', 'V0'],
-    '1200' => ['Maschinen und Werkzeuge', 'aktiv', 'Anlagevermögen', 'anlage', 'V19'],
-    '1300' => ['Fahrzeuge', 'aktiv', 'Anlagevermögen', 'anlage', 'V19'],
-    '1400' => ['Einrichtung und Geräte', 'aktiv', 'Anlagevermögen', 'anlage', 'V19'],
+    '1010' => ['Software und Lizenzen', 'aktiv', 'Anlagevermögen', 'anlage', 'V19', '131'],
+    '1100' => ['Grundstücke und Gebäude', 'aktiv', 'Anlagevermögen', 'anlage', 'V0', '136'],
+    '1200' => ['Maschinen und Werkzeuge', 'aktiv', 'Anlagevermögen', 'anlage', 'V19', '130'],
+    '1300' => ['Fahrzeuge', 'aktiv', 'Anlagevermögen', 'anlage', 'V19', '130'],
+    '1400' => ['Einrichtung und Geräte', 'aktiv', 'Anlagevermögen', 'anlage', 'V19', '130'],
     '1500' => ['Warenbestand', 'aktiv', 'Umlaufvermögen', '', ''],
     '1600' => ['Forderungen an Kunden', 'aktiv', 'Umlaufvermögen', 'forderung', ''],
     '1700' => ['Kasse', 'aktiv', 'Umlaufvermögen', 'geld', ''],
@@ -54,48 +54,55 @@ const KONTENPLAN = [
     '3110' => ['Vorsteuer 7 %', 'steuer', 'Vorsteuer', '', ''],
     '3120' => ['Vorsteuer aus Einkauf in der EU', 'steuer', 'Vorsteuer', '', ''],
     '3130' => ['Vorsteuer aus Steuerschuld des Empfängers', 'steuer', 'Vorsteuer', '', ''],
+    '3140' => ['Einfuhrumsatzsteuer', 'steuer', 'Vorsteuer', '', '', '62'],
     '3500' => ['Umsatzsteuer 19 %', 'steuer', 'Umsatzsteuer', '', ''],
     '3510' => ['Umsatzsteuer 7 %', 'steuer', 'Umsatzsteuer', '', ''],
     '3520' => ['Umsatzsteuer aus Einkauf in der EU', 'steuer', 'Umsatzsteuer', '', ''],
     '3530' => ['Umsatzsteuer aus Steuerschuld des Empfängers', 'steuer', 'Umsatzsteuer', '', ''],
     '3600' => ['Umsatzsteuer noch nicht fällig', 'steuer', 'Umsatzsteuer', 'ust-offen', ''],
-    '3900' => ['Umsatzsteuer an das Finanzamt', 'steuer', 'Umsatzsteuer', '', ''],
+    '3900' => ['Umsatzsteuer an das Finanzamt', 'steuer', 'Umsatzsteuer', '', '', 'finanzamt'],
     '4000' => ['Einnahmen 19 %', 'ertrag', 'Umsatzerlöse', '', 'U19'],
     '4100' => ['Einnahmen 7 %', 'ertrag', 'Umsatzerlöse', '', 'U7'],
     '4200' => ['Einnahmen ohne Umsatzsteuer', 'ertrag', 'Umsatzerlöse', '', 'U0'],
     '4300' => ['Einnahmen von Firmen in der EU', 'ertrag', 'Umsatzerlöse', '', 'UEU'],
     '4400' => ['Einnahmen von außerhalb der EU', 'ertrag', 'Umsatzerlöse', '', 'UDR'],
+    '4700' => ['Verkauf von Anschaffungen', 'ertrag', 'Sonstige Erträge', '', 'U19', '102'],
     '4800' => ['Zinsen erhalten', 'ertrag', 'Sonstige Erträge', '', 'U0'],
     '4900' => ['Sonstige Einnahmen', 'ertrag', 'Sonstige Erträge', '', 'U0'],
-    '5000' => ['Waren und Material', 'aufwand', 'Material und Fremdleistungen', '', 'V19'],
-    '5100' => ['Fremdleistungen', 'aufwand', 'Material und Fremdleistungen', '', 'V19'],
-    '5500' => ['Löhne und Gehälter', 'aufwand', 'Personal', '', 'V0'],
-    '5510' => ['Sozialabgaben des Arbeitgebers', 'aufwand', 'Personal', '', 'V0'],
-    '5520' => ['Fortbildung', 'aufwand', 'Personal', '', 'V19'],
-    '6000' => ['Miete', 'aufwand', 'Räume', '', 'V0'],
-    '6010' => ['Strom, Gas und Wasser', 'aufwand', 'Räume', '', 'V19'],
-    '6020' => ['Reinigung und Instandhaltung', 'aufwand', 'Räume', '', 'V19'],
-    '6100' => ['Kraftstoff und Fahrzeugkosten', 'aufwand', 'Fahrzeuge', '', 'V19'],
-    '6110' => ['Kfz-Versicherung und Kfz-Steuer', 'aufwand', 'Fahrzeuge', '', 'V0'],
-    '6200' => ['Werbung', 'aufwand', 'Werbung und Reisen', '', 'V19'],
-    '6210' => ['Reisekosten', 'aufwand', 'Werbung und Reisen', '', 'V19'],
-    '6220' => ['Bewirtung, abziehbar', 'aufwand', 'Werbung und Reisen', '', 'V19'],
-    '6225' => ['Bewirtung, nicht abziehbar', 'aufwand', 'Werbung und Reisen', '', 'V19'],
-    '6230' => ['Geschenke', 'aufwand', 'Werbung und Reisen', '', 'V19'],
-    '6300' => ['Büromaterial', 'aufwand', 'Büro und Verwaltung', '', 'V19'],
-    '6310' => ['Telefon und Internet', 'aufwand', 'Büro und Verwaltung', '', 'V19'],
-    '6320' => ['Porto', 'aufwand', 'Büro und Verwaltung', '', 'V0'],
-    '6330' => ['Hosting und Software', 'aufwand', 'Büro und Verwaltung', '', 'V19'],
-    '6340' => ['Kleine Anschaffungen', 'aufwand', 'Büro und Verwaltung', '', 'V19'],
-    '6350' => ['Steuerberatung und Buchführung', 'aufwand', 'Büro und Verwaltung', '', 'V19'],
-    '6360' => ['Rechtsberatung', 'aufwand', 'Büro und Verwaltung', '', 'V19'],
-    '6370' => ['Versicherungen', 'aufwand', 'Büro und Verwaltung', '', 'V0'],
-    '6380' => ['Beiträge und Gebühren', 'aufwand', 'Büro und Verwaltung', '', 'V0'],
-    '6390' => ['Kontoführung und Zahlungsdienste', 'aufwand', 'Büro und Verwaltung', '', 'V0'],
-    '6500' => ['Abschreibungen', 'aufwand', 'Abschreibungen', '', ''],
-    '6600' => ['Zinsen gezahlt', 'aufwand', 'Zinsen', '', 'V0'],
-    '6700' => ['Betriebliche Steuern', 'aufwand', 'Steuern', '', 'V0'],
-    '6900' => ['Sonstige Ausgaben', 'aufwand', 'Sonstige Ausgaben', '', 'V19'],
+    '5000' => ['Waren und Material', 'aufwand', 'Material und Fremdleistungen', '', 'V19', '100'],
+    '5100' => ['Fremdleistungen', 'aufwand', 'Material und Fremdleistungen', '', 'V19', '110'],
+    '5500' => ['Löhne und Gehälter', 'aufwand', 'Personal', '', 'V0', '120'],
+    '5510' => ['Sozialabgaben des Arbeitgebers', 'aufwand', 'Personal', '', 'V0', '120'],
+    '5520' => ['Fortbildung', 'aufwand', 'Personal', '', 'V19', '281'],
+    '6000' => ['Miete', 'aufwand', 'Räume', '', 'V0', '150'],
+    '6010' => ['Strom, Gas und Wasser', 'aufwand', 'Räume', '', 'V19', '151'],
+    '6020' => ['Reinigung und Instandhaltung', 'aufwand', 'Räume', '', 'V19', '151'],
+    '6100' => ['Kraftstoff und Fahrzeugkosten', 'aufwand', 'Fahrzeuge', '', 'V19', '146'],
+    '6110' => ['Kfz-Versicherung und Kfz-Steuer', 'aufwand', 'Fahrzeuge', '', 'V0', '145'],
+    '6200' => ['Werbung', 'aufwand', 'Werbung und Reisen', '', 'V19', '224'],
+    '6210' => ['Reisekosten', 'aufwand', 'Werbung und Reisen', '', 'V19', '221'],
+    '6220' => ['Bewirtung, abziehbar', 'aufwand', 'Werbung und Reisen', '', 'V19', '175'],
+    '6225' => ['Bewirtung, nicht abziehbar', 'aufwand', 'Werbung und Reisen', '', 'V19', '165'],
+    '6230' => ['Geschenke', 'aufwand', 'Werbung und Reisen', '', 'V19', '174'],
+    '6300' => ['Büromaterial', 'aufwand', 'Büro und Verwaltung', '', 'V19', '229'],
+    '6310' => ['Telefon und Internet', 'aufwand', 'Büro und Verwaltung', '', 'V19', '280'],
+    '6320' => ['Porto', 'aufwand', 'Büro und Verwaltung', '', 'V0', '229'],
+    '6330' => ['Hosting und Software', 'aufwand', 'Büro und Verwaltung', '', 'V19', '228'],
+    '6340' => ['Kleine Anschaffungen', 'aufwand', 'Büro und Verwaltung', '', 'V19', '132'],
+    '6350' => ['Steuerberatung und Buchführung', 'aufwand', 'Büro und Verwaltung', '', 'V19', '194'],
+    '6360' => ['Rechtsberatung', 'aufwand', 'Büro und Verwaltung', '', 'V19', '194'],
+    '6370' => ['Versicherungen', 'aufwand', 'Büro und Verwaltung', '', 'V0', '223'],
+    '6380' => ['Beiträge und Gebühren', 'aufwand', 'Büro und Verwaltung', '', 'V0', '223'],
+    '6390' => ['Kontoführung und Zahlungsdienste', 'aufwand', 'Büro und Verwaltung', '', 'V0', '183'],
+    '6500' => ['Abschreibungen', 'aufwand', 'Abschreibungen', '', '', '130'],
+    '6510' => ['Abschreibungen auf Software', 'aufwand', 'Abschreibungen', '', '', '131'],
+    '6520' => ['Abschreibungen auf Gebäude', 'aufwand', 'Abschreibungen', '', '', '136'],
+    '6540' => ['Auflösung Sammelposten', 'aufwand', 'Abschreibungen', '', '', '137'],
+    '6550' => ['Restwert verkaufter Anschaffungen', 'aufwand', 'Abschreibungen', '', '', '135'],
+    '6600' => ['Zinsen gezahlt', 'aufwand', 'Zinsen', '', 'V0', '234'],
+    '6700' => ['Betriebliche Steuern', 'aufwand', 'Steuern', '', 'V0', '223'],
+    '6710' => ['Gewerbesteuer', 'aufwand', 'Steuern', '', 'V0', '168'],
+    '6900' => ['Sonstige Ausgaben', 'aufwand', 'Sonstige Ausgaben', '', 'V19', '183'],
     '9000' => ['Anfangsbestände', 'verrechnung', 'Verrechnung', '', ''],
     '9100' => ['Geld unterwegs', 'verrechnung', 'Verrechnung', '', ''],
     '9900' => ['Ungeklärt', 'verrechnung', 'Verrechnung', '', ''],
@@ -111,19 +118,23 @@ const STEUERARTEN = [
     'frei' => ['Verkauf ohne Umsatzsteuer', 'Es wird keine Steuer gebucht.', false],
 ];
 
-/** Kennung => [Name, Art, Satz, Vorsteuerkonto, Umsatzsteuerkonto]. Die Sätze gelten seit dem 01.01.2021 wieder. */
+/** Kennung => [Name, Art, Satz, Vorsteuerkonto, Umsatzsteuerkonto, Kennzahl der Umsatzsteuer-Voranmeldung]. Die Sätze gelten seit dem 01.01.2021 wieder. */
 const STEUERSCHLUESSEL = [
-    'V19' => ['Vorsteuer 19 %', 'vorsteuer', 1900, '3100', ''],
-    'V7' => ['Vorsteuer 7 %', 'vorsteuer', 700, '3110', ''],
+    'V19' => ['Vorsteuer 19 %', 'vorsteuer', 1900, '3100', '', '66'],
+    'V7' => ['Vorsteuer 7 %', 'vorsteuer', 700, '3110', '', '66'],
     'V0' => ['Ohne Vorsteuer', 'ohne', 0, '', ''],
-    'E19' => ['Waren aus der EU 19 %', 'eu', 1900, '3120', '3520'],
-    'E7' => ['Waren aus der EU 7 %', 'eu', 700, '3120', '3520'],
-    'R19' => ['Rechnung ohne Steuer, Empfänger schuldet 19 %', 'empfaenger', 1900, '3130', '3530'],
-    'U19' => ['Umsatzsteuer 19 %', 'umsatzsteuer', 1900, '', '3500'],
-    'U7' => ['Umsatzsteuer 7 %', 'umsatzsteuer', 700, '', '3510'],
-    'U0' => ['Steuerfrei', 'frei', 0, '', ''],
-    'UEU' => ['Verkauf an Firmen in der EU', 'frei', 0, '', ''],
-    'UDR' => ['Verkauf außerhalb der EU', 'frei', 0, '', ''],
+    'E19' => ['Waren aus der EU 19 %', 'eu', 1900, '3120', '3520', '89'],
+    'E7' => ['Waren aus der EU 7 %', 'eu', 700, '3120', '3520', '93'],
+    'D19' => ['Dienstleistung von einer Firma in der EU 19 %', 'empfaenger', 1900, '3130', '3530', '46'],
+    'R19' => ['Rechnung ohne Steuer, Firma außerhalb der EU oder Bauleistung', 'empfaenger', 1900, '3130', '3530', '84'],
+    'U19' => ['Umsatzsteuer 19 %', 'umsatzsteuer', 1900, '', '3500', '81'],
+    'U7' => ['Umsatzsteuer 7 %', 'umsatzsteuer', 700, '', '3510', '86'],
+    'U0' => ['Steuerfrei', 'frei', 0, '', '', '48'],
+    'UEU' => ['Waren an Firmen in der EU', 'frei', 0, '', '', '41'],
+    'UEL' => ['Dienstleistung an Firmen in der EU', 'frei', 0, '', '', '21'],
+    'UDR' => ['Waren nach außerhalb der EU', 'frei', 0, '', '', '43'],
+    'UDL' => ['Dienstleistung an Firmen außerhalb der EU', 'frei', 0, '', '', '45'],
+    'U13' => ['Rechnung ohne Steuer, der Kunde schuldet sie', 'frei', 0, '', '', '60'],
 ];
 const STEUERSCHLUESSEL_AB = '2021-01-01';
 
@@ -168,8 +179,12 @@ function buchkonto_pruefen(int $firma, array $eingaben, ?array $konto): array
         'rolle' => ['Rolle', 'text'],
         'steuer' => ['Steuerschlüssel', 'auswahl', 'optionen' => $kennungen],
         'fremdnummer' => ['Nummer beim Steuerbüro', 'text', 'muster' => ['/^\d{3,9}$/D', 'Bitte 3 bis 9 Ziffern eingeben.']],
+        'feld' => ['Zeile', 'text'],
     ], $eingaben);
     if (!isset($fehler['art'])) {
+        if ($werte['feld'] !== '' && !isset(kontofelder($werte['art'], $werte['rolle'])[$werte['feld']])) {
+            $fehler['feld'] = 'Diese Zeile passt nicht zur Art des Kontos.';
+        }
         if (!in_array($werte['kategorie'], BUCHKONTO_ARTEN[$werte['art']][2], true)) {
             $fehler['kategorie'] = 'Diese Kategorie passt nicht zur Art. Möglich: ' . implode(', ', BUCHKONTO_ARTEN[$werte['art']][2]) . '.';
         }
@@ -240,6 +255,7 @@ function kontenplan_einlesen(int $firma, string $inhalt): array
                 continue;
             }
             $werte['art'] = $art($werte['art']);
+            unset($werte['feld']);
             if ($werte['kategorie'] === '') {
                 $werte['kategorie'] = match ($werte['art']) {
                     'aktiv' => 'Umlaufvermögen', 'passiv' => 'Verbindlichkeiten', 'aufwand' => 'Sonstige Ausgaben', 'verrechnung' => 'Verrechnung',
@@ -305,6 +321,7 @@ function steuerschluessel_pruefen(int $firma, array $eingaben, ?array $schluesse
         'umsatzsteuerkonto' => ['Umsatzsteuerkonto', 'text'],
         'ab' => ['Gilt ab', 'datum', 'pflicht' => true],
         'bis' => ['Gilt bis', 'datum'],
+        'feld' => ['Zeile', 'text'],
     ], $eingaben);
     $art = isset($fehler['art']) ? '' : $werte['art'];
     if (!isset($fehler['satz'])) {
@@ -313,6 +330,9 @@ function steuerschluessel_pruefen(int $firma, array $eingaben, ?array $schluesse
         if ($art !== '' && in_array($art, ['ohne', 'frei'], true) !== ($werte['satz'] === 0)) {
             $fehler['satz'] = $werte['satz'] === 0 ? 'Bitte einen Steuersatz eingeben.' : 'Bei dieser Art gibt es keinen Steuersatz.';
         }
+    }
+    if ($art !== '' && !isset($fehler['satz']) && $werte['feld'] !== '' && (!in_array($art, USTFELDER[$werte['feld']][2] ?? [], true) || (USTFELD_SATZ[$werte['feld']] ?? $werte['satz']) !== $werte['satz'])) {
+        $fehler['feld'] = 'Diese Zeile passt nicht zur Art oder zum Steuersatz.';
     }
     foreach (['vorsteuerkonto' => ['Vorsteuer', ['vorsteuer', 'eu', 'empfaenger']], 'umsatzsteuerkonto' => ['Umsatzsteuer', ['umsatzsteuer', 'eu', 'empfaenger']]] as $feld => [$kategorie, $arten]) {
         $konto = buchkonto_laden($firma, (int) $werte[$feld]);
@@ -367,12 +387,14 @@ function steuerschluessel_speichern(int $firma, ?array $schluessel, array $werte
 function kontenplan_anlegen(int $firma): void
 {
     $ids = ['' => null];
-    foreach (KONTENPLAN as $nummer => [$name, $art, $kategorie, $rolle, $steuer]) {
-        buch_abfrage('INSERT INTO konten (firma, nummer, name, art, kategorie, rolle, steuer) VALUES (?, ?, ?, ?, ?, ?, ?)', [$firma, (string) $nummer, $name, $art, $kategorie, $rolle, $steuer]);
+    foreach (KONTENPLAN as $nummer => $angaben) {
+        [$name, $art, $kategorie, $rolle, $steuer] = $angaben;
+        buch_abfrage('INSERT INTO konten (firma, nummer, name, art, kategorie, rolle, steuer, feld) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [$firma, (string) $nummer, $name, $art, $kategorie, $rolle, $steuer, $angaben[5] ?? '']);
         $ids[$nummer] = (int) buch_db()->lastInsertId();
     }
-    foreach (STEUERSCHLUESSEL as $kennung => [$name, $art, $satz, $vorsteuer, $umsatzsteuer]) {
-        buch_abfrage('INSERT INTO steuerschluessel (firma, kennung, name, art, satz, vorsteuerkonto, umsatzsteuerkonto, ab) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            [$firma, $kennung, $name, $art, $satz, $ids[$vorsteuer], $ids[$umsatzsteuer], STEUERSCHLUESSEL_AB]);
+    foreach (STEUERSCHLUESSEL as $kennung => $angaben) {
+        [$name, $art, $satz, $vorsteuer, $umsatzsteuer] = $angaben;
+        buch_abfrage('INSERT INTO steuerschluessel (firma, kennung, name, art, satz, vorsteuerkonto, umsatzsteuerkonto, ab, feld) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$firma, $kennung, $name, $art, $satz, $ids[$vorsteuer], $ids[$umsatzsteuer], STEUERSCHLUESSEL_AB, $angaben[5] ?? '']);
     }
 }

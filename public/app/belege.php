@@ -152,6 +152,12 @@ function belege_aufraeumen(): void
     if (!buchhaltung_da()) {
         return;
     }
+    // Bankdateien, bei denen niemand die Spalten zugeordnet hat.
+    foreach (glob(daten_pfad('bankdatei-') . '*') ?: [] as $pfad) {
+        if (filemtime($pfad) < time() - 86400) {
+            unlink($pfad);
+        }
+    }
     foreach (glob(belege_ordner('geloescht') . '/*') ?: [] as $pfad) {
         if (filemtime($pfad) < time() - BELEG_GELOESCHT_TAGE * 86400) {
             unlink($pfad);

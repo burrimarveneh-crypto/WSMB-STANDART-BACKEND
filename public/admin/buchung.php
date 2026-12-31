@@ -48,6 +48,7 @@ $zahlung = ($buchung['eingabe']['art'] ?? '') === BUCHUNGSART_ZAHLUNG;
 $formular = '/admin/' . ($zahlung ? 'buchzahlung.php' : 'buchen.php');
 $posten = $zahlung ? posten_laden($firma['id'], $buchung['eingabe']['posten']) : posten_zu_buchung($id);
 $belege = belege_zu_buchung($id);
+$umsaetze = umsaetze_zu_buchung($id);
 $im_eingang = $buchung['storno_zu'] === null ? belege_laden($firma['id'], true, '', 50, 0)[0] : [];
 $doppelt = $fest ? [] : doppelte_rechnungen($firma['id'], $buchung);
 admin_kopf($fest ? 'Buchung ' . $buchung['nummer'] : 'Entwurf', zurueck: ['/admin/' . ($fest ? 'journal.php?jahr=' . $buchung['jahr'] : 'buchhaltung.php'), $fest ? 'Zurück zum Journal' : 'Zurück zur Übersicht'],
@@ -74,6 +75,9 @@ if ($doppelt): ?>
 <?php if ($posten): ?>
         <div><dt><?= $zahlung ? 'Zu Rechnung' : 'Noch offen' ?></dt><dd><a href="/admin/buchzahlung.php?posten=<?= $posten['id'] ?>"><?= $zahlung ? e($posten['nummer'] ?: posten_name($posten)) : betrag_text($posten['offen']) . ' €' ?></a></dd></div>
 <?php endif; ?>
+<?php foreach ($umsaetze as $umsatz): ?>
+        <div><dt>Umsatz der Bank</dt><dd><a href="/admin/bankumsatz.php?id=<?= $umsatz['id'] ?>"><?= tag_text($umsatz['tag']) ?>, <?= betrag_text($umsatz['betrag']) ?> €</a></dd></div>
+<?php endforeach; ?>
         <div><dt>Im Verlauf</dt><dd>Vorgang <?= $id ?></dd></div>
         <div><dt>Angelegt</dt><dd><?= date('d.m.Y, H:i', $buchung['erstellt_am']) ?> Uhr, <?= e($buchung['erstellt_von']) ?></dd></div>
 <?php if ($fest): ?>

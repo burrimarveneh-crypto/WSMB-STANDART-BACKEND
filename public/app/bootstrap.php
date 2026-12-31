@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/voraussetzungen.php';
 
 const PRODUKT = 'WSMB-Digital';
-const VERSION = '0.10.1';
+const VERSION = '0.12.0';
 
 date_default_timezone_set('Europe/Berlin');
 mb_internal_encoding('UTF-8');
@@ -45,6 +45,11 @@ require __DIR__ . '/posten.php';
 require __DIR__ . '/belege.php';
 require __DIR__ . '/erechnung.php';
 require __DIR__ . '/uebernahme.php';
+require __DIR__ . '/bankdatei.php';
+require __DIR__ . '/bank.php';
+require __DIR__ . '/umsatzsteuer.php';
+require __DIR__ . '/anlagen.php';
+require __DIR__ . '/euer.php';
 require __DIR__ . '/mail.php';
 require __DIR__ . '/update.php';
 require __DIR__ . '/seo.php';

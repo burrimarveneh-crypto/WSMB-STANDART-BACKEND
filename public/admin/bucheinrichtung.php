@@ -18,6 +18,7 @@ buch_reiter('bucheinrichtung', $firma); ?>
     ['buchjahre.php', 'termine', 'Geschäftsjahre und Monate', 'Neues Jahr anlegen, Steuer einstellen, Monate sperren und öffnen'],
     ...(darf('rechnungen') ? [['buchuebernahme.php', 'zahlung', 'Rechnungen übernehmen', 'Rechnungen und Zahlungen aus „Zahlung“ als Entwürfe vorschlagen lassen']] : []),
     ['lieferanten.php', 'kunden', 'Lieferanten', 'Anschrift, IBAN und Vorschläge beim Buchen'],
+    ['bankregeln.php', 'einstellungen', 'Regeln für Bankumsätze', 'Wiederkehrendes wie Miete automatisch vorschlagen lassen'],
     ['kontenplan.php', 'buchhaltung', 'Kontenplan', 'Konten anlegen, ändern, abschalten oder einlesen'],
     ['steuerschluessel.php', 'design', 'Steuerschlüssel', 'Steuersätze und ihre Konten'],
     ['buchverlauf.php', 'seiten', 'Verlauf', 'Wer wann was gebucht oder geändert hat'],

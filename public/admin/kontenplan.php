@@ -13,7 +13,7 @@ if ($id !== '' && $id !== 'neu' && !$konto) {
 }
 $fehler = [];
 $problem = null;
-$werte = $konto ?? ['nummer' => '', 'name' => '', 'art' => 'aufwand', 'kategorie' => 'Sonstige Ausgaben', 'rolle' => '', 'steuer' => '', 'fremdnummer' => '', 'aktiv' => 1];
+$werte = $konto ?? ['nummer' => '', 'name' => '', 'art' => 'aufwand', 'kategorie' => 'Sonstige Ausgaben', 'rolle' => '', 'steuer' => '', 'fremdnummer' => '', 'feld' => '', 'aktiv' => 1];
 
 if ($id !== '' && eingabe('aktion') === 'speichern') {
     // Art und Kategorie stehen in einem Feld, damit beide immer zusammenpassen.
@@ -126,6 +126,22 @@ else:
                 <option value="<?= e((string) $kennung) ?>"<?= $werte['steuer'] === (string) $kennung ? ' selected' : '' ?>><?= e($name . ' (' . $kennung . ')') ?></option>
 <?php endforeach; ?>
             </select></div>
+        </div>
+        <div class="feld"><label for="feld">Zeile in der EÜR</label>
+            <select id="feld" name="feld" aria-describedby="feld-hilfe">
+                <option value="">Von selbst</option>
+<?php foreach (['ertrag' => 'Einnahmen', 'aufwand' => 'Ausgaben', 'aktiv' => 'Größere Anschaffungen', 'steuer' => 'Steuerkonten'] as $art => $name): ?>
+                <optgroup label="<?= $name ?>">
+<?php foreach (kontofelder($art, $art === 'aktiv' ? 'anlage' : '') as $feld => $text): ?>
+                    <option value="<?= $feld ?>"<?= $werte['feld'] === (string) $feld && $werte['art'] === $art ? ' selected' : '' ?>><?= e($text) ?></option>
+<?php endforeach; ?>
+                </optgroup>
+<?php endforeach; ?>
+            </select>
+            <p class="hilfe" id="feld-hilfe">„Von selbst“ passt bei normalen Einnahmen, Banken und Schulden. Ausgaben kommen dann zu „Übrige Ausgaben“.</p>
+<?php if (isset($fehler['feld'])): ?>
+            <p class="feldfehler"><?= e($fehler['feld']) ?></p>
+<?php endif; ?>
         </div>
 <?php formularfeld('fremdnummer', 'Nummer beim Steuerbüro', $werte['fremdnummer'], ['fehler' => $fehler['fremdnummer'] ?? null, 'hilfe' => 'Freiwillig. Zum Beispiel die Nummer in SKR03 oder SKR04, für die spätere Übergabe.']);
     if ($konto) {

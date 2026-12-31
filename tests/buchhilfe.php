@@ -44,7 +44,7 @@ function testfirma(string $name, array $jahr): array
         foreach ($angaben['zeilen'] ?? [] as $i => [$konto, $soll, $haben, $steuer]) {
             $angaben['zeilen'][$i] = ['konto' => $k[$konto], 'soll' => $soll, 'haben' => $haben, 'steuer' => $s[$steuer], 'text' => ''];
         }
-        [$id, $fehler] = buchung_speichern($firma, null, ['art' => $art, 'datum' => $tag, 'belegdatum' => $tag, 'belegnummer' => 'B-' . $nr, 'text' => 'Beispiel ' . $nr] + $angaben, 'test-' . $firma . '-' . $nr);
+        [$id, $fehler] = buchung_speichern($firma, null, ['art' => $art, 'datum' => $tag, 'belegdatum' => $tag] + $angaben + ['belegnummer' => 'B-' . $nr, 'text' => 'Beispiel ' . $nr], 'test-' . $firma . '-' . $nr);
         if ($fehler) {
             return $fehler;
         }

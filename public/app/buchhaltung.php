@@ -103,15 +103,16 @@ function firma_loeschen(int $firma): void
         }
         verlauf_schreiben($firma, 'Firma gelöscht', 'Firma', ['name' => buchfirmen()[$firma]['name']]);
         $ablagen = buch_abfrage('SELECT ablage FROM belege WHERE firma = ?', [$firma])->fetchAll(PDO::FETCH_COLUMN);
-        foreach (['belegzuordnung', 'ausgleich', 'zeilen'] as $tabelle) {
+        foreach (['belegzuordnung', 'umsatzbuchungen', 'ausgleich', 'zeilen'] as $tabelle) {
             buch_abfrage('DELETE FROM ' . $tabelle . ' WHERE buchung IN (SELECT id FROM buchungen WHERE firma = ?)', [$firma]);
         }
-        foreach (['posten', 'uebernommen', 'uebernahmen', 'belege', 'lieferanten'] as $tabelle) {
+        foreach (['posten', 'uebernommen', 'uebernahmen', 'belege', 'lieferanten', 'bankregeln'] as $tabelle) {
             buch_abfrage('DELETE FROM ' . $tabelle . ' WHERE firma = ?', [$firma]);
         }
         buch_abfrage('DELETE FROM buchungen WHERE firma = ?', [$firma]);
+        buch_abfrage('DELETE FROM bankstaende WHERE konto IN (SELECT id FROM konten WHERE firma = ?)', [$firma]);
         buch_abfrage('DELETE FROM monate WHERE jahr IN (SELECT id FROM jahre WHERE firma = ?)', [$firma]);
-        foreach (['jahre WHERE firma', 'steuerschluessel WHERE firma', 'konten WHERE firma', 'firmen WHERE id'] as $tabelle) {
+        foreach (['umsaetze WHERE firma', 'bankdateien WHERE firma', 'bankkonten WHERE firma', 'jahre WHERE firma', 'steuerschluessel WHERE firma', 'konten WHERE firma', 'firmen WHERE id'] as $tabelle) {
             buch_abfrage('DELETE FROM ' . $tabelle . ' = ?', [$firma]);
         }
         array_map(beleg_weglegen(...), $ablagen);
@@ -621,6 +622,11 @@ function journal(int $firma, array $filter, int $anzahl, int $ab): array
     }
     [$alle, $soll, $haben] = array_values(buch_abfrage('SELECT (SELECT COUNT(*) FROM buchungen WHERE ' . $wo . '), SUM(soll), SUM(haben) FROM zeilen WHERE buchung IN (SELECT id FROM buchungen WHERE ' . $wo . ')', [...$werte, ...$werte])->fetch(PDO::FETCH_NUM));
     return [$buchungen, $alle, (int) $soll, (int) $haben];
+}
+
+function buchentwuerfe_zahl(int $firma, string $von, string $bis): int
+{
+    return (int) buch_abfrage("SELECT COUNT(*) FROM buchungen WHERE firma = ? AND status = 'entwurf' AND datum BETWEEN ? AND ?", [$firma, $von, $bis])->fetchColumn();
 }
 
 function buchentwuerfe(int $firma): array

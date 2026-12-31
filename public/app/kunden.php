@@ -281,6 +281,9 @@ function auskunft_html(array $kunde, array $anfragen, array $dateien): string
     foreach (buchhaltung_da() ? posten_zu_kunde($kunde['id']) : [] as $posten) {
         $html .= '<h2>Buchung in der Buchhaltung</h2>' . $zeilen(['Rechnung' => $posten['nummer'], 'Name' => $posten['name'], 'Text' => $posten['text'], 'Datum' => tag_text($posten['datum']), 'Betrag' => euro($posten['betrag']), 'Offen' => euro($posten['offen'])]);
     }
+    foreach (buchhaltung_da() ? umsaetze_zu_kunde($kunde['id']) : [] as $umsatz) {
+        $html .= '<h2>Umsatz auf dem Bankkonto</h2>' . $zeilen(['Datum' => tag_text($umsatz['tag']), 'Betrag' => euro($umsatz['betrag']), 'Name' => $umsatz['name'], 'IBAN' => iban_text($umsatz['iban']), 'Verwendungszweck' => $umsatz['zweck']]);
+    }
     foreach (abfrage("SELECT einzuege.*, titel FROM einzuege JOIN vertraege ON vertraege.id = vertrag WHERE kunde = ? AND mittel <> ''", [$kunde['id']]) as $einzug) {
         $html .= '<h2>Zahlungsart</h2>' . $zeilen(['Vertrag' => $einzug['titel'], 'Zahlungsart' => einzug_text($einzug), 'Eingerichtet' => $datum($einzug['eingerichtet_am']), 'Zahlungsdienstleister' => 'Stripe, dort als ' . stripe_kunde($kunde['id'], $einzug['konto'])]);
     }

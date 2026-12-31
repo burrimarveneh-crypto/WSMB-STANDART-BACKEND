@@ -47,7 +47,8 @@ function erechnung_lesen(string $pfad, string $endung): ?array
     return null;
 }
 
-function erechnung_auswerten(string $xml): ?array
+/** Lädt XML von Fremden. null: nicht lesbar oder mit eigenen Definitionen. */
+function fremdes_xml(string $xml): ?DOMDocument
 {
     // UTF-16 und Ähnliches könnte einen DOCTYPE verstecken.
     if ($xml === '' || str_contains($xml, "\0") || stripos($xml, '<!DOCTYPE') !== false || stripos($xml, '<!ENTITY') !== false
@@ -59,7 +60,12 @@ function erechnung_auswerten(string $xml): ?array
     $klappt = $dom->loadXML($xml, LIBXML_NONET | LIBXML_COMPACT);
     libxml_clear_errors();
     libxml_use_internal_errors($frueher);
-    if (!$klappt || $dom->doctype !== null) {
+    return $klappt && $dom->doctype === null ? $dom : null;
+}
+
+function erechnung_auswerten(string $xml): ?array
+{
+    if (!($dom = fremdes_xml($xml))) {
         return null;
     }
     $xpath = new DOMXPath($dom);

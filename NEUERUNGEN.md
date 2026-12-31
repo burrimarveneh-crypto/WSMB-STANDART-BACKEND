@@ -2,6 +2,21 @@
 
 Das Backend zeigt diese Punkte vor einem Update an. Pro Version ein Abschnitt, die neueste oben, jeder Punkt in einer Zeile.
 
+## 0.12.0
+- Neu in der Buchhaltung: „Auswertungen“ mit Umsatzsteuer, Gewinn, Einnahmenüberschussrechnung und Anschaffungen.
+- Umsatzsteuer: Das Backend rechnet die Werte für jede Voranmeldung aus, mit den Kennzahlen des Formulars. Du tippst sie in ELSTER ein und vermerkst die Abgabe. Ändert sich danach etwas, siehst du es.
+- Gewinn: Einnahmen und Ausgaben für jeden Zeitraum, daneben das Vorjahr. Hinter jeder Zahl stehen die Buchungen.
+- Einnahmenüberschussrechnung: geordnet wie die Anlage EÜR. Es zählt, wann Geld geflossen ist.
+- Anschaffungen: Das Backend rechnet die Abschreibungen aus und legt sie als Entwürfe an.
+- Neue Steuerschlüssel trennen Waren und Dienstleistungen im Ausland, denn sie stehen in verschiedenen Zeilen. Hast du die alten schon benutzt, zeigt dir die Umsatzsteuer, was noch festzulegen ist.
+
+## 0.11.0
+- Neu in der Buchhaltung: „Bank“. Du lädst die Umsätze bei deiner Bank herunter und liest sie ein, als CAMT oder CSV. Was schon da ist, wird übersprungen.
+- Das Backend sucht zu jedem Umsatz die passende Rechnung oder Buchung und schlägt sie vor. Sichere Vorschläge übernimmst du mit einem Klick, daraus werden Entwürfe.
+- Für Wiederkehrendes wie Miete oder Kontogebühren legst du Regeln an.
+- Ein Vergleich zeigt, ob der Kontostand der Bank zu deiner Buchhaltung passt.
+- Eine Überweisung, die schon über die Bank gebucht ist, kommt aus „Zahlung“ nicht noch einmal. Umgekehrt siehst du, welche Rechnungen laut Bank bezahlt, dort aber noch offen sind.
+
 ## 0.10.1
 - Die Buchhaltung aus 0.10.0 ließ sich nicht einrichten, weil im Update zwei Dateien fehlten. Sie sind jetzt dabei. Alles andere war nicht betroffen.
 
