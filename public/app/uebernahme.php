@@ -141,7 +141,7 @@ function uebernahme_konto(array $regel): array
                 uebernahme_merken($firma, $schluessel, null, 'Test ohne echtes Geld');
                 continue;
             }
-            if ($schon_gebucht = uebernahme_aus_bank($firma, $rechnung['nummer'], $zahlung)) {
+            if ($schon_gebucht = uebernahme_aus_bank($firma, $rechnung, $zahlung)) {
                 uebernahme_merken($firma, $schluessel, $schon_gebucht);
                 continue;
             }
@@ -156,10 +156,10 @@ function uebernahme_konto(array $regel): array
 }
 
 /** Die Buchung zu einer Überweisung, die schon über einen Umsatz der Bank gebucht und noch keiner Zahlung zugeordnet ist. */
-function uebernahme_aus_bank(int $firma, string $nummer, array $zahlung): ?int
+function uebernahme_aus_bank(int $firma, array $rechnung, array $zahlung): ?int
 {
-    $posten = $zahlung['stripe_id'] !== '' || $zahlung['art'] === 'Bar' ? null : uebernahme_posten($firma, $nummer);
-    return $posten ? (buch_abfrage('SELECT z.id FROM ' . AUSGLEICH_GILT . ' AND posten = ? AND ausgleich.betrag = ? AND EXISTS (SELECT 1 FROM umsatzbuchungen WHERE buchung = z.id) AND NOT EXISTS (SELECT 1 FROM uebernommen WHERE buchung = z.id) ORDER BY z.id',
+    $posten = $zahlung['stripe_id'] !== '' || $zahlung['art'] === 'Bar' ? null : uebernahme_posten($firma, $rechnung['nummer'], $rechnung['summe']);
+    return is_array($posten) ? (buch_abfrage('SELECT z.id FROM ' . AUSGLEICH_GILT . ' AND posten = ? AND ausgleich.betrag = ? AND EXISTS (SELECT 1 FROM umsatzbuchungen WHERE buchung = z.id) AND NOT EXISTS (SELECT 1 FROM uebernommen WHERE buchung = z.id) ORDER BY z.id',
         [$posten['id'], $zahlung['betrag']])->fetchColumn() ?: null) : null;
 }
 
@@ -174,9 +174,22 @@ function zahlung_ist_test(array $zahlung): bool
 }
 
 /** Der Posten zu einer ausgestellten Rechnung, egal ob übernommen oder von Hand gebucht. */
-function uebernahme_posten(int $firma, string $nummer): ?array
+function uebernahme_posten(int $firma, string $nummer, int $summe): array|string|null
 {
-    return buch_abfrage(POSTEN_SQL . " AND posten.firma = ? AND posten.art = 'forderung' AND posten.nummer = ? ORDER BY posten.id DESC", [$firma, $nummer])->fetch() ?: null;
+    $offene = buch_abfrage(POSTEN_SQL . " AND posten.firma = ? AND posten.art = 'forderung' AND (posten.nummer = ? OR posten.buchung = (SELECT buchung FROM uebernommen WHERE firma = posten.firma AND schluessel = ?))",
+        [$firma, $nummer, 'rechnung:' . $nummer])->fetchAll();
+    $eigene = buch_abfrage('SELECT buchung FROM uebernommen WHERE firma = ? AND schluessel = ?', [$firma, 'rechnung:' . $nummer])->fetchColumn();
+    foreach ($offene as $posten) {
+        if ($posten['buchung'] === $eigene) {
+            return $posten;
+        }
+    }
+    return match (true) {
+        !$offene => null,
+        count($offene) > 1 => 'Unter der Nummer ' . $nummer . ' sind hier mehrere Rechnungen gebucht. Buche es von Hand bei der richtigen.',
+        $offene[0]['betrag'] !== $summe => 'Unter der Nummer ' . $nummer . ' ist hier eine Rechnung mit einem anderen Betrag gebucht. Buche es von Hand bei der richtigen.',
+        default => $offene[0],
+    };
 }
 
 /** Konto für die Einnahme und Steuerschlüssel zum Satz einer Rechnung. */
@@ -196,7 +209,10 @@ function uebernahme_rechnung(array $regel, array $rechnung): array|string
     $eingabe = ['datum' => $rechnung['datum'], 'belegdatum' => $rechnung['datum'], 'belegnummer' => $rechnung['nummer']];
     if ($rechnung['storno_zu']) {
         $nummer = $inhalt['storno']['nummer'];
-        $posten = uebernahme_posten($regel['firma'], $nummer);
+        $posten = uebernahme_posten($regel['firma'], $nummer, -$rechnung['summe']);
+        if (is_string($posten)) {
+            return $posten;
+        }
         return $posten ? ['art' => BUCHUNGSART_ZAHLUNG, 'text' => mb_substr('Storno der Rechnung ' . $nummer . ', ' . $name, 0, 180), 'posten' => $posten['id'], 'geldkonto' => 0, 'betrag' => 0, 'abzug' => -$rechnung['summe'], 'rueck' => false] + $eingabe
             : 'Die Rechnung ' . $nummer . ' ist hier nicht gebucht.';
     }
@@ -219,11 +235,15 @@ function uebernahme_zahlung(array $regel, array $rechnung, array $zahlung): arra
     $eingabe = ['datum' => $zahlung['tag'], 'belegdatum' => $zahlung['tag'], 'belegnummer' => $rechnung['nummer'], 'betrag' => abs($zahlung['betrag']),
         'text' => mb_substr(($rueck ? ($zahlung['art'] === 'Von der Bank zurückgeholt' ? 'Zurückgeholt' : 'Rückzahlung') : 'Zahlung') . ' zu Rechnung ' . $rechnung['nummer'] . ', ' . $name, 0, 180),
         'geldkonto' => $regel[$zahlung['stripe_id'] !== '' ? 'unterwegs' : ($zahlung['art'] === 'Bar' ? 'kasse' : 'bank')]];
-    if ($posten = uebernahme_posten($regel['firma'], $rechnung['nummer'])) {
+    $posten = uebernahme_posten($regel['firma'], $rechnung['nummer'], $rechnung['summe']);
+    if (is_string($posten)) {
+        return $posten;
+    }
+    if ($posten) {
         return ['art' => BUCHUNGSART_ZAHLUNG, 'posten' => $posten['id'], 'abzug' => 0, 'rueck' => $rueck] + $eingabe;
     }
     // Eine Rechnung von vor dem ersten Tag: Wo erst die Zahlung zählt, ist das jetzt die Einnahme. Sonst stand sie schon in den alten Büchern.
-    $jahr = buch_abfrage('SELECT * FROM jahre WHERE firma = ? AND ? BETWEEN beginn AND ende', [$regel['firma'], $zahlung['tag']])->fetch();
+    $jahr = buchmonat_zum_tag($regel['firma'], $zahlung['tag']);
     if ($rechnung['datum'] < $regel['ab'] && !$rueck && $jahr && $jahr['gewinn'] === 'euer' && ($jahr['versteuerung'] === 'ist' || $jahr['umsatzsteuer'] === 'klein')) {
         return ['art' => 'einnahme'] + $eingabe + uebernahme_erloes($regel, $rechnung['inhalt']['satz'], $zahlung['tag']);
     }

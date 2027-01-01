@@ -68,6 +68,8 @@ function abschluss_punkte(int $firma, array $jahr): array
     $abschreibungen = count(array_filter(anlagen_jahr($firma, $jahr), fn (array $eintrag): bool => $eintrag['fehlt']));
     $dazu(false, 'Anschaffungen und Abschreibungen', !$fehlend && !$abschreibungen, implode(' ', array_filter([
         $fehlend ? $anzahl($fehlend, 'Ein Kauf fehlt', 'Käufe fehlen') . ' in der Liste der Anschaffungen.' : '', $abschreibungen ? $anzahl($abschreibungen, 'Eine Abschreibung fehlt', 'Abschreibungen fehlen') . '.' : ''])), 'anschaffungen.php?jahr=' . $jahr['id']);
+    $minus = array_filter(anlagen_jahr($firma, $jahr), fn (array $eintrag): bool => $eintrag['ende'] < 0);
+    $dazu(false, 'Buchwerte', !$minus, 'Bei ' . implode(', ', array_map(fn (array $eintrag): string => '„' . $eintrag['anlage']['name'] . '“', $minus)) . ' ist mehr abgeschrieben, als es gekostet hat. Meist wurde der Preis später gemindert. Frage dein Steuerbüro.', 'anschaffungen.php?jahr=' . $jahr['id']);
     $offen = $unklar = 0;
     for ($kalender = (int) substr($jahr['beginn'], 0, 4); $kalender <= (int) substr($jahr['ende'], 0, 4); $kalender++) {
         foreach (ustuebersicht($firma, $kalender) as $schluessel => $zeit) {
@@ -75,7 +77,7 @@ function abschluss_punkte(int $firma, array $jahr): array
                 continue;
             }
             // Kleinunternehmer melden nur, wenn sie etwas schulden.
-            $offen += $zeit['stand']['offen'] && ($jahr['umsatzsteuer'] === 'normal' || $zeit['zahllast'] !== 0) ? 1 : 0;
+            $offen += $zeit['stand']['offen'] && ((buchmonat_zum_tag($firma, $zeit['bis'])['umsatzsteuer'] ?? 'normal') === 'normal' || $zeit['zahllast'] !== 0) ? 1 : 0;
             $unklar += $zeit['unklar'];
         }
     }

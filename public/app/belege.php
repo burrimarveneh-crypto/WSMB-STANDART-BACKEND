@@ -239,13 +239,44 @@ function lieferant_loeschen(int $firma, array $lieferant): void
     });
 }
 
-/** Andere gültige Buchungen mit derselben Belegnummer vom selben Lieferanten: Vielleicht ist die Rechnung schon gebucht. */
-function doppelte_rechnungen(int $firma, array $buchung): array
+/** Belegnummer zum Vergleichen: „RE-7“, „re 7“ und „RE7“ sind dieselbe. Ohne Ziffer ist es keine Rechnungsnummer. */
+function belegnummer_schlicht(string $nummer): string
 {
-    $von = $buchung['eingabe']['lieferant'] ?? null;
-    if ($von === null || $buchung['belegnummer'] === '') {
+    $nummer = mb_strtoupper((string) preg_replace('/[^\p{L}\p{N}]+/u', '', $nummer));
+    return preg_match('/\d/', $nummer) === 1 ? $nummer : '';
+}
+
+/** Alle gültigen Rechnungen einer Firma nach Belegnummer, auch Entwürfe: [Nummer => [['id', 'art', 'lieferant', 'name', 'betrag'], …]]. */
+function rechnungsnummern(int $firma): array
+{
+    $nummern = [];
+    foreach (buch_abfrage("SELECT * FROM (SELECT id, belegnummer, json_extract(eingabe, '$.art') AS art, json_extract(eingabe, '$.lieferant') AS lieferant, COALESCE(json_extract(eingabe, '$.name'), '') AS name,
+            (SELECT SUM(soll) FROM zeilen WHERE buchung = b.id) AS betrag FROM buchungen AS b WHERE firma = ? AND belegnummer <> '' AND storno_zu IS NULL AND NOT EXISTS (SELECT 1 FROM buchungen AS s WHERE s.storno_zu = b.id))
+            WHERE art IN ('einnahme', 'ausgabe', 'fach') ORDER BY id", [$firma]) as $eine) {
+        if (($nummer = belegnummer_schlicht($eine['belegnummer'])) !== '') {
+            $nummern['n' . $nummer][] = $eine;
+        }
+    }
+    return $nummern;
+}
+
+/**
+ * Andere gültige Buchungen, hinter denen dieselbe Rechnung stecken kann. Eigene Rechnungsnummern gibt es nur einmal, bei Ausgaben
+ * muss auch der Lieferant passen oder, wenn er irgendwo fehlt, der Betrag.
+ */
+function doppelte_rechnungen(int $firma, array $buchung, ?array $nummern = null): array
+{
+    $gleiche = ($nummer = belegnummer_schlicht($buchung['belegnummer'])) === '' ? [] : ($nummern ?? rechnungsnummern($firma))['n' . $nummer] ?? [];
+    $diese = current(array_filter($gleiche, fn (array $eine): bool => $eine['id'] === $buchung['id']));
+    if (!$diese) {
         return [];
     }
-    $andere = buch_abfrage(BUCHUNG_SQL . ' WHERE firma = ? AND belegnummer = ? AND id <> ? AND storno_zu IS NULL', [$firma, $buchung['belegnummer'], $buchung['id']])->fetchAll();
-    return array_values(array_filter($andere, fn (array $eine): bool => $eine['storniert_von'] === null && (json_decode($eine['eingabe'], true)['lieferant'] ?? null) === $von));
+    $name = fn (array $eine): string => mb_strtolower(trim($eine['name']));
+    return array_values(array_filter($gleiche, fn (array $eine): bool => $eine['id'] !== $diese['id'] && match (true) {
+        $eine['art'] !== $diese['art'] && !in_array('fach', [$eine['art'], $diese['art']], true) => false,
+        $eine['art'] === 'einnahme' && $diese['art'] === 'einnahme' => true,
+        $eine['lieferant'] !== null && $diese['lieferant'] !== null => $eine['lieferant'] === $diese['lieferant'],
+        $name($eine) !== '' && $name($diese) !== '' => $name($eine) === $name($diese),
+        default => $eine['betrag'] === $diese['betrag'],
+    }));
 }

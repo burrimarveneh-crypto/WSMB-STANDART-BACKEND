@@ -17,11 +17,11 @@ const BANK_TAGE = 30;
 
 /* ---------- Bankkonten ---------- */
 
-/** Konten der Firma, die eine Bank führt: alle mit der Rolle „geld“ außer der Kasse. Dazu iban und spalten, wenn schon etwas eingelesen ist. */
+/** Konten der Firma, die eine Bank führt: alle mit der Rolle „geld“ außer der Kasse. „Sparkasse“ ist keine. Dazu iban und spalten, wenn schon etwas eingelesen ist. */
 function bankkonten(int $firma): array
 {
     return array_column(buch_abfrage("SELECT konten.*, COALESCE(iban, '') AS iban, COALESCE(spalten, '') AS spalten, bankkonten.konto IS NOT NULL AS benutzt FROM konten LEFT JOIN bankkonten ON bankkonten.konto = konten.id
-        WHERE konten.firma = ? AND (bankkonten.konto IS NOT NULL OR (rolle = 'geld' AND aktiv = 1 AND name NOT LIKE '%kasse%')) ORDER BY bankkonten.konto IS NULL, nummer", [$firma])->fetchAll(), null, 'id');
+        WHERE konten.firma = ? AND (bankkonten.konto IS NOT NULL OR (rolle = 'geld' AND aktiv = 1 AND REPLACE(REPLACE(LOWER(name), 'sparkasse', ''), 'raiffeisenkasse', '') NOT LIKE '%kasse%')) ORDER BY bankkonten.konto IS NULL, nummer", [$firma])->fetchAll(), null, 'id');
 }
 
 /** $werte: iban oder spalten. */
@@ -335,12 +335,12 @@ function rechnungsnummer_muster(string $nummer): ?string
     return '/' . (ctype_digit($zeichen[0]) ? '(?<![0-9])' : '') . implode('[^a-z0-9]*', str_split($zeichen)) . (ctype_digit(substr($zeichen, -1)) ? '(?![0-9])' : '') . '/i';
 }
 
-/** Die Wörter eines Namens, auf die es ankommt, höchstens drei. */
-function namensworte(string $name): array
+/** Die Wörter eines Namens, auf die es ankommt, höchstens $anzahl. */
+function namensworte(string $name, int $anzahl = 3): array
 {
     $worte = preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
     $worte = array_map(bank_vergleichstext(...), array_diff($worte, ['gmbh', 'mbh', 'ag', 'kg', 'ug', 'ohg', 'gbr', 'co', 'ev', 'eg', 'und', 'der', 'die', 'das', 'dr', 'herr', 'frau', 'haftungsbeschränkt', 'inh', 'inc', 'ltd']));
-    return array_slice(array_values(array_filter($worte, fn (string $wort): bool => strlen($wort) >= 3)), 0, 3);
+    return array_slice(array_values(array_filter($worte, fn (string $wort): bool => strlen($wort) >= 3)), 0, $anzahl);
 }
 
 /** Alles, womit Umsätze eines Kontos verglichen werden. Einmal für die ganze Liste laden. */
@@ -389,6 +389,7 @@ function umsatz_vorschlaege(array $kontext, array $umsatz): array
 
     // Offene Rechnungen. Die Richtung sagt, was das Geld ausgleichen kann.
     $genannt = [];
+    $erwartet = false;
     $richtige = array_filter($kontext['posten'], fn (array $p): bool => (($p['art'] === 'forderung') === ($rest > 0)) === ($p['offen'] > 0));
     $genaue = count(array_filter($richtige, fn (array $p): bool => abs($p['offen']) === $betrag));
     foreach ($richtige as $p) {
@@ -398,6 +399,7 @@ function umsatz_vorschlaege(array $kontext, array $umsatz): array
         if ($nummer) {
             $genannt[$p['id']] = $offen;
         }
+        $erwartet = $erwartet || $nummer || $person;
         $skonto = $p['offen'] > 0 && $p['betrag'] > 0 && $betrag < $offen && $offen - $betrag <= intdiv($offen * 3, 100) + 1;
         if (!$nummer && !($offen === $betrag) && !($person && $skonto)) {
             continue;
@@ -426,7 +428,8 @@ function umsatz_vorschlaege(array $kontext, array $umsatz): array
             continue;
         }
         $konto = $kontext['konten'][$regel['konto']];
-        $dazu(70, true, 'regel-' . $regel['id'], $regel['text'], 'Nach deiner Regel auf ' . $konto['name'], ['eingabe' => bank_eingabe($kontext, $umsatz, $regel['art'], $konto, $regel['steuer'], $regel['text'], $regel['art'] === 'ausgabe' ? $lieferant : false)]);
+        // Wartet noch eine Rechnung von demselben, würde die Regel ihre Kosten vielleicht ein zweites Mal buchen.
+        $dazu($erwartet ? 30 : 70, !$erwartet, 'regel-' . $regel['id'], $regel['text'], ($erwartet ? 'Nur wenn es keine der offenen Rechnungen ist: nach deiner Regel auf ' : 'Nach deiner Regel auf ') . $konto['name'], ['eingabe' => bank_eingabe($kontext, $umsatz, $regel['art'], $konto, $regel['steuer'], $regel['text'], $regel['art'] === 'ausgabe' ? $lieferant : false)]);
         break;
     }
     if ($lieferant && $lieferant['konto'] !== null && $kontext['konten'][$lieferant['konto']]['aktiv']) {

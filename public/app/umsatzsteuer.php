@@ -227,7 +227,7 @@ function posten_mit_zeilen(array $posten): array
     foreach (array_chunk(array_unique(array_filter($posten)), 500) as $teil) {
         $platz = implode(', ', array_fill(0, count($teil), '?'));
         $zeilen = buchungszeilen_laden('SELECT buchung FROM posten WHERE id IN (' . $platz . ')', $teil);
-        foreach (buch_abfrage('SELECT posten.*, versteuerung FROM posten JOIN buchungen ON buchungen.id = posten.buchung JOIN jahre ON jahre.id = buchungen.jahr WHERE posten.id IN (' . $platz . ')', $teil) as $eintrag) {
+        foreach (buch_abfrage('SELECT posten.*, ' . MONAT_STEUER . ' FROM posten JOIN buchungen ON buchungen.id = posten.buchung JOIN monate ON monate.id = buchungen.monat JOIN jahre ON jahre.id = monate.jahr WHERE posten.id IN (' . $platz . ')', $teil) as $eintrag) {
             $rechnungen[$eintrag['id']] = $eintrag + ['zeilen' => array_values(array_filter($zeilen[$eintrag['buchung']], fn (array $zeile): bool => $zeile['konto'] !== $eintrag['konto']))];
         }
     }

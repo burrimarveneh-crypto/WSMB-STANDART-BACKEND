@@ -88,7 +88,7 @@ else:
     <?= buch_felder($firma) ?>
     <fieldset class="karte"><legend><?= $konto ? e($konto['nummer'] . ' ' . $konto['name']) : 'Neues Konto' ?></legend>
 <?php if ($benutzt): ?>
-        <p class="hilfe">Mit diesem Konto wurde schon gebucht. Nummer und Art stehen deshalb fest. Der Name in alten Buchungen ändert sich nicht.</p>
+        <p class="hilfe">Mit diesem Konto wurde schon gebucht. Nummer, Art und Verwendung stehen deshalb fest. Der Name in alten Buchungen ändert sich nicht.</p>
 <?php endif; ?>
         <div class="nebeneinander">
 <?php formularfeld('nummer', 'Nummer', $werte['nummer'], ['pflicht' => true, 'fehler' => $fehler['nummer'] ?? null]);

@@ -34,7 +34,7 @@ ok "Buchungen hinter einer Zeile" "$(req u '/admin/umsatzsteuer.php?zeit=2025-Q1
 melden(){ req $1 '/admin/umsatzsteuer.php?zeit=2025-Q1' -d "csrf=$2&firma=1&aktion=abgegeben&gesehen=$3"; }
 req m '/admin/umsatzsteuer.php?zeit=2025-Q1' >/dev/null; G=$(grep -o 'name="gesehen" value="[^"]*"' "$T/out" | cut -d'"' -f4)
 ok "Abgegeben: nur mit Recht, nur mit gesehenen Werten" "$(melden u $tu $G)$(melden m falsch $G)$(melden m $tm x)$(hat 'gerade geändert')$(melden m $tm $G)$(sq 'select zeitraum,wer from ustmeldungen')$(req u '/admin/umsatzsteuer.php?jahr=2025')$(hat 'Abgegeben')" "403 403 200 ja303 /admin/umsatzsteuer.php?jahr=20252025-Q1,mia@example.com200 ja"
-ok "danach geaendert" "$(req m /admin/buchung.php?id=6 -d "csrf=$tm&firma=1&aktion=festschreiben" >/dev/null)$(req u '/admin/umsatzsteuer.php?zeit=2025-Q1')$(hat 'berichtigte Anmeldung')" "200 ja"
+ok "danach geaendert" "$(req m /admin/buchung.php?id=6 -d "csrf=$tm&firma=1&aktion=festschreiben&stand=$(curl -s -b "$T/m.txt" "$B/admin/buchung.php?id=6" | grep -o 'name="stand" value="[^"]*"' | cut -d'"' -f4)" >/dev/null)$(req u '/admin/umsatzsteuer.php?zeit=2025-Q1')$(hat 'berichtigte Anmeldung')" "200 ja"
 ang(){ req $1 '/admin/umsatzsteuer.php?jahr=2025' -d "csrf=$2&firma=1&aktion=angaben&$3"; }
 ok "Angaben nur die Leitung" "$(ang m $tm 'turnus=monat')$(ang k $tk 'turnus=x')$(ang k $tk 'turnus=monat&dauerfrist=1&sonder=x')$(hat 'Betrag wie 150,00')$(ang k $tk 'turnus=monat&dauerfrist=1&sonder=50')$(sq 'select jahr,turnus,dauerfrist,sonder from ustangaben')" "403 200 200 ja303 /admin/umsatzsteuer.php?jahr=20252025,monat,1,5000"
 KAUF="id=neu&kauf=3&konto=$(ko 1400)"

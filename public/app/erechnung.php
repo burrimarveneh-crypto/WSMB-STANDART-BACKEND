@@ -10,7 +10,7 @@ const ERECHNUNG_MAX = 10 * 1024 * 1024;
 
 /**
  * Gibt null zurück, wenn es keine lesbare E-Rechnung ist, sonst: name, anschrift, ustid, iban, nummer, datum, faellig, gutschrift,
- * brutto (Cent), waehrung und steuern [[Kategorie, Satz in Hundertstel Prozent, Netto, Steuer], …].
+ * brutto (Cent), waehrung, an (Name des Empfängers) und steuern [[Kategorie, Satz in Hundertstel Prozent, Netto, Steuer], …].
  */
 function erechnung_lesen(string $pfad, string $endung): ?array
 {
@@ -97,7 +97,7 @@ function erechnung_auswerten(string $xml): ?array
         }
         $daten = ['name' => $text('PartyLegalEntity/RegistrationName', $von) ?: $text('PartyName/Name', $von), 'ustid' => $ustid, 'iban' => $text('PaymentMeans/PayeeFinancialAccount/ID'),
             'anschrift' => [$text('PostalAddress/StreetName', $von), trim($text('PostalAddress/PostalZone', $von) . ' ' . $text('PostalAddress/CityName', $von)), $text('PostalAddress/Country/IdentificationCode', $von)],
-            'nummer' => $text('ID'), 'datum' => $tag($text('IssueDate')), 'faellig' => $tag($text('DueDate') ?: $text('PaymentMeans/PaymentDueDate')),
+            'an' => $text('AccountingCustomerParty/Party/PartyLegalEntity/RegistrationName') ?: $text('AccountingCustomerParty/Party/PartyName/Name'), 'nummer' => $text('ID'), 'datum' => $tag($text('IssueDate')), 'faellig' => $tag($text('DueDate') ?: $text('PaymentMeans/PaymentDueDate')),
             'gutschrift' => $art === 'CreditNote' || $text('InvoiceTypeCode') === '381', 'waehrung' => $text('DocumentCurrencyCode'), 'brutto' => $cent($text('LegalMonetaryTotal/TaxInclusiveAmount'))];
         $steuern = array_map(fn (DOMNode $teil): array => [$text('TaxCategory/ID', $teil), $satz($text('TaxCategory/Percent', $teil)), $cent($text('TaxableAmount', $teil)), $cent($text('TaxAmount', $teil))], $alle('TaxTotal/TaxSubtotal'));
     } elseif ($art === 'CrossIndustryInvoice') {
@@ -109,7 +109,7 @@ function erechnung_auswerten(string $xml): ?array
         }
         $daten = ['name' => $text('Name', $von), 'ustid' => $text('SpecifiedTaxRegistration/ID[@schemeID="VA"]', $von), 'iban' => $text($zahlung . '/SpecifiedTradeSettlementPaymentMeans/PayeePartyCreditorFinancialAccount/IBANID'),
             'anschrift' => [$text('PostalTradeAddress/LineOne', $von), trim($text('PostalTradeAddress/PostcodeCode', $von) . ' ' . $text('PostalTradeAddress/CityName', $von)), $text('PostalTradeAddress/CountryID', $von)],
-            'nummer' => $text('ExchangedDocument/ID'), 'datum' => $tag($text('ExchangedDocument/IssueDateTime/DateTimeString')), 'faellig' => $tag($text($zahlung . '/SpecifiedTradePaymentTerms/DueDateDateTime/DateTimeString')),
+            'an' => $text('SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/BuyerTradeParty/Name'), 'nummer' => $text('ExchangedDocument/ID'), 'datum' => $tag($text('ExchangedDocument/IssueDateTime/DateTimeString')), 'faellig' => $tag($text($zahlung . '/SpecifiedTradePaymentTerms/DueDateDateTime/DateTimeString')),
             'gutschrift' => $text('ExchangedDocument/TypeCode') === '381', 'waehrung' => $text($zahlung . '/InvoiceCurrencyCode'), 'brutto' => $cent($text($zahlung . '/SpecifiedTradeSettlementHeaderMonetarySummation/GrandTotalAmount'))];
         $steuern = array_map(fn (DOMNode $teil): array => [$text('CategoryCode', $teil), $satz($text('RateApplicablePercent', $teil)), $cent($text('BasisAmount', $teil)), $cent($text('CalculatedAmount', $teil))], $alle($zahlung . '/ApplicableTradeTax'));
     } else {
@@ -124,6 +124,24 @@ function erechnung_auswerten(string $xml): ?array
     return ['anschrift' => implode(', ', array_filter($daten['anschrift'], fn (string $teil): bool => $teil !== '' && $teil !== 'DE')), 'gutschrift' => $daten['gutschrift'] !== $minus, 'brutto' => abs($daten['brutto']),
         'ustid' => strtoupper(str_replace(' ', '', $daten['ustid'])), 'iban' => iban_gueltig($daten['iban']) ? strtoupper(str_replace(' ', '', $daten['iban'])) : '',
         'steuern' => array_map(fn (array $teil): array => [$teil[0], $teil[1], $minus ? -$teil[2] : $teil[2], $minus ? -$teil[3] : $teil[3]], array_values($steuern))] + $daten;
+}
+
+/**
+ * Ist eine E-Rechnung vielleicht an jemand anderen gerichtet? Gibt den Hinweis zurück oder null. Verglichen wird mit dem Namen der Firma.
+ * Kommt ein Wort daraus vor, genügt das, außer eine andere Firma in diesem Backend passt besser.
+ */
+function beleg_empfaenger_problem(int $firma, ?array $daten): ?string
+{
+    $an = namensworte($daten['an'] ?? '', 10);
+    if (!$an) {
+        return null;
+    }
+    $treffer = array_map(fn (array $eine): int => count(array_intersect(array_unique(namensworte($eine['name'], 10)), $an)), buchfirmen());
+    $beste = max($treffer);
+    if ($treffer[$firma] > 0 && $treffer[$firma] === $beste) {
+        return null;
+    }
+    return 'Diese E-Rechnung ist an „' . $daten['an'] . '“ gerichtet, nicht an „' . buchfirmen()[$firma]['name'] . '“.' . ($beste > 0 ? ' Gehört sie zu „' . buchfirmen()[array_search($beste, $treffer, true)]['name'] . '“?' : ' Gehört sie wirklich hierher?');
 }
 
 /** Der Steuerschlüssel für den Einkauf, der zu Kategorie und Satz einer E-Rechnung passt: id oder null, wenn es keinen eindeutigen gibt. */

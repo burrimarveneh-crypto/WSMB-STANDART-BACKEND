@@ -1,8 +1,9 @@
-# Buchhaltung: Regeln und Beispieljahr (buchhaltung.php), dann Seiten, Rechte und Formulare.
+# Buchhaltung: Regeln und Beispieljahr (buchhaltung.php), Absicherungen (absicherung.php), dann Seiten, Rechte und Formulare.
 S="${WSMB_LAUF:?Bitte mit tests/alle.sh starten}"; T="$S/test40"; mkdir -p "$T"
 D="${WSMB_PHP:?}"; cp -r public tests "$T/"; cd "$T" || exit 1
 export WSMB_GITHUB=aus; P=("$D/php.exe" -d extension_dir="$D/ext" -d extension=pdo_sqlite -d extension=mbstring -d extension=gd -d extension=zip)
 mkdir regeln; WSMB_DATEN="$T/regeln" "${P[@]}" -d error_log="$T/php.log" -d display_errors=1 tests/buchhaltung.php
+mkdir sicher; WSMB_DATEN="$T/sicher" "${P[@]}" -d date.timezone=Europe/Berlin -d error_log="$T/php.log" -d display_errors=1 tests/absicherung.php > sicher.txt 2>&1; grep -v '^Ende' sicher.txt; grep -q '^Ende' sicher.txt || echo 'FEHL absicherung.php bricht ab'
 export WSMB_DATEN="$T/daten"
 "${P[@]}" -r 'require "public/app/bootstrap.php"; $h=password_hash("langes-passwort-1",PASSWORD_DEFAULT);
 foreach([["chef@example.com","admin","GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",0,""],["kai@example.com","redakteur","GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",1,""],["mia@example.com","redakteur",null,0,"buchhaltung"],["tom@example.com","redakteur",null,0,"anfragen,festschreiben"]] as [$m,$r,$t,$l,$b])
@@ -14,6 +15,7 @@ trap 'kill $SV' EXIT; sleep 1.5; B=http://127.0.0.1:8040
 ok(){ if [ "$2" = "$3" ]; then echo "OK   $1"; else echo "FEHL $1: erwartet '$3', war '$2'"; fi; }
 req(){ local j=$1 p=$2; shift 2; curl -s -o "$T/out" -w '%{http_code} %{redirect_url}' -b "$T/$j.txt" -c "$T/$j.txt" "$@" "$B$p" | sed "s#$B##"; }
 tok(){ curl -s -b "$T/$1.txt" -c "$T/$1.txt" "$B$2" | grep -o 'name="csrf" value="[^"]*"' | head -1 | cut -d'"' -f4; }
+stand(){ curl -s -b "$T/k.txt" "$B$1" | grep -o 'name="stand" value="[^"]*"' | cut -d'"' -f4; }
 hat(){ LC_ALL=C grep -qF -- "$1" "$T/out" && echo ja || echo nein; }
 # Umlaute kommen unter Windows nur so unverändert an.
 u(){ "$D/php.exe" -r 'echo rawurlencode($argv[1]);' -- "$1"; }
@@ -51,17 +53,18 @@ ok "doppelt abgeschickt" "$(buchen m $(V 1) -d "$G&aktion=entwurf&text=Papier&be
 ok "falsche Eingaben" "$(buchen m $(V 2) -d "$G&aktion=entwurf&text=&betrag=-5&steuer=0")$(hat 'Betrag wie 119,00')$(buchen m $(V 2) -d "datum=$J-01-01&konto=99999&geldkonto=$BANK&aktion=entwurf&text=x&betrag=5&steuer=0")$(hat 'Konto auswählen')$(buchen m $(V 2) -d 'datum[]=x&zeile=x&konto[]=1&aktion=entwurf')$(sq 'select count(*) from buchungen')" "200 ja200 ja200 1"
 ok "Mitarbeiter schreibt nicht fest" "$(buchen m $(V 3) -d "$G&aktion=fest&text=x&betrag=5&steuer=0")$(req m '/admin/buchung.php?id=1' -d "csrf=$tm&firma=$F&aktion=festschreiben")$(req m /admin/buchhaltung.php -d "csrf=$tm&firma=$F&bis=99&aktion=festschreiben")$(req m '/admin/buchung.php?id=1')$(hat 'value="festschreiben"')$(sq "select count(*) from buchungen where status='fest'")" "403 403 403 200 nein0"
 ok "ohne Token, falsche Firma" "$(req k '/admin/buchung.php?id=1' -d "firma=$F&aktion=festschreiben")$(req k '/admin/buchung.php?id=1' -d "csrf=$tk&firma=99&aktion=festschreiben")$(sq "select count(*) from buchungen where status='fest'")" "403 303 /admin/buchhaltung.php0"
+ALT=$(stand '/admin/buchung.php?id=1')
 ADR='?id=1'; ok "Entwurf aendern" "$(buchen m $(V 4) -d "$G&aktion=entwurf&text=Papier+neu&betrag=238&steuer=$V19")$(sq 'select sum(soll) from zeilen where buchung=1')$(sq "select count(*) from verlauf where aktion='Entwurf geändert'")" "303 /admin/buchung.php?id=1238001"
-ok "festschreiben, danach nicht mehr aenderbar" "$(req k '/admin/buchung.php?id=1' -d "csrf=$tk&firma=$F&aktion=festschreiben")$(req k '/admin/buchen.php?id=1')$(req k '/admin/buchung.php?id=1' -d "csrf=$tk&firma=$F&aktion=verwerfen")$(sq 'select nummer,status from buchungen where id=1')" "303 /admin/buchung.php?id=1303 /admin/buchung.php?id=1200 1,fest"
+ok "festschreiben, danach nicht mehr aenderbar" "$(req k '/admin/buchung.php?id=1' -d "csrf=$tk&firma=$F&aktion=festschreiben&stand=$ALT")$(hat 'inzwischen geändert')$(req k '/admin/buchung.php?id=1' -d "csrf=$tk&firma=$F&aktion=festschreiben&stand=$(stand '/admin/buchung.php?id=1')")$(req k '/admin/buchen.php?id=1')$(req k '/admin/buchung.php?id=1' -d "csrf=$tk&firma=$F&aktion=verwerfen")$(sq 'select nummer,status from buchungen where id=1')" "200 ja303 /admin/buchung.php?id=1303 /admin/buchung.php?id=1200 1,fest"
 ADR='?art=fach'
 ok "Fachansicht mit leeren Zeilen und Skript im Text" "$(buchen k $(V 5) -d "datum=$J-01-01&aktion=fest&text=%3Cscript%3Ealert(1)&zeile[0][konto]=$BANK&zeile[0][soll]=1.190,00&zeile[0][steuer]=0&zeile[3][konto]=$ERLOES&zeile[3][haben]=1190&zeile[3][steuer]=$(st U19)")$(req k /admin/journal.php)$(hat '<script>alert')$(hat '&lt;script&gt;alert(1)')$(hat '1.428,00')" "303 /admin/buchung.php?id=2200 neinjaja"
 ok "Differenz bleibt Entwurf" "$(buchen k $(V 6) -d "datum=$J-01-01&aktion=fest&text=Schief&zeile[0][konto]=$BANK&zeile[0][soll]=10&zeile[1][konto]=$ERLOES&zeile[1][haben]=9")$(req k '/admin/buchung.php?id=3')$(hat 'nicht gleich')$(hat 'value="festschreiben"')" "303 /admin/buchung.php?id=3200 janein"
 ok "weitere Zeilen ohne JavaScript" "$(buchen k $(V 7) -d "datum=$J-01-01&aktion=mehr&text=x&zeile[0][konto]=$BANK&zeile[0][soll]=10")$(grep -c 'data-soll' "$T/out")" "200 5"
 ADR=
 req m '/admin/buchung.php?id=3' -d "csrf=$tm&firma=$F&aktion=verwerfen" >/dev/null
-buchen m $(V 8) -d "$G&aktion=entwurf&text=Eins&betrag=1&steuer=0" >/dev/null; buchen m $(V 9) -d "$G&aktion=entwurf&text=Zwei&betrag=2&steuer=0" >/dev/null
+buchen m $(V 8) -d "$G&aktion=entwurf&text=Eins&betrag=1&steuer=0" >/dev/null; STAND=$(stand /admin/buchhaltung.php); buchen m $(V 9) -d "$G&aktion=entwurf&text=Zwei&betrag=2&steuer=0" >/dev/null
 EINS=$(sq "select id from buchungen where text='Eins'")
-ok "alle Entwuerfe festschreiben, nur gesehene" "$(req k /admin/buchhaltung.php -d "csrf=$tk&firma=$F&bis=$EINS&aktion=festschreiben")$(sq "select text,status from buchungen where text in ('Eins','Zwei')")" "303 /admin/buchhaltung.phpEins,fest|Zwei,entwurf"
+ok "alle Entwuerfe festschreiben, nur gesehene" "$(req k /admin/buchhaltung.php -d "csrf=$tk&firma=$F&bis=$EINS&aktion=festschreiben&stand=falsch")$(sq "select count(*) from buchungen where text='Eins' and status='fest'")$(req k /admin/buchhaltung.php -d "csrf=$tk&firma=$F&bis=$EINS&aktion=festschreiben&stand=$STAND")$(sq "select text,status from buchungen where text in ('Eins','Zwei')")" "303 /admin/buchhaltung.php0303 /admin/buchhaltung.phpEins,fest|Zwei,entwurf"
 ok "stornieren und neu buchen" "$(req k '/admin/buchung.php?id=1' -d "csrf=$tk&firma=$F&aktion=berichtigen")$(req k '/admin/buchen.php?kopie=1')$(hat 'value="Papier neu"')$(hat 'value="238,00"')$(req k '/admin/buchung.php?id=1')$(hat 'Storniert mit')$(hat 'Nur stornieren')" "303 /admin/buchen.php?kopie=1200 jaja200 janein"
 
 # Auswertungen
@@ -76,7 +79,7 @@ ok "Kontenplan einlesen" "$(req k /admin/kontenplan.php -F "csrf=$tk" -F "firma=
 ok "Steuerschluessel anlegen" "$(req k '/admin/steuerschluessel.php?id=neu' -d "csrf=$tk&firma=$F&aktion=speichern&kennung=V16&name=Vorsteuer+16&art=vorsteuer&satz=16&vorsteuerkonto=$(ko 3100)&ab=2020-07-01&bis=2020-12-31")$(sq "select satz from steuerschluessel where kennung='V16'")$(req k "/admin/steuerschluessel.php?id=$V19")$(hat 'schon gebucht')" "303 /admin/steuerschluessel.php1600200 ja"
 JA=$(sq 'select id from jahre')
 ok "Geschaeftsjahr einmal anhaengen" "$(req k /admin/buchjahre.php -d "csrf=$tk&firma=$F&aktion=jahr&nach=$JA")$(req k /admin/buchjahre.php -d "csrf=$tk&firma=$F&aktion=jahr&nach=$JA")$(sq 'select count(*),max(ende) from jahre')$(req m /admin/buchjahre.php -d "csrf=$tm&firma=$F&aktion=jahr&nach=1")" "303 /admin/buchjahre.php303 /admin/buchjahre.php2,$((J+1))-12-31403 "
-ok "Steuer eines Jahres einstellen" "$(req k "/admin/buchjahre.php?id=$JA" -d "csrf=$tk&firma=$F&aktion=speichern" -d "gewinn=$(u 'Bilanz')" -d "umsatzsteuer=$(u 'Mit Umsatzsteuer')" -d "versteuerung=$(u 'Sollversteuerung: Steuer wird mit der Rechnung fällig')")$(sq "select gewinn,umsatzsteuer,versteuerung from jahre where id=$JA")" "303 /admin/buchjahre.phpbilanz,normal,soll"
+ok "Steuer eines Jahres einstellen" "$(req k "/admin/buchjahre.php?id=$JA")$(grep -o '<option value="20[0-9-]*"' "$T/out" | head -1 | cut -d'"' -f2)$(req k "/admin/buchjahre.php?id=$JA" -d "csrf=$tk&firma=$F&aktion=speichern&ab=$J-02-01" -d "gewinn=$(u 'Bilanz')" -d "umsatzsteuer=$(u 'Mit Umsatzsteuer')" -d "versteuerung=$(u 'Sollversteuerung: Steuer wird mit der Rechnung fällig')")$(sq "select gewinn,umsatzsteuer,versteuerung from jahre where id=$JA")$(sq "select versteuerung from monate where jahr=$JA order by beginn limit 2")" "200 $J-02-01303 /admin/buchjahre.phpbilanz,normal,sollist|"
 ok "Oeffnen braucht einen Grund" "$(req k /admin/buchjahre.php -d "csrf=$tk&firma=$F&aktion=oeffnen&monat=1")$(hat 'warum du den Monat')" "200 ja"
 ok "Verlauf lesbar und vollstaendig" "$(req k /admin/buchverlauf.php)$(hat 'Geschäftsjahr angelegt')$(req k '/admin/buchverlauf.php?seite=2')$(sq "select count(*)>10 from verlauf where wer in ('kai@example.com','mia@example.com')")" "200 ja200 1"
 ok "zweite Firma mit eigenen Buechern" "$(firma Zweite "$J-12-31")$(req k /admin/journal.php)$(hat 'keine Buchungen')$(req k '/admin/buchung.php?id=1')$(req k /admin/buchhaltung.php -d "csrf=$tk&firma=$(sq "select id from firmen where name='Zweite'")&aktion=wechseln&neue_firma=$F")$(req k '/admin/buchung.php?id=1')" "303 /admin/buchhaltung.php200 ja303 /admin/buchhaltung.php303 /admin/buchhaltung.php200 "

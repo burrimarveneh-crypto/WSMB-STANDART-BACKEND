@@ -16,7 +16,8 @@ if ($aktion === 'verwerfen') {
     }
 } elseif ($aktion === 'festschreiben') {
     anmeldung_verlangen(bereich: 'festschreiben');
-    $problem = buch_versuchen(fn () => buchung_festschreiben($firma['id'], $id));
+    $problem = $buchung['status'] === 'entwurf' && eingabe('geprueft') !== '1' && buchung_bedenken($firma['id'], $buchung) ? 'Bitte sieh dir den Hinweis an und bestätige, dass die Buchung so stimmt.'
+        : buch_versuchen(fn () => buchung_festschreiben($firma['id'], $id, eingabe('stand')));
     if ($problem === null) {
         hinweis_setzen('Die Buchung ist festgeschrieben.');
         weiterleiten('/admin/buchung.php?id=' . $id);
@@ -50,16 +51,16 @@ $posten = $zahlung ? posten_laden($firma['id'], $buchung['eingabe']['posten']) :
 $belege = belege_zu_buchung($id);
 $umsaetze = umsaetze_zu_buchung($id);
 $im_eingang = $buchung['storno_zu'] === null ? belege_laden($firma['id'], true, '', 50, 0)[0] : [];
-$doppelt = $fest ? [] : doppelte_rechnungen($firma['id'], $buchung);
+$bedenken = $fest ? [] : buchung_bedenken($firma['id'], $buchung);
 admin_kopf($fest ? 'Buchung ' . $buchung['nummer'] : 'Entwurf', zurueck: ['/admin/' . ($fest ? 'journal.php?jahr=' . $buchung['jahr'] : 'buchhaltung.php'), $fest ? 'Zurück zum Journal' : 'Zurück zur Übersicht'],
     aktion: $fest ? '' : '<a class="knopf zweitrangig" href="' . $formular . '?id=' . $id . '">' . symbol('design') . 'Ändern</a>');
 fehlermeldung($problem);
 if (!$gleich): ?>
 <p class="meldung fehler">Soll und Haben sind nicht gleich. Ändere den Entwurf, bevor du ihn festschreibst.</p>
 <?php endif;
-if ($doppelt): ?>
-<div class="tipp"><p><strong>Vielleicht schon gebucht</strong><br>Von diesem Lieferanten gibt es schon eine Buchung mit derselben Belegnummer.</p><a class="knopf klein zweitrangig" href="/admin/buchung.php?id=<?= $doppelt[0]['id'] ?>">Ansehen</a></div>
-<?php endif; ?>
+foreach ($bedenken as [$text, $nummer]): ?>
+<div class="tipp"><p><strong>Bitte prüfen</strong><br><?= e($text) ?></p><?php if ($nummer): ?><a class="knopf klein zweitrangig" href="/admin/buchung.php?id=<?= $nummer ?>">Ansehen</a><?php endif; ?></div>
+<?php endforeach; ?>
 <section class="karte">
     <h2><?= e($buchung['text']) ?><?= buchung_marker($buchung) ?></h2>
     <dl class="angaben spalten">
@@ -123,12 +124,18 @@ if ($doppelt): ?>
 </section>
 <?php endif;
 if (!$fest): ?>
-<form method="post" class="knopfreihe">
+<form method="post">
     <?= buch_felder($firma) ?>
+    <input type="hidden" name="stand" value="<?= entwurf_pruefsumme($buchung) ?>">
+<?php if ($bedenken && $gleich && darf('festschreiben')) {
+    schalter('geprueft', 'Ich habe den Hinweis geprüft, die Buchung stimmt so', false);
+} ?>
+    <div class="knopfreihe">
 <?php if ($gleich && darf('festschreiben')): ?>
     <button class="knopf" name="aktion" value="festschreiben">Festschreiben</button>
 <?php endif; ?>
     <button class="knopf zweitrangig weg" name="aktion" value="verwerfen"><?= symbol('loeschen') ?>Entwurf verwerfen</button>
+    </div>
 </form>
 <p class="hilfe"><?= darf('festschreiben') ? 'Mit dem Festschreiben bekommt die Buchung ihre Nummer und lässt sich nicht mehr ändern.' : 'Festschreiben darf jemand anderes aus deinem Team.' ?></p>
 <?php elseif (!$andere && darf('festschreiben')): ?>

@@ -59,6 +59,41 @@ function anlagen_fehlend(int $firma): array
         GROUP BY b.id, k.id HAVING SUM(soll - haben) > 0) WHERE betrag > 0 ORDER BY datum, buchung", [$firma])->fetchAll();
 }
 
+/** Skonto und Nachlässe, die erst gebucht wurden, als die Anschaffung schon in der Liste stand: [Anschaffung => [[Tag, Cent], …]]. */
+function anlagen_minderungen(int $firma, array $anlagen): array
+{
+    $kaeufe = $minderungen = [];
+    foreach ($anlagen as $id => $anlage) {
+        if ($anlage['buchung'] && !$anlage['storniert']) {
+            $kaeufe[$anlage['buchung'] . '-' . $anlage['konto']][$id] = $anlage['kosten'];
+        }
+    }
+    foreach ($kaeufe as $kauf => $kosten) {
+        [$buchung, $konto] = array_map(intval(...), explode('-', $kauf));
+        $abzuege = buch_abfrage("SELECT z.datum, SUM(haben - soll) AS cent FROM zeilen JOIN (SELECT z.id, z.datum FROM " . AUSGLEICH_GILT . " AND z.status = 'fest' AND posten = (SELECT id FROM posten WHERE buchung = ?)) AS z ON z.id = zeilen.buchung WHERE konto = ? GROUP BY z.id HAVING cent <> 0 ORDER BY z.datum DESC, z.id DESC", [$buchung, $konto])->fetchAll();
+        if (!$abzuege) {
+            continue;
+        }
+        // Wurde der Preis schon ohne den Nachlass eingetragen, ist nichts zu viel.
+        $bezahlt = (int) buch_abfrage('SELECT SUM(soll - haben) FROM zeilen WHERE buchung = ? AND konto = ?', [$buchung, $konto])->fetchColumn() - array_sum(array_column($abzuege, 'cent'));
+        $zuviel = array_sum($kosten) - $bezahlt;
+        foreach ($abzuege as $abzug) {
+            $cent = min($zuviel, $abzug['cent']);
+            if ($cent <= 0) {
+                break;
+            }
+            $zuviel -= $cent;
+            [$rest, $summe] = [$cent, array_sum($kosten)];
+            foreach ($kosten as $id => $preis) {
+                $teil = $id === array_key_last($kosten) ? $rest : anteilig($cent, $preis, $summe);
+                $rest -= $teil;
+                $minderungen[$id][] = [$abzug['datum'], $teil];
+            }
+        }
+    }
+    return $minderungen;
+}
+
 /* ---------- Rechnen ---------- */
 
 /** Ganze Monate von $von bis $bis, beide Monate zählen mit. */
@@ -117,18 +152,26 @@ function anlagen_jahr(int $firma, array $jahr): array
 {
     $jahre = array_reverse(buchjahre($firma), true);
     $liste = [];
-    foreach (anlagen($firma) as $id => $anlage) {
+    $anlagen = anlagen($firma);
+    $minderungen = anlagen_minderungen($firma, $anlagen);
+    foreach ($anlagen as $id => $anlage) {
         $wert = anlage_buchwert($anlage, 0);
+        $gemindert = 0;
         foreach ($jahre as $jahr_id => $eines) {
             if ($eines['ende'] < $anlage['ab'] || $anlage['datum'] > $eines['ende']) {
                 continue;
             }
             $schon = $anlage['gebucht'][$jahr_id] ?? null;
+            // Ein Nachlass senkt die Kosten in dem Jahr, in dem er gebucht ist.
+            $weniger = array_sum(array_map(fn (array $eine): int => $eine[0] <= $eines['ende'] ? $eine[1] : 0, $minderungen[$id] ?? [])) - $gemindert;
+            $gemindert += $weniger;
+            $anlage['kosten'] -= $weniger;
+            $wert -= $weniger;
             [$betrag, $rest] = $schon ? [$schon['betrag'] - $schon['rest'], $schon['rest']] : abschreibung_berechnen($anlage, $eines, $wert);
             if ($jahr_id === $jahr['id']) {
                 $neu = $anlage['datum'] >= $jahr['beginn'];
-                if ($neu || $wert || $schon) {
-                    $liste[$id] = ['anlage' => $anlage, 'anfang' => $neu ? 0 : $wert, 'zugang' => $neu ? $wert : 0, 'abschreibung' => $betrag, 'abgang' => $rest, 'ende' => $wert - $betrag - $rest,
+                if ($neu || $wert || $weniger || $schon) {
+                    $liste[$id] = ['anlage' => $anlage, 'anfang' => $neu ? 0 : $wert + $weniger, 'zugang' => $neu ? $wert : -$weniger, 'abschreibung' => $betrag, 'abgang' => $rest, 'ende' => $wert - $betrag - $rest,
                         'buchung' => $schon['buchung'] ?? null, 'fest' => $schon['fest'] ?? false, 'fehlt' => !$schon && $betrag + $rest > 0];
                 }
                 break;
@@ -203,7 +246,7 @@ function anlage_pruefen(int $firma, array $eingaben, ?array $anlage, ?array $kau
         $fehler['methode'] = 'Das geht nur bei Computern und Software.';
     } elseif ($methode === 'degressiv' && $tag !== '' && ($tag < ANLAGE_DEGRESSIV[0] || $tag > ANLAGE_DEGRESSIV[1])) {
         $fehler['methode'] = 'Das ist nur für Käufe vom ' . tag_text(ANLAGE_DEGRESSIV[0]) . ' bis ' . tag_text(ANLAGE_DEGRESSIV[1]) . ' erlaubt.';
-    } elseif ($methode === 'sofort' && $werte['kosten'] > ANLAGE_SOFORT_CENT && ($jahr['umsatzsteuer'] ?? '') !== 'klein') {
+    } elseif ($methode === 'sofort' && $werte['kosten'] > ANLAGE_SOFORT_CENT && (buchmonat_zum_tag($firma, $tag)['umsatzsteuer'] ?? '') !== 'klein') {
         $fehler['methode'] = 'Sofort ganz geht nur bis ' . betrag_text(ANLAGE_SOFORT_CENT) . ' € ohne Vorsteuer.';
     } elseif ($methode === 'sofort' && $werte['kosten'] > ANLAGE_SOFORT_CENT * 119 / 100) {
         // Kleinunternehmer buchen den Preis mit Steuer, die Grenze gilt aber ohne.

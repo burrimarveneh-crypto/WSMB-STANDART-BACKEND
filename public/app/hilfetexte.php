@@ -235,7 +235,7 @@ const HILFETEXTE = [
         'Klicke auf „Regel anlegen“ und prüfe den Text, an dem der Umsatz erkannt wird.',
         'Wähle das Konto, auf das gebucht wird, und klicke auf „Speichern“.',
         'Ab jetzt schlägt das Backend die Buchung bei jedem passenden Umsatz vor.',
-    ], 'automatisch wiederkehrend dauerauftrag regel gebühren versicherung telefon', 'Auch mit einer Regel entstehen nur Entwürfe.'],
+    ], 'automatisch wiederkehrend dauerauftrag regel gebühren versicherung telefon', 'Auch mit einer Regel entstehen nur Entwürfe. Ist von demselben noch eine Rechnung offen, geht sie vor.'],
     'buch-kontostand' => ['Warum weicht der Kontostand der Bank ab?', 'buchhaltung', ['bank'], [
         'Prüfe, ob der Anfangsbestand gebucht ist: „Buchen“, „Umbuchung“, von „Anfangsbestände“ nach „Bank“.',
         'Prüfe, ob du alle Zeiträume eingelesen hast.',
@@ -271,7 +271,7 @@ const HILFETEXTE = [
         'Öffne „Buchhaltung“, „Auswertungen“ und „Anschaffungen“. Klicke auf den Kauf unter „Noch nicht in der Liste“.',
         'Wähle, wie abgeschrieben wird, trage die Nutzungsdauer ein und speichere.',
         'Klicke nach dem Ende des Jahres auf „Entwürfe anlegen“ und schreibe die Entwürfe fest.',
-    ], 'afa abschreibung anlagevermögen nutzungsdauer gwg geringwertig sammelposten degressiv laptop möbel fahrzeug', 'Was du schon vor dieser Buchhaltung gekauft hast, trägst du über „Ältere eintragen“ ein.'],
+    ], 'afa abschreibung anlagevermögen nutzungsdauer gwg geringwertig sammelposten degressiv laptop möbel fahrzeug', 'Was du schon vor dieser Buchhaltung gekauft hast, trägst du über „Ältere eintragen“ ein. Ziehst du beim Bezahlen Skonto ab, sinkt der Preis hier von selbst.'],
     'buch-anlage-weg' => ['Was mache ich, wenn ich ein Gerät verkaufe oder wegwerfe?', ['buchhaltung', 'leitung'], ['anschaffungen'], [
         'Hast du Geld dafür bekommen, buche es als Einnahme auf „Verkauf von Anschaffungen“.',
         'Öffne „Buchhaltung“, „Auswertungen“ und „Anschaffungen“ und klicke auf das Gerät.',
@@ -328,10 +328,10 @@ const HILFETEXTE = [
     ], 'ausgangsrechnungen automatisch stripe gebühren abbuchungen vorschläge entwürfe import', 'Neue Rechnungen und Zahlungen kommen danach von selbst dazu. Festgeschrieben wird nie etwas automatisch.'],
     'buch-fest' => ['Was bedeutet Festschreiben?', ['buchhaltung', 'festschreiben'], ['buchhaltung', 'buchung'], [
         'Eine neue Buchung ist zuerst ein Entwurf. Du kannst sie ändern oder verwerfen, und sie zählt noch nirgends mit.',
-        'Öffne den Entwurf, prüfe ihn und klicke auf „Festschreiben“. Er bekommt eine Nummer.',
+        'Öffne den Entwurf, prüfe ihn und klicke auf „Festschreiben“. Er bekommt eine Nummer. Fällt dem Backend etwas auf, bestätigst du vorher, dass es stimmt.',
         'Ab dann lässt sich die Buchung nicht mehr ändern oder löschen. So verlangt es das Gesetz.',
-        'Auf der Übersicht der Buchhaltung kannst du auch alle Entwürfe auf einmal festschreiben.',
-    ], 'endgültig abschließen entwurf bestätigen gobd unveränderlich'],
+        'Auf der Übersicht der Buchhaltung kannst du auch alle Entwürfe auf einmal festschreiben. Was dort mit „Bitte prüfen“ markiert ist, bleibt übrig.',
+    ], 'endgültig abschließen entwurf bestätigen gobd unveränderlich bitte prüfen doppelt', '„Bitte prüfen“ heißt: Die Rechnung ist vielleicht schon eingetragen, ein Datum ist ungewöhnlich, oder die E-Rechnung ist an jemand anderen gerichtet.'],
     'buch-storno' => ['Wie berichtige ich eine falsche Buchung?', ['buchhaltung', 'festschreiben'], ['journal', 'buchung'], [
         'Öffne die Buchung im „Journal“.',
         'Klappe „Stornieren oder berichtigen“ auf.',
@@ -357,13 +357,13 @@ const HILFETEXTE = [
         'Öffne in der Buchhaltung „Monate“.',
         'Klicke auf „Nächstes Geschäftsjahr“. Es schließt direkt an das letzte an.',
         'Hat sich bei der Steuer etwas geändert, klicke beim neuen Jahr auf „Steuer einstellen“.',
-    ], 'jahreswechsel neues jahr kleinunternehmer umsatzsteuer istversteuerung sollversteuerung'],
+    ], 'jahreswechsel neues jahr kleinunternehmer umsatzsteuer istversteuerung sollversteuerung mitten im jahr', 'Die Umsatzsteuer kann auch mitten im Jahr wechseln. Du wählst dann den ersten Monat, ab dem es gilt. Monate mit festen Buchungen bleiben, wie sie sind.'],
     'buch-kontenplan' => ['Wie ändere ich den Kontenplan?', ['buchhaltung', 'leitung'], ['kontenplan', 'bucheinrichtung'], [
         'Öffne in der Buchhaltung „Einrichtung“ und dann „Kontenplan“.',
         'Mit „Konto anlegen“ kommt ein neues dazu. Ein vorhandenes änderst du mit einem Klick darauf.',
         'Wähle Art und Kategorie. Mit „Steuerschlüssel vorschlagen“ sparst du dir später Arbeit.',
         'Brauchst du ein Konto nicht mehr, nimm den Haken bei „Konto ist eingeschaltet“ weg.',
-    ], 'sachkonto nummer skr03 skr04 kategorie hinzufügen abschalten'],
+    ], 'sachkonto nummer skr03 skr04 kategorie hinzufügen abschalten', 'Wurde mit einem Konto schon gebucht, stehen Nummer, Art und Verwendung fest. Lege dann ein neues Konto an.'],
     'buch-einlesen' => ['Wie lese ich einen eigenen Kontenplan ein?', ['buchhaltung', 'leitung', 'hochladen'], ['kontenplan'], [
         'Bitte dein Steuerbüro um den Kontenplan als CSV-Datei mit den Spalten Nummer, Name und Art.',
         'Öffne in der Buchhaltung „Einrichtung“ und dann „Kontenplan“.',

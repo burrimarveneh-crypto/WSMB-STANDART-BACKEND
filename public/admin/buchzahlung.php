@@ -59,8 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             weiterleiten('/admin/offen.php');
         }
         if (!$fehler) {
-            hinweis_setzen(buch_abschliessen($firma['id'], $id, eingabe('aktion') === 'fest'));
-            weiterleiten($umsatz ? '/admin/bank.php?konto=' . $umsatz['konto'] : '/admin/buchung.php?id=' . $id);
+            buch_abschliessen($firma['id'], $id, eingabe('aktion') === 'fest', $umsatz);
         }
     }
 }

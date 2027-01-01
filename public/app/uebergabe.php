@@ -377,7 +377,7 @@ function uebergabe_lies_mich(array $firma, array $zeit, string $art, bool $nur_n
         'Erstellt am ' . date('d.m.Y, H:i') . ' Uhr mit ' . PRODUKT . ' ' . VERSION . ' von ' . buch_wer(),
         '',
         'Gewinn: ' . GEWINN_ARTEN[$jahr['gewinn']],
-        'Umsatzsteuer: ' . UMSATZSTEUER_ARTEN[$jahr['umsatzsteuer']] . ($jahr['umsatzsteuer'] === 'normal' ? ', ' . VERSTEUERUNG_ARTEN[$jahr['versteuerung']] : ''),
+        'Umsatzsteuer: ' . UMSATZSTEUER_ARTEN[$jahr['umsatzsteuer']] . ($jahr['umsatzsteuer'] === 'normal' ? ', ' . VERSTEUERUNG_ARTEN[$jahr['versteuerung']] : '') . (jahr_steuer_gemischt($jahr) ? ' (am Ende des Geschäftsjahrs, davor galt etwas anderes)' : ''),
         'Feste Buchungen im Paket: ' . $anzahl . ($nur_neue ? ', nur was seit der letzten Übergabe dazukam' : ''),
         'Belege im Paket: ' . $belege,
         '',

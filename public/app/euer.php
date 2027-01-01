@@ -97,8 +97,8 @@ function euer_bewegungen(int $firma, string $von, string $bis, int $puffer = 0):
     [$ab, $ende] = [tage_weiter($von, -$puffer), tage_weiter($bis, $puffer)];
     $konten = buchkonten($firma);
     $schluessel = steuerschluessel($firma);
-    $jahre = buchjahre($firma);
-    $buchungen = buch_abfrage("SELECT b.id, b.storno_zu, b.datum, b.jahr, p.id AS rechnung, p.betrag AS offen, a.posten AS zahlung FROM buchungen AS b
+    $buchungen = buch_abfrage("SELECT b.id, b.storno_zu, b.datum, " . MONAT_STEUER . ", p.id AS rechnung, p.betrag AS offen, a.posten AS zahlung FROM buchungen AS b
+        JOIN buchungen AS erste ON erste.id = COALESCE(b.storno_zu, b.id) JOIN monate ON monate.id = erste.monat JOIN jahre ON jahre.id = monate.jahr
         LEFT JOIN posten AS p ON p.buchung = COALESCE(b.storno_zu, b.id) LEFT JOIN ausgleich AS a ON a.buchung = COALESCE(b.storno_zu, b.id)
         WHERE b.firma = ? AND b.status = 'fest' AND b.datum BETWEEN ? AND ? ORDER BY b.datum, b.folge", [$firma, $ab, $ende])->fetchAll();
     $zeilen = buchungszeilen_laden("SELECT id FROM buchungen WHERE firma = ? AND status = 'fest' AND datum BETWEEN ? AND ?", [$firma, $ab, $ende]);
@@ -153,7 +153,8 @@ function euer_bewegungen(int $firma, string $von, string $bis, int $puffer = 0):
                 }
             }
         }
-        $klein = $jahre[$buchung['jahr']]['umsatzsteuer'] === 'klein';
+        // Ein Storno hebt auf, was damals galt.
+        $klein = $buchung['umsatzsteuer'] === 'klein';
         $privat = 0;
         foreach ($eigene as $i => $zeile) {
             $konto = $konten[$zeile['konto']];

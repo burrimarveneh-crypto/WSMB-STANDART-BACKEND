@@ -170,6 +170,13 @@ function buchkonto_benutzt(int $id): bool
     return (bool) buch_abfrage('SELECT EXISTS (SELECT 1 FROM zeilen WHERE konto = ?)', [$id])->fetchColumn();
 }
 
+/** Kommt ein Konto oder Steuerschlüssel in festen Buchungen eines abgeschlossenen Geschäftsjahrs vor? */
+function in_abschluss(string $spalte, int $id): bool
+{
+    return (bool) buch_abfrage('SELECT EXISTS (SELECT 1 FROM zeilen JOIN buchungen ON buchungen.id = buchung JOIN abschluesse ON abschluesse.jahr = buchungen.jahr AND geoeffnet IS NULL WHERE '
+        . ['konto' => 'konto', 'schluessel' => 'schluessel'][$spalte] . ' = ?)', [$id])->fetchColumn();
+}
+
 /** Prüft ein Konto aus Formular oder Liste. Gibt [Werte, Fehlertexte] zurück. */
 function buchkonto_pruefen(int $firma, array $eingaben, ?array $konto): array
 {
@@ -197,6 +204,18 @@ function buchkonto_pruefen(int $firma, array $eingaben, ?array $konto): array
         }
         if ($konto && ($werte['nummer'] !== $konto['nummer'] || $werte['art'] !== $konto['art']) && buchkonto_benutzt($konto['id'])) {
             $fehler['nummer'] ??= 'Das Konto ist schon benutzt. Nummer und Art lassen sich nicht mehr ändern.';
+        }
+        // Bei Einnahmen und Ausgaben ordnet die Kategorie nur die Anzeige und ist bis zum Abschluss frei. Sonst hängen Umsatzsteuer, Bilanz und offene Rechnungen daran, auch die alten.
+        if ($konto && buchkonto_benutzt($konto['id'])) {
+            if ($werte['rolle'] !== $konto['rolle']) {
+                $fehler['rolle'] ??= 'Das Konto ist schon benutzt, alte Auswertungen würden sich ändern. Lege dafür ein neues Konto an.';
+            }
+            if ($werte['kategorie'] !== $konto['kategorie'] && (!konto_erfolg($konto) || in_abschluss('konto', $konto['id']))) {
+                $fehler['kategorie'] ??= 'Das Konto ist schon benutzt, alte Auswertungen würden sich ändern. Lege dafür ein neues Konto an.';
+            }
+            if ($werte['feld'] !== $konto['feld'] && in_abschluss('konto', $konto['id'])) {
+                $fehler['feld'] ??= 'Mit diesem Konto wurde in einem abgeschlossenen Geschäftsjahr gebucht. Die Zeile bleibt deshalb, wie sie ist.';
+            }
         }
     }
     if (!isset($fehler['nummer']) && buch_abfrage('SELECT EXISTS (SELECT 1 FROM konten WHERE firma = ? AND nummer = ? AND id <> ?)', [$firma, $werte['nummer'], $konto['id'] ?? 0])->fetchColumn()) {
@@ -364,6 +383,9 @@ function steuerschluessel_pruefen(int $firma, array $eingaben, ?array $schluesse
             if ($werte[$feld] !== $schluessel[$feld]) {
                 $fehler[$feld] = 'Mit diesem Schlüssel wurde schon gebucht. Lege für die Änderung einen neuen an.';
             }
+        }
+        if ($schluessel['feld'] !== '' && $werte['feld'] !== $schluessel['feld'] && in_abschluss('schluessel', $schluessel['id'])) {
+            $fehler['feld'] = 'Mit diesem Schlüssel wurde in einem abgeschlossenen Geschäftsjahr gebucht. Die Zeile bleibt deshalb, wie sie ist.';
         }
         $letzte = (string) buch_abfrage('SELECT MAX(datum) FROM zeilen JOIN buchungen ON buchungen.id = buchung WHERE schluessel = ?', [$schluessel['id']])->fetchColumn();
         if ($werte['bis'] !== '' && $werte['bis'] < $letzte) {

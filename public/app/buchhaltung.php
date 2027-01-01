@@ -167,17 +167,56 @@ function naechstes_jahr_anlegen(int $firma): void
     });
 }
 
-/** Ändert, wie das Finanzamt rechnet. Es gilt für Buchungen ab jetzt, vorhandene bleiben. */
-function jahr_aendern(int $firma, array $jahr, array $werte): void
+/**
+ * Ab welchem Tag sich die Umsatzsteuer eines Geschäftsjahrs noch ändern lässt, oder null. Gesperrte Monate und solche mit gültigen festen
+ * Buchungen zählen nicht: Ihre Werte sind vielleicht schon gemeldet und würden sich sonst nachträglich ändern.
+ */
+function jahr_steuer_frei_ab(array $jahr): ?string
 {
-    transaktion(buch_db(), function () use ($firma, $jahr, $werte): void {
+    $letzter = buch_abfrage("SELECT MAX(ende) FROM monate WHERE jahr = ? AND (gesperrt = 1 OR EXISTS (SELECT 1 FROM buchungen AS b WHERE b.monat = monate.id AND b.status = 'fest'
+        AND NOT EXISTS (SELECT 1 FROM buchungen AS p WHERE (p.storno_zu = b.id OR p.id = b.storno_zu) AND p.monat = b.monat)))", [$jahr['id']])->fetchColumn();
+    return match (true) {
+        $letzter === null => $jahr['beginn'],
+        $letzter >= $jahr['ende'] => null,
+        default => tage_weiter($letzter, 1),
+    };
+}
+
+/** Gelten in diesem Geschäftsjahr verschiedene Regeln für die Umsatzsteuer, weil sie mittendrin gewechselt haben? */
+function jahr_steuer_gemischt(array $jahr): bool
+{
+    return (bool) buch_abfrage("SELECT EXISTS (SELECT 1 FROM monate JOIN jahre ON jahre.id = monate.jahr WHERE jahre.id = ?
+        AND (monate.umsatzsteuer NOT IN ('', jahre.umsatzsteuer) OR monate.versteuerung NOT IN ('', jahre.versteuerung)))", [$jahr['id']])->fetchColumn();
+}
+
+/** Ändert, wie das Finanzamt rechnet. Die Umsatzsteuer gilt ab dem Monat, der an $ab beginnt (leer: ab dem ersten), die Monate davor behalten ihre Angabe. */
+function jahr_aendern(int $firma, array $jahr, array $werte, string $ab = ''): void
+{
+    transaktion(buch_db(), function () use ($firma, $jahr, $werte, $ab): void {
         $alt = array_intersect_key($jahr, $werte);
         if ($alt == $werte) {
             return;
         }
         jahr_offen_verlangen($jahr);
+        if ($alt['umsatzsteuer'] !== $werte['umsatzsteuer'] || $alt['versteuerung'] !== $werte['versteuerung']) {
+            $ab = $ab ?: $jahr['beginn'];
+            $frei = jahr_steuer_frei_ab($jahr);
+            if ($frei === null || $ab < $frei) {
+                throw new BuchungFehler('In diesem Zeitraum ist schon fest gebucht oder ein Monat gesperrt. Die Umsatzsteuer lässt sich ' . ($frei === null ? 'erst im nächsten Geschäftsjahr' : 'erst ab ' . tag_text($frei)) . ' ändern.');
+            }
+            buch_abfrage("UPDATE monate SET umsatzsteuer = ?, versteuerung = ? WHERE jahr = ? AND beginn < ? AND umsatzsteuer = ''", [$alt['umsatzsteuer'], $alt['versteuerung'], $jahr['id'], $ab]);
+            buch_abfrage("UPDATE monate SET umsatzsteuer = '', versteuerung = '' WHERE jahr = ? AND beginn >= ?", [$jahr['id'], $ab]);
+            $werte['ab'] = $ab;
+        }
         buch_abfrage('UPDATE jahre SET gewinn = ?, umsatzsteuer = ?, versteuerung = ? WHERE id = ? AND firma = ?', [$werte['gewinn'], $werte['umsatzsteuer'], $werte['versteuerung'], $jahr['id'], $firma]);
         verlauf_schreiben($firma, 'Steuereinstellung geändert', 'Geschäftsjahr ' . buchjahr_name($jahr), array_diff_assoc($alt, $werte), array_diff_assoc($werte, $alt));
+        // Entwürfe zeigen sonst noch die alte Steuer.
+        foreach (buch_abfrage("SELECT id, eingabe FROM buchungen WHERE jahr = ? AND status = 'entwurf' AND datum >= ?", [$jahr['id'], $werte['ab'] ?? $jahr['ende']])->fetchAll() as $entwurf) {
+            [$zeilen, $fehler] = buchung_berechnen($firma, json_decode($entwurf['eingabe'], true, 16, JSON_THROW_ON_ERROR), $entwurf['id']);
+            if (!$fehler) {
+                zeilen_schreiben($entwurf['id'], $zeilen);
+            }
+        }
     });
 }
 
@@ -193,10 +232,13 @@ function buchmonat_name(array $monat): string
     return ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][(int) substr($monat['beginn'], 5, 2) - 1] . ' ' . substr($monat['beginn'], 0, 4);
 }
 
-/** Der Monat zu einem Tag, zusammen mit den Angaben seines Geschäftsjahrs. null, wenn es dafür kein Geschäftsjahr gibt. */
+/** Was in einem Monat gilt, für Abfragen über monate und jahre. */
+const MONAT_STEUER = "COALESCE(NULLIF(monate.umsatzsteuer, ''), jahre.umsatzsteuer) AS umsatzsteuer, COALESCE(NULLIF(monate.versteuerung, ''), jahre.versteuerung) AS versteuerung";
+
+/** Der Monat zu einem Tag, zusammen mit den Angaben zur Steuer, die in ihm gelten. null, wenn es dafür kein Geschäftsjahr gibt. */
 function buchmonat_zum_tag(int $firma, string $tag): ?array
 {
-    return buch_abfrage('SELECT monate.*, umsatzsteuer, versteuerung FROM monate JOIN jahre ON jahre.id = monate.jahr WHERE firma = ? AND ? BETWEEN monate.beginn AND monate.ende', [$firma, $tag])->fetch() ?: null;
+    return buch_abfrage('SELECT monate.id, monate.jahr, monate.beginn, monate.ende, gesperrt, gewinn, ' . MONAT_STEUER . ' FROM monate JOIN jahre ON jahre.id = monate.jahr WHERE firma = ? AND ? BETWEEN monate.beginn AND monate.ende', [$firma, $tag])->fetch() ?: null;
 }
 
 /** Der nächste Monat, der sich sperren lässt, oder null. Gesperrt wird immer der Reihe nach. */
@@ -457,13 +499,55 @@ function buchung_verwerfen(int $firma, int $id): void
     });
 }
 
-/** Schreibt einen Entwurf fest. Ist er es schon, passiert nichts. Vorher wird er noch einmal vollständig berechnet. */
-function buchung_festschreiben(int $firma, int $id): void
+/** Kennung für den Inhalt eines Entwurfs. Daran merkt das Festschreiben, ob ihn seit dem Ansehen jemand geändert hat. */
+function entwurf_pruefsumme(array $buchung): string
 {
-    transaktion(buch_db(), function () use ($firma, $id): void {
+    return hash('sha256', $buchung['id'] . '|' . (is_array($buchung['eingabe']) ? buch_json($buchung['eingabe']) : $buchung['eingabe']));
+}
+
+/** Dasselbe für eine ganze Liste von Entwürfen. */
+function entwuerfe_pruefsumme(array $entwuerfe): string
+{
+    return hash('sha256', implode('', array_map(entwurf_pruefsumme(...), $entwuerfe)));
+}
+
+/**
+ * Was an einem Entwurf auffällt und vor dem Festschreiben eine Bestätigung braucht: [[Text, id einer anderen Buchung oder 0], …].
+ * $nummern: rechnungsnummern(), wenn viele Entwürfe geprüft werden.
+ */
+function buchung_bedenken(int $firma, array $buchung, ?array $nummern = null): array
+{
+    $gefunden = [];
+    if ($doppelt = doppelte_rechnungen($firma, $buchung, $nummern)) {
+        $gefunden[] = ['Eine Rechnung mit derselben Belegnummer ist schon eingetragen. Ist sie doppelt?', $doppelt[0]['id']];
+    }
+    if ($buchung['datum'] > date('Y-m-d')) {
+        $gefunden[] = ['Das Datum liegt in der Zukunft: ' . tag_text($buchung['datum']) . '.', 0];
+    }
+    if (abs(strtotime($buchung['datum'] . ' 12:00') - strtotime($buchung['belegdatum'] . ' 12:00')) > 366 * 86400) {
+        $gefunden[] = ['Zwischen dem Datum der Buchung und dem auf dem Beleg liegt mehr als ein Jahr. Auf dem Beleg steht ' . tag_text($buchung['belegdatum']) . '.', 0];
+    }
+    foreach (belege_zu_buchung($buchung['id']) as $beleg) {
+        if (($problem = beleg_empfaenger_problem($firma, $beleg['daten'])) !== null) {
+            $gefunden[] = [$problem, 0];
+        }
+    }
+    return $gefunden;
+}
+
+/**
+ * Schreibt einen Entwurf fest. Ist er es schon, passiert nichts. Vorher wird er noch einmal vollständig berechnet.
+ * $gesehen: entwurf_pruefsumme() von dem, was der Benutzer vor sich hatte.
+ */
+function buchung_festschreiben(int $firma, int $id, ?string $gesehen = null): void
+{
+    transaktion(buch_db(), function () use ($firma, $id, $gesehen): void {
         $buchung = buchung_laden($firma, $id) ?? throw new BuchungFehler('Diese Buchung gibt es nicht mehr.');
         if ($buchung['status'] === 'fest') {
             return;
+        }
+        if ($gesehen !== null && !hash_equals(entwurf_pruefsumme($buchung), $gesehen)) {
+            throw new BuchungFehler('Dieser Entwurf wurde inzwischen geändert. Sieh ihn dir noch einmal an.');
         }
         [$zeilen, $fehler] = buchung_berechnen($firma, $buchung['eingabe'], $id, true);
         if ($fehler) {

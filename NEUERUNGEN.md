@@ -2,6 +2,15 @@
 
 Das Backend zeigt diese Punkte vor einem Update an. Pro Version ein Abschnitt, die neueste oben, jeder Punkt in einer Zeile.
 
+## 0.13.1
+- Die Buchhaltung fragt jetzt nach, bevor du etwas Auffälliges festschreibst: wenn eine Rechnung vielleicht schon eingetragen ist, das Datum in der Zukunft liegt oder das Datum auf dem Beleg mehr als ein Jahr abweicht. „RE 7“ und „RE-7“ gelten dabei als dieselbe Nummer.
+- E-Rechnungen: Das Backend liest, an wen sie gerichtet sind, und warnt, wenn das nicht deine Firma ist.
+- Bank: Ist von jemandem noch eine Rechnung offen, geht sie vor deine Regel. So wird eine Ausgabe nicht zweimal gebucht. Konten bei einer Sparkasse stehen jetzt in der Liste der Bankkonten.
+- Hat jemand einen Entwurf geändert, während du ihn ansiehst, wird er nicht mehr ungesehen festgeschrieben.
+- Die Umsatzsteuer lässt sich mitten im Jahr umstellen, ab einem Monat deiner Wahl. Alles davor bleibt, wie es war. Auch Konten, mit denen schon gebucht wurde, behalten ihre Verwendung.
+- Skonto auf eine Anschaffung senkt jetzt auch die Abschreibung.
+- Übernahme aus „Zahlung“: Gibt es eine Rechnungsnummer in der Buchhaltung mehrmals, wird nicht geraten, sondern nachgefragt.
+
 ## 0.13.0
 - Neu unter „Auswertungen“: „Jahresabschluss“. Eine Liste zeigt, was vor dem Abschluss noch fehlt. Danach ist das ganze Jahr gesperrt und der Abschluss als PDF gespeichert.
 - Firmen mit Bilanz sehen dort jetzt Bilanz sowie Gewinn- und Verlustrechnung, daneben das Vorjahr.

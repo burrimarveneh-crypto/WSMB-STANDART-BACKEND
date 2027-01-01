@@ -12,18 +12,29 @@ if (eingabe('aktion') === 'wechseln' && isset(buchfirmen()[(int) eingabe('neue_f
     set_time_limit(300);
     $fertig = 0;
     $problem = null;
-    foreach (buchentwuerfe($firma['id']) as $entwurf) {
-        // Nur was beim Öffnen der Seite schon da war und niemand seither geändert hat.
-        if ($entwurf['id'] > (int) eingabe('bis') || $entwurf['soll'] !== $entwurf['haben']) {
+    // Nur was beim Öffnen der Seite schon da war und niemand seither geändert hat.
+    $gesehen = array_filter(buchentwuerfe($firma['id']), fn (array $entwurf): bool => $entwurf['id'] <= (int) eingabe('bis'));
+    if (!hash_equals(entwuerfe_pruefsumme($gesehen), eingabe('stand'))) {
+        hinweis_setzen('Es wurde nichts festgeschrieben: Inzwischen hat jemand die Entwürfe geändert. Sieh sie dir noch einmal an.');
+        weiterleiten('/admin/buchhaltung.php');
+    }
+    $nummern = rechnungsnummern($firma['id']);
+    $zu_pruefen = 0;
+    foreach ($gesehen as $entwurf) {
+        if ($entwurf['soll'] !== $entwurf['haben']) {
             continue;
         }
-        $problem ??= buch_versuchen(fn () => buchung_festschreiben($firma['id'], $entwurf['id']));
+        if (buchung_bedenken($firma['id'], $entwurf, $nummern)) {
+            $zu_pruefen++;
+            continue;
+        }
+        $problem ??= buch_versuchen(fn () => buchung_festschreiben($firma['id'], $entwurf['id'], entwurf_pruefsumme($entwurf)));
         if ($problem !== null) {
             break;
         }
         $fertig++;
     }
-    hinweis_setzen(($fertig === 1 ? 'Eine Buchung ist' : $fertig . ' Buchungen sind') . ' festgeschrieben.' . ($problem === null ? '' : ' Dann ging es nicht weiter: ' . $problem));
+    hinweis_setzen(($fertig === 1 ? 'Eine Buchung ist' : $fertig . ' Buchungen sind') . ' festgeschrieben.' . ($zu_pruefen ? ' ' . ($zu_pruefen === 1 ? 'Einen Entwurf' : $zu_pruefen . ' Entwürfe') . ' musst du dir vorher einzeln ansehen.' : '') . ($problem === null ? '' : ' Dann ging es nicht weiter: ' . $problem));
     weiterleiten('/admin/buchhaltung.php');
 }
 
@@ -40,7 +51,9 @@ foreach (saldenliste($firma['id'], $jahr['beginn'], $jahr['beginn'], $jahr['ende
     }
 }
 $entwuerfe = buchentwuerfe($firma['id']);
-$fertige = count(array_filter($entwuerfe, fn (array $entwurf): bool => $entwurf['soll'] === $entwurf['haben']));
+$nummern = $entwuerfe ? rechnungsnummern($firma['id']) : [];
+$bedenken = array_filter(array_column($entwuerfe, null, 'id'), fn (array $entwurf): bool => buchung_bedenken($firma['id'], $entwurf, $nummern) !== []);
+$fertige = count(array_filter($entwuerfe, fn (array $entwurf): bool => $entwurf['soll'] === $entwurf['haben'] && !isset($bedenken[$entwurf['id']])));
 $monat = naechster_monat(buchmonate($firma['id']));
 $pruefung = buchpruefung_stand();
 $probleme = leitet_team() && darf('rechnungen') ? count(buch_probleme($firma['id'])) : 0;
@@ -112,10 +125,11 @@ if ($pruefung && $pruefung['probleme']): ?>
 <section class="karte">
     <h2>Entwürfe<span class="marker"><?= count($entwuerfe) ?></span></h2>
     <ul class="liste">
-<?php foreach (array_slice($entwuerfe, 0, 10) as $entwurf): ?>
+<?php $zuerst = array_values($bedenken + array_column($entwuerfe, null, 'id'));
+foreach (array_slice($zuerst, 0, 10) as $entwurf): ?>
         <li><a class="zeile" href="/admin/buchung.php?id=<?= $entwurf['id'] ?>">
             <span class="haupt"><strong><?= e($entwurf['text']) ?></strong><span class="hilfe"><?= tag_text($entwurf['datum']) ?><?= $entwurf['belegnummer'] === '' ? '' : ', Beleg ' . e($entwurf['belegnummer']) ?></span></span>
-            <span class="neben"><?= betrag_text($entwurf['soll']) ?> €<?= str_starts_with($entwurf['vorgang'], 'uebernahme-') ? '<span class="marker">Vorschlag</span>' : '' ?><?= $entwurf['soll'] === $entwurf['haben'] ? '' : '<span class="marker farbe-rot">Nicht ausgeglichen</span>' ?></span>
+            <span class="neben"><?= betrag_text($entwurf['soll']) ?> €<?= str_starts_with($entwurf['vorgang'], 'uebernahme-') ? '<span class="marker">Vorschlag</span>' : '' ?><?= $entwurf['soll'] === $entwurf['haben'] ? '' : '<span class="marker farbe-rot">Nicht ausgeglichen</span>' ?><?= isset($bedenken[$entwurf['id']]) ? '<span class="marker farbe-rot">Bitte prüfen</span>' : '' ?></span>
             <?= symbol('weiter') ?>
         </a></li>
 <?php endforeach; ?>
@@ -123,14 +137,15 @@ if ($pruefung && $pruefung['probleme']): ?>
     <form method="post" class="knopfreihe" data-sofort>
         <?= buch_felder($firma) ?>
         <input type="hidden" name="bis" value="<?= max(array_column($entwuerfe, 'id')) ?>">
+        <input type="hidden" name="stand" value="<?= entwuerfe_pruefsumme($entwuerfe) ?>">
 <?php if (count($entwuerfe) > 10): ?>
         <a class="knopf zweitrangig" href="/admin/journal.php?stand=Entwurf">Entwürfe im Journal ansehen</a>
 <?php endif; ?>
 <?php if ($fertige && darf('festschreiben')): ?>
-        <button class="knopf" name="aktion" value="festschreiben"><?= $fertige === 1 ? 'Entwurf festschreiben' : 'Alle ' . $fertige . ' festschreiben' ?></button>
+        <button class="knopf" name="aktion" value="festschreiben"><?= $fertige === 1 ? 'Entwurf festschreiben' : ($fertige < count($entwuerfe) ? '' : 'Alle ') . $fertige . ' festschreiben' ?></button>
 <?php endif; ?>
     </form>
-    <p class="hilfe">Entwürfe zählen in keiner Auswertung mit. Nach dem Festschreiben lässt sich eine Buchung nicht mehr ändern, nur noch stornieren.</p>
+    <p class="hilfe">Entwürfe zählen in keiner Auswertung mit. Nach dem Festschreiben lässt sich eine Buchung nicht mehr ändern, nur noch stornieren.<?= $bedenken ? ' Was mit „Bitte prüfen“ markiert ist, schreibst du einzeln fest.' : '' ?></p>
 </section>
 <?php endif; ?>
 <?php if ($monat && $monat['ende'] < date('Y-m-d')): ?>

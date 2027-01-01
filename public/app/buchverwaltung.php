@@ -59,13 +59,19 @@ function buch_vorgang(): string
 }
 
 /** Schreibt einen gespeicherten Entwurf auf Wunsch gleich fest. Gibt den Satz für den Benutzer zurück. */
-function buch_abschliessen(int $firma, int $id, bool $fest): string
+function buch_abschliessen(int $firma, int $id, bool $fest, ?array $umsatz): never
 {
+    $ziel = $umsatz ? '/admin/bank.php?konto=' . $umsatz['konto'] : '/admin/buchung.php?id=' . $id;
     if (!$fest) {
-        return 'Der Entwurf ist gespeichert.';
+        hinweis_setzen('Der Entwurf ist gespeichert.');
+    } elseif (buchung_bedenken($firma, buchung_laden($firma, $id))) {
+        hinweis_setzen('Als Entwurf gespeichert. Bevor du ihn festschreibst, sieh dir bitte den Hinweis an.');
+        $ziel = '/admin/buchung.php?id=' . $id;
+    } else {
+        $problem = buch_versuchen(fn () => buchung_festschreiben($firma, $id));
+        hinweis_setzen($problem === null ? 'Die Buchung ist festgeschrieben.' : 'Als Entwurf gespeichert. ' . $problem);
     }
-    $problem = buch_versuchen(fn () => buchung_festschreiben($firma, $id));
-    return $problem === null ? 'Die Buchung ist festgeschrieben.' : 'Als Entwurf gespeichert. ' . $problem;
+    weiterleiten($ziel);
 }
 
 /** Was bei der Übernahme aus „Zahlung“ nicht ging. */
@@ -110,13 +116,16 @@ function belege_hochladen(int $firma): array
 function beleg_angaben(array $beleg): void
 {
     $daten = $beleg['daten'];
-    $angaben = ($daten ? ['Von' => $daten['name'], 'Anschrift' => $daten['anschrift'], 'USt-IdNr.' => $daten['ustid'], 'IBAN' => iban_text($daten['iban']), 'Nummer' => $daten['nummer'],
+    $angaben = ($daten ? ['An' => $daten['an'] ?? '', 'Von' => $daten['name'], 'Anschrift' => $daten['anschrift'], 'USt-IdNr.' => $daten['ustid'], 'IBAN' => iban_text($daten['iban']), 'Nummer' => $daten['nummer'],
         'Datum' => $daten['datum'] === '' ? '' : tag_text($daten['datum']), 'Fällig' => $daten['faellig'] === '' ? '' : tag_text($daten['faellig']), 'Betrag' => betrag_text($daten['brutto']) . ' ' . $daten['waehrung'] . ($daten['gutschrift'] ? ', Gutschrift' : ''),
         'Steuer' => implode(', ', array_map(fn (array $teil): string => satz_text($teil[1]) . ' auf ' . betrag_text($teil[2]) . ': ' . betrag_text($teil[3]), $daten['steuern']))] : [])
         + ['Datei' => $beleg['name'] . ' (' . datei_groesse($beleg['groesse']) . ')', 'Hochgeladen' => date('d.m.Y, H:i', $beleg['zeit']) . ' Uhr, ' . $beleg['wer']];
     echo '<section class="karte"><h2>' . ($daten ? 'E-Rechnung' : 'Angaben') . '</h2><dl class="angaben spalten">';
     foreach (array_filter($angaben, fn (string $wert): bool => $wert !== '') as $name => $wert) {
         echo '<div><dt>' . $name . '</dt><dd>' . e($wert) . '</dd></div>';
+    }
+    if (($problem = beleg_empfaenger_problem($beleg['firma'], $daten)) !== null) {
+        echo '</dl><p class="meldung fehler">' . e($problem) . ' Gehört sie zu einer anderen Firma, lösche sie hier und lade sie dort hoch.</p><dl>';
     }
     echo '</dl>' . ($daten ? '<p class="hilfe">Diese Angaben hat das Backend aus der Datei gelesen. Prüfe sie, bevor du buchst.</p>' : '') . "</section>\n";
 }

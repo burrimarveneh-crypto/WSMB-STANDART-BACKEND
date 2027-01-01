@@ -159,7 +159,8 @@ elseif ($id === 'neu' || (!$gebucht && leitet_team())):
 endif;
 if ($anlage): ?>
 <section class="karte"><h2>Stand</h2><dl class="angaben spalten">
-<?php foreach (array_filter(['Gekauft' => tag_text($anlage['datum']), 'Preis' => betrag_text($anlage['kosten']) . ' €', 'Konto' => $anlage['konto_nummer'] . ' ' . $anlage['konto_name'], 'Abschreibung' => ANLAGE_METHODEN[$anlage['methode']][0],
+<?php $weniger = array_sum(array_column(anlagen_minderungen($firma['id'], anlagen($firma['id']))[$anlage['id']] ?? [], 1));
+foreach (array_filter(['Gekauft' => tag_text($anlage['datum']), 'Preis' => betrag_text($anlage['kosten']) . ' €', 'Skonto und Nachlass danach' => $weniger ? betrag_text(-$weniger) . ' €' : '', 'Konto' => $anlage['konto_nummer'] . ' ' . $anlage['konto_name'], 'Abschreibung' => ANLAGE_METHODEN[$anlage['methode']][0],
     'Nutzungsdauer' => $anlage['monate'] ? $anlage['monate'] . ' Monate' : '', 'Satz' => $anlage['satz'] ? satz_text($anlage['satz']) : '', 'Schon vorher abgeschrieben' => $anlage['vorher'] ? betrag_text($anlage['vorher']) . ' €' : '',
     'Abgang' => tag_text($anlage['abgang'])]) as $name => $text): ?>
     <div><dt><?= $name ?></dt><dd><?= e($text) ?></dd></div>

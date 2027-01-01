@@ -64,7 +64,7 @@ function steuerbuero_speichern(int $firma, array $werte): void
 /** Rechnet DATEV die Steuer? Nur bei Sollversteuerung: Bei Istversteuerung bucht DATEV beim Bezahlen selbst um, und hier steht das schon in den Buchungen. */
 function datev_rechnet_steuer(array $buero, array $jahr): bool
 {
-    return $buero['steuer'] === 'schluessel' && $jahr['umsatzsteuer'] === 'normal' && $jahr['versteuerung'] === 'soll';
+    return $buero['steuer'] === 'schluessel' && $jahr['umsatzsteuer'] === 'normal' && $jahr['versteuerung'] === 'soll' && !jahr_steuer_gemischt($jahr);
 }
 
 /** Liste zum Ausfüllen für das Steuerbüro: alle benutzten und alle eingeschalteten Konten, danach die Steuerschlüssel. */
