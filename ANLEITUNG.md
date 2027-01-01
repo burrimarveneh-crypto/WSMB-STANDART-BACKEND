@@ -89,4 +89,6 @@ Diese Sicherungen liegen auf demselben Server. Hochgeladene Bilder und Dateien s
 1. Im Dateimanager den Ordner `daten` umbenennen, z. B. in `daten-alt`.
 2. Einen neuen Ordner `daten` anlegen und die ZIP-Datei darin entpacken.
 3. Alle melden sich neu an.
-4. Den E-Mail-Versand unter **Einstellungen** neu einrichten. Sein Passwort ist nicht Teil der Sicherung.
+4. Neu einrichten, was aus Sicherheitsgründen nicht in der Sicherung steht: den E-Mail-Versand unter **Einstellungen**, die Verbindungen zu Stripe unter **Zahlung**, **Abbuchen**, und den Code für die **Überwachung** unter **System**.
+
+Das Design ist nicht enthalten, es liegt im Repository des Kunden. Steht in der ZIP-Datei eine `UNVOLLSTAENDIG.txt`, fehlten beim Herunterladen schon Dateien auf dem Server. Welche, steht darin.

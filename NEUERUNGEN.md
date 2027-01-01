@@ -2,6 +2,10 @@
 
 Das Backend zeigt diese Punkte vor einem Update an. Pro Version ein Abschnitt, die neueste oben, jeder Punkt in einer Zeile.
 
+## 0.13.2
+- Sicherung: Fehlt auf dem Server ein Bild, eine Datei oder ein Beleg, warnt dich das Backend jetzt unter „System“, statt es zu verschweigen. Die ZIP-Datei enthält dann eine Liste, was fehlt.
+- Unter „System“ steht jetzt genau, was nicht in der ZIP-Datei ist und nach dem Zurückspielen neu eingerichtet wird, zum Beispiel Stripe.
+
 ## 0.13.1
 - Die Buchhaltung fragt jetzt nach, bevor du etwas Auffälliges festschreibst: wenn eine Rechnung vielleicht schon eingetragen ist, das Datum in der Zukunft liegt oder das Datum auf dem Beleg mehr als ein Jahr abweicht. „RE 7“ und „RE-7“ gelten dabei als dieselbe Nummer.
 - E-Rechnungen: Das Backend liest, an wen sie gerichtet sind, und warnt, wenn das nicht deine Firma ist.

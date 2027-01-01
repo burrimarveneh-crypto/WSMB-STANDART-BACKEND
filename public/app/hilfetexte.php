@@ -568,6 +568,7 @@ const HILFETEXTE = [
     'sicherung' => ['Wie sichere ich alles oder hole einen alten Stand zurück?', 'admin', ['system'], [
         'Texte und Einstellungen sichert das Backend einmal am Tag und vor jedem Update selbst.',
         'Öffne „System“ und lade unter „Sicherung herunterladen“ ab und zu eine Datei mit allen Inhalten herunter.',
+        'Steht dort, dass etwas fehlt, sieh unter „Systemprüfung“ nach, welche Dateien es sind.',
         'Mit „Sicherung zurückspielen“ holst du einen früheren Stand zurück.',
     ], 'backup wiederherstellen datenverlust kopie rückgängig', 'Beim Zurückspielen verschwindet alles, was danach dazukam, auch neue Anfragen.'],
     'wartung' => ['Wie schließe ich die Website vorübergehend?', 'admin', ['wartung', 'system'], [

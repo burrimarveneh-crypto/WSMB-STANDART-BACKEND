@@ -30,8 +30,9 @@ if (in_array($aktion, ['sichern', 'zurueckspielen'], true)) {
     } else {
         versuche_vergessen($benutzer['email'], $ip);
         set_time_limit(300);
-        $zip = sicherung_erstellen();
-        protokollieren('Datensicherung heruntergeladen');
+        $fehlt = fehlende_dateien();
+        $zip = sicherung_erstellen($fehlt);
+        protokollieren('Datensicherung heruntergeladen', $fehlt ? 'Unvollständig, es fehlten: ' . count($fehlt) : '');
         sicherung_geladen_merken();
         sicherung_senden($zip);
     }
@@ -44,6 +45,7 @@ if ($aktion === 'fehler-leeren') {
     weiterleiten('/admin/system.php#fehler');
 }
 $punkte = system_pruefen();
+$fehlt = fehlende_dateien();
 $offen = count(array_filter($punkte, fn (array $punkt): bool => !$punkt[0]));
 $letzte = letzte_fehler();
 $version_neu = neue_version();
@@ -143,8 +145,14 @@ fehlermeldung($fehler);
 </section>
 <form method="post" class="karte">
     <h2>Sicherung herunterladen</h2>
-    <p>Lädt eine ZIP-Datei mit Inhalten, Bildern, Dateien, Anfragen, Einstellungen und Konten herunter.
-        Bewahre sie sicher auf: Sie enthält auch vertrauliche Daten. Nur das Passwort für den E-Mail-Versand ist nicht dabei.</p>
+    <p>Lädt eine ZIP-Datei mit Inhalten, Bildern, Dateien, Anfragen, Einstellungen und Konten herunter, dazu die Buchhaltung mit allen Belegen.
+        Bewahre sie sicher auf: Sie enthält auch vertrauliche Daten.</p>
+    <p>Nicht dabei sind das Passwort für den E-Mail-Versand, die Schlüssel von Stripe und der Code für die Überwachung. Nach dem Zurückspielen richtest du sie neu ein.
+        Auch das Design der Website ist nicht enthalten, es liegt in ihrem Repository.</p>
+<?php if ($fehlt): ?>
+    <p class="meldung fehler" role="alert">Diese Sicherung wird nicht vollständig: <?= count($fehlt) === 1 ? 'Eine Datei fehlt oder ist' : count($fehlt) . ' Dateien fehlen oder sind' ?> auf dem Server beschädigt.
+        Welche, steht oben unter <a href="#pruefung">Systemprüfung</a> und in der ZIP-Datei. Lösche deshalb ältere Sicherungen noch nicht.</p>
+<?php endif; ?>
     <?= csrf_feld() ?>
     <input type="hidden" name="aktion" value="sichern">
     <input type="text" name="email" value="<?= e($benutzer['email']) ?>" autocomplete="username" hidden>

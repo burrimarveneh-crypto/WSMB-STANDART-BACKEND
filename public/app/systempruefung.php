@@ -92,6 +92,10 @@ function system_pruefen(): array
             default => 'Ohne Fehler, alle Prüfsummen stimmen.',
         }];
     }
+    $fehlt = fehlende_dateien();
+    $punkte[] = [!$fehlt, 'Bilder, Dateien und Belege', $fehlt
+        ? 'Im Speicher fehlt oder ist beschädigt: ' . implode(', ', array_slice($fehlt, 0, 10)) . (count($fehlt) > 10 ? ' und ' . count($fehlt) - 10 . ' weitere' : '') . '. Hole sie aus einer älteren ZIP-Sicherung oder lade sie neu hoch.'
+        : 'Alle sind im Speicher vorhanden.'];
     $grenzen = array_filter([ini_bytes('upload_max_filesize'), ini_bytes('post_max_size')], fn (int $wert): bool => $wert > 0);
     $grenze = $grenzen ? min($grenzen) : BILD_MAX_BYTES;
     $punkte[] = [$grenze >= BILD_MAX_BYTES, 'Hochladen', $grenze >= BILD_MAX_BYTES ? 'Bilder bis 15 MB sind möglich.'

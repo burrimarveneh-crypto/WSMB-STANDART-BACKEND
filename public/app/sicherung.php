@@ -1,8 +1,36 @@
 <?php
 declare(strict_types=1);
 
-/** Packt Datenbank, Bilder und Dateien in eine ZIP-Datei im Datenordner und gibt den Pfad zurück. */
-function sicherung_erstellen(): string
+/**
+ * Bilder, Dateien und Belege, die laut Datenbank da sein müssten, aber im Speicher fehlen oder unvollständig sind.
+ * Gibt Bezeichnungen zurück, die nur Administratoren sehen dürfen.
+ */
+function fehlende_dateien(): array
+{
+    $fehlt = [];
+    foreach (abfrage('SELECT datei, name FROM medien ORDER BY id') as $bild) {
+        if (!is_file(bild_pfad($bild['datei'], 'gross')) || !is_file(bild_pfad($bild['datei'], 'klein'))) {
+            $fehlt[] = 'Bild „' . $bild['name'] . '“';
+        }
+    }
+    $da = fn (string $pfad, int $groesse): bool => is_file($pfad) && filesize($pfad) === $groesse;
+    foreach (abfrage('SELECT ablage, name, groesse FROM dateien ORDER BY erstellt_am, bezug') as $datei) {
+        if (!$da(dateien_ordner() . '/' . $datei['ablage'], $datei['groesse'])) {
+            $fehlt[] = 'Datei „' . $datei['name'] . '“';
+        }
+    }
+    if (buchhaltung_da()) {
+        foreach (buch_abfrage('SELECT id, ablage, name, groesse FROM belege ORDER BY id') as $beleg) {
+            if (!$da(belege_ordner() . '/' . $beleg['ablage'], $beleg['groesse'])) {
+                $fehlt[] = 'Beleg ' . $beleg['id'] . ' „' . $beleg['name'] . '“';
+            }
+        }
+    }
+    return $fehlt;
+}
+
+/** Packt Datenbank, Bilder und Dateien in eine ZIP-Datei im Datenordner und gibt den Pfad zurück. $fehlt: aus fehlende_dateien(), steht dann in der ZIP-Datei. */
+function sicherung_erstellen(array $fehlt = []): string
 {
     $basis = daten_pfad('sicherung-' . bin2hex(random_bytes(8)));
     $kopie = $basis . '.sqlite';
@@ -41,6 +69,9 @@ function sicherung_erstellen(): string
         if (is_file(dateien_ordner() . '/' . $ablage)) {
             $archiv->addFile(dateien_ordner() . '/' . $ablage, 'dateien/' . $ablage);
         }
+    }
+    if ($fehlt) {
+        $archiv->addFromString('UNVOLLSTAENDIG.txt', "Diese Sicherung ist nicht vollständig. Auf dem Server fehlten oder waren beschädigt:\r\n\r\n- " . implode("\r\n- ", $fehlt) . "\r\n");
     }
     if (!$archiv->close()) {
         throw new RuntimeException('Sicherung kann nicht geschrieben werden.');
