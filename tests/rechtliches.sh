@@ -1,7 +1,7 @@
 S="${WSMB_LAUF:?Bitte mit tests/alle.sh starten}"; T="$S/test15"; mkdir -p "$T"
-D="${WSMB_PHP:?}"
+D="${WSMB_PHP:?}"; cp -r public tests "$T/"; cd "$T" || exit 1
 export WSMB_DATEN="$T/daten"; P=("$D/php.exe" -d extension_dir="$D/ext" -d extension=pdo_sqlite -d extension=mbstring -d extension=exif -d extension=gd)
-"${P[@]}" -r 'require "public/app/bootstrap.php"; $h=password_hash("langes-passwort-1",PASSWORD_DEFAULT); foreach([["chef@example.com","admin","GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"],["rita@example.com","redakteur",null]] as [$m,$r,$t]) abfrage("INSERT INTO benutzer(email,name,passwort_hash,erstellt_am,rolle,totp_geheimnis,rechte) VALUES(?,?,?,?,?,?,\x27anfragen,seiten,analysen,medien,hochladen,herunterladen\x27)",[$m,$m,$h,time(),$r,$t]); einstellungen_speichern(["firmenname"=>"Pizzeria Roma"]);
+"${P[@]}" -r 'require "public/app/bootstrap.php"; $h=password_hash("langes-passwort-1",PASSWORD_DEFAULT); foreach([["chef@example.com","admin","GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"],["rita@example.com","redakteur",null]] as [$m,$r,$t]) abfrage("INSERT INTO benutzer(email,name,passwort_hash,erstellt_am,rolle,totp_geheimnis,rechte) VALUES(?,?,?,?,?,?,\x27anfragen,seiten,analysen,medien,hochladen,herunterladen\x27)",[$m,$m,$h,time(),$r,$t]); abfrage("UPDATE benutzer SET email_bestaetigt=1"); einstellungen_speichern(["firmenname"=>"Pizzeria Roma"]);
 $f=$argv[1]; $b=imagecreatetruecolor(1200,800); imagefill($b,0,0,imagecolorallocate($b,200,90,40)); imagejpeg($b,"$f/foto.jpg");' -- "$T"
 "${P[@]}" -d error_log="$T/php.log" -d display_errors=0 -S 127.0.0.1:8019 -t public "$WSMB_ROUTER" >"$T/server.log" 2>&1 & SV=$!
 trap 'kill $SV' EXIT; sleep 1.5; B=http://127.0.0.1:8019
@@ -43,5 +43,16 @@ req a "$DS" >/dev/null; ok "Datenschutz erkennt Formular und Zaehlung" "$(hat 'N
 ok "Datenschutz uebernehmen" "$(ue "$DS")$(req x /datenschutz)$(hat 'Widerspruchsrecht')$(hat 'Art. 21 DSGVO')" "303 ${DS}200 jaja"
 setze instagram https://instagram.com/x; setze hoster_vertrag 1; echo '{"an":"a@example.com"}' > "$WSMB_DATEN/mailversand.json"
 ok "neue Dienste machen den Text veraltet" "$(req a "$DS")$(hat '>Veraltet<')$(hat 'sozialen Netzwerken')$(hat 'Kopie per E-Mail')$(hat 'Vertrag zur Auftragsverarbeitung')" "200 jajajaja"
-ok "Protokoll" "$(sql "select count(*) from protokoll where aktion='Rechtstext übernommen'")" 3
+# Barrierefreiheit: nur wenn sie Pflicht ist, und nur mit Angaben aus dem Backend
+BF='/admin/rechtstext.php?art=barrierefreiheit'; J='Ja, Verbraucher können hier etwas kaufen, buchen oder Termine anfragen'; N='Nein, die Website informiert nur oder richtet sich nur an Firmen'
+ok "Barrierefreiheit: Hinweis, solange nichts gewaehlt ist" "$(req a $R)$(hat 'Muss diese Website barrierefrei sein?')$(hat 'art=barrierefreiheit')$(req a "$BF")$(req a /admin/)$(hat '<dt>Barrierefreiheit')" "200 janein303 ${R}200 ja"
+setze barriere_pflicht "$N"; ok "nur Information, aber Termine buchbar" "$(req a $R)$(hat 'Prüfe, ob die Auswahl noch stimmt')" "200 ja"
+setze barriere_pflicht 'Nein, wir sind ein Kleinstunternehmen und bieten Dienstleistungen an'; ok "Kleinstunternehmen: kein Hinweis, kein Text" "$(req a $R)$(hat 'Muss diese Website barrierefrei sein?')$(hat 'art=barrierefreiheit')$(req a /admin/)$(hat '<dt>Barrierefreiheit')" "200 neinnein200 nein"
+setze barriere_pflicht "$J"; req a "$BF" >/dev/null; ok "Pflicht: Angaben fehlen" "$(grep -o '\.php#[a-z_]*' "$T/out" | tr '\n' ' ')$(hat 'name="kennung"')" ".php#barriere_angebot .php#barriere_geprueft .php#barriere_ergebnis nein"
+setze barriere_angebot 'Termin <b>anfragen'; setze barriere_geprueft 'Am 2. Januar von Hand'; setze barriere_ergebnis 'Einige Anforderungen sind noch nicht erfüllt'; req a "$BF" >/dev/null; ok "Luecken muss man nennen" "$(grep -o '\.php#[a-z_]*' "$T/out" | tr '\n' ' ')" ".php#barriere_luecken "
+setze barriere_luecken 'PDF-Dateien'; ok "Seite fehlt im Design" "$(req a "$BF")$(hat 'Im Design fehlt die Seite')$(req a $R)$(hat 'Im Design fehlt noch die Seite dafür')$(req x /barrierefreiheit)" "200 ja200 ja404 "
+DE=public/design; sed -i "s#    'datenschutz' => \[#    'barrierefreiheit' => ['name' => 'Barrierefreiheit', 'adresse' => 'barrierefreiheit'],\n&#" $DE/seiten.php; sed "s#<h1>.*</h1>#<h1>Barrierefreiheit</h1>#; s#rechtstext('datenschutz')#rechtstext('barrierefreiheit')#" $DE/seiten/datenschutz.php > $DE/seiten/barrierefreiheit.php
+ok "uebernehmen, auf der Website" "$(ue "$BF")$(req x /barrierefreiheit)$(hat 'Termin &lt;b&gt;anfragen')$(hat 'Noch sind nicht alle')$(hat 'PDF-Dateien')$(hat 'Magdeburg')$(hat 'mailto:info@example.com')$(hat 'Die Anforderungen sind erfüllt')" "303 ${BF}200 jajajajajanein"
+setze barriere_ergebnis 'Alle Anforderungen sind erfüllt'; ok "erfuellt: alte Luecken fallen weg" "$(req a "$BF")$(sed '/Bisherige Fassung/,$d' "$T/out" | grep -c 'PDF-Dateien')$(hat 'Die Anforderungen sind erfüllt')$(hat '>Veraltet<')" "200 0jaja"
+ok "Protokoll" "$(sql "select count(*) from protokoll where aktion='Rechtstext übernommen'")" 4
 echo "--- PHP-Fehler:"; grep -v '^\(Stack\|#\|  thrown\)' "$T/php.log" 2>/dev/null | head; echo fertig

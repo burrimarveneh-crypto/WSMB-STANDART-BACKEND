@@ -3,7 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/../app/admin.php';
 require __DIR__ . '/../app/qr.php';
 admin_starten();
-$benutzer = anmeldung_verlangen(zwei_faktor_pflicht: false);
+$benutzer = anmeldung_verlangen(zwei_faktor_pflicht: false, email_pflicht: false);
 
 $eingerichtet = $benutzer['totp_geheimnis'] !== null;
 $fehler = null;

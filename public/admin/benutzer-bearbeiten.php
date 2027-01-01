@@ -28,12 +28,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $fehler = in_array($neue_art, erlaubte_kontoarten(), true)
                 ? benutzerdaten_fehler($name, $email, $id) : 'Bitte die Art des Kontos auswählen.';
             if ($fehler === null) {
-                $aendern(fn () => abfrage(
-                    'UPDATE benutzer SET name = ?, email = ?, sitzungsversion = sitzungsversion + ?, rolle = ?, leitet_team = ?, rechte = ? WHERE id = ?',
-                    [$name, $email, (int) ($neue_art !== $art), ...konto_werte($neue_art, $neue_rechte), $id]
-                ));
+                $aendern(function () use ($name, $email, $konto, $neue_art, $art, $neue_rechte, $id): void {
+                    abfrage(
+                        'UPDATE benutzer SET name = ?, sitzungsversion = sitzungsversion + ?, rolle = ?, leitet_team = ?, rechte = ? WHERE id = ?',
+                        [$name, (int) ($neue_art !== $art), ...konto_werte($neue_art, $neue_rechte), $id]
+                    );
+                    if ($email !== $konto['email']) {
+                        email_eintragen($id, $email, false);
+                    }
+                });
                 protokollieren('Benutzer geändert', ($wer === $email ? '' : $wer . ' → ') . $email . ', ' . konto_beschreibung($neue_art, $neue_rechte));
-                hinweis_setzen('Die Änderungen sind gespeichert.');
+                hinweis_setzen('Die Änderungen sind gespeichert.' . match (true) {
+                    $email === $wer => '',
+                    $konto['passwort_hash'] === '' => ' Der bisherige Zugangslink gilt nicht mehr, erstelle unten einen neuen.',
+                    mail_einstellungen() === null => '',
+                    default => ' Die Person bestätigt die neue Adresse, wenn sie das Backend das nächste Mal öffnet.',
+                });
                 weiterleiten($hier);
             }
             [$konto['name'], $konto['email'], $rechte] = [$name, $email, $neue_rechte];

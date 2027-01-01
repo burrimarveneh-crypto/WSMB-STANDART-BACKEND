@@ -340,7 +340,7 @@ foreach ($dateien as $schluessel => $name) {
             $fehler[] = "$name: Der Link „Cookie-Einstellungen“ fehlt. Dafür gibt es cookie_link().";
         }
     }
-    foreach (['impressum', 'datenschutz', 'cookies'] as $art) {
+    foreach (['impressum', 'datenschutz', 'cookies', 'barrierefreiheit'] as $art) {
         if (in_array('/' . $art, $adressen, true)) {
             if (!$finde('//a[@href="/' . $art . '"][not(ancestor::*[@id="cookie-banner"])]')) {
                 $fehler[] = "$name: Der Link auf /$art fehlt. Er muss von jeder Seite aus erreichbar sein.";

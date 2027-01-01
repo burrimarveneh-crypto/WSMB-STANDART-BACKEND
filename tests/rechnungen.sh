@@ -60,7 +60,7 @@ req r '/admin/rechnung.php?id=2&art=xml' >/dev/null; cp "$T/out" "$T/re.xml"
 ok "E-Rechnung wohlgeformt und richtig" "$("$D/php.exe" -r '$d=new DOMDocument; if(!$d->load($argv[1]))exit("kaputt"); $x=new DOMXPath($d); $x->registerNamespace("c","urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"); foreach(["ID","InvoiceTypeCode","TaxExclusiveAmount","TaxInclusiveAmount","LineExtensionAmount","PriceAmount","BuyerReference"] as $f) echo $x->evaluate("string((//c:$f)[1])")," ";' "$T/re.xml")" "RE-$JAHR-0008 380 100.00 119.00 100.00 100 1002 "
 # Versand
 ok "Versand ohne E-Mail-Zugang bleibt offen" "$(php 'rechnungen_verschicken();')$(sql 'select count(*) from rechnungen where verschickt_am is null')" 3
-php 'mail_einstellungen_speichern(["an"=>"info@example.com","server"=>"127.0.0.1","port"=>"2532","benutzer"=>"web@example.com","passwort"=>"postfach-geheim"]);'
+php 'abfrage("UPDATE benutzer SET email_bestaetigt=1"); mail_einstellungen_speichern(["an"=>"info@example.com","server"=>"127.0.0.1","port"=>"2532","benutzer"=>"web@example.com","passwort"=>"postfach-geheim"]);'
 for i in 1 2; do rm -f "$T/daten/letzter-lauf.txt"; req r /admin/index.php >/dev/null; done
 ok "jede Rechnung einmal mit Anhang" "$(sql 'select count(*) from rechnungen where verschickt_am is null')$(grep -c '^RCPT TO' "$T/mails.txt")$(grep -c 'filename="Rechnung-.*pdf"' "$T/mails.txt")$(grep -c 'filename="Rechnung-.*xml"' "$T/mails.txt")" "0331"
 # Ueberfaellig und Zahlungen

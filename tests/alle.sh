@@ -15,6 +15,8 @@ if command -v cygpath >/dev/null; then
 fi
 # Kein Test fragt das echte GitHub.
 export WSMB_GITHUB=aus
+# Kein Test fragt das echte DNS nach Domains für E-Mails.
+export WSMB_MX=aus
 export WSMB_ROUTER="$PWD/tests/router.php"
 if command -v cygpath >/dev/null; then
     WSMB_ROUTER=$(cygpath -m "$WSMB_ROUTER")

@@ -96,6 +96,9 @@ function zugaenge_zur_adresse(string $email): array
 /** Legt den Zugang an, falls es ihn noch nicht gibt, und verschickt die Einladung. Gibt einen Satz für das Backend zurück. */
 function kunde_einladen(array $kunde, string $email): string
 {
+    if (($problem = mail_domain_fehler($email)) !== null) {
+        return 'Der Zugang ist nicht eingerichtet. ' . $problem;
+    }
     abfrage('INSERT OR IGNORE INTO kundenzugaenge (kunde, email, erstellt_am) VALUES (?, ?, ?)', [$kunde['id'], $email, time()]);
     $problem = kundenbereich_post(
         $email,

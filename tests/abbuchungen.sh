@@ -39,7 +39,7 @@ ok "falsche Schluessel" "$(z verbinden -d stripe_schluessel=pk_test_gut123456789
 ok "ohne Verbindung kein Abbuchen" "$(req r '/admin/vertrag-abrechnung.php?id=1')$(hat 'Automatisch abbuchen')$(k $MAX '')$(hat 'Zahlung einrichten')$(lauf)" "200 nein200 neingut"
 ok "verbinden, Schluessel nie zu sehen" "$(z verbinden -d stripe_schluessel=sk_test_gut1234567890)$(req a /admin/zahlungen.php)$(hat Testmodus)$(hat sk_test_gut)$(sql "select count(*) from protokoll where details like '%sk_test%'")" "303 /admin/zahlungen.php200 janein0"
 ok "Adresse mit .. und Daten gesperrt, Zeitplan nur auf dem Server" "$(req x /app/zeitplan.php | cut -c1-3)" "$(req x /app/bootstrap.php | cut -c1-3)"
-php 'mail_einstellungen_speichern(["an"=>"info@example.com","server"=>"127.0.0.1","port"=>"2533","benutzer"=>"web@example.com","passwort"=>"postfach-geheim"]);'
+php 'abfrage("UPDATE benutzer SET email_bestaetigt=1"); mail_einstellungen_speichern(["an"=>"info@example.com","server"=>"127.0.0.1","port"=>"2533","benutzer"=>"web@example.com","passwort"=>"postfach-geheim"]);'
 AB="an=1&ab=$HEUTE&steuer=19+%25&preisart=Der+Betrag+enth%C3%A4lt+die+Umsatzsteuer&wann=Im+Voraus&steuergrund=&text=&konto=Eins"
 ok "Vertrag freigeben, Kunde bekommt E-Mail" "$(req r '/admin/vertrag-abrechnung.php?id=1' -d "csrf=$r&$AB&einzug=1")$(sql 'select einzug_an from vertraege')$(grep -c 'RCPT TO:<max@example.com>' "$T/mails.txt")" "303 /admin/vertrag.php?id=1#abrechnung1,0,01"
 sql "update vertraege set einzug_an=1 where id=3" >/dev/null

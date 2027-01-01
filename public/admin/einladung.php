@@ -6,6 +6,7 @@ admin_starten();
 header('Referrer-Policy: no-referrer');
 
 $token = $_SERVER['REQUEST_METHOD'] === 'POST' ? eingabe('token') : ($_GET['token'] ?? '');
+$nachweis = $_SERVER['REQUEST_METHOD'] === 'POST' ? eingabe('nachweis') : ($_GET['nachweis'] ?? '');
 $konto = is_string($token) && $token !== '' ? einladung_finden($token) : null;
 
 if (!$konto) {
@@ -21,11 +22,13 @@ $fehler = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $fehler = passwort_fehler(eingabe('passwort'), eingabe('wiederholung'));
     if ($fehler === null) {
+        // Der Link aus der E-Mail beweist, dass der Person das Postfach gehört.
+        $bestaetigt = is_string($nachweis) && hash_equals(email_nachweis($token, $konto['email']), $nachweis) ? time() : $konto['email_bestaetigt'];
         // Der Hash in der Bedingung sorgt dafür, dass der Link nur einmal wirkt.
         $gesetzt = abfrage(
             'UPDATE benutzer SET passwort_hash = ?, einladung_hash = NULL, einladung_bis = NULL,
-                    sitzungsversion = sitzungsversion + 1 WHERE id = ? AND einladung_hash = ?',
-            [password_hash(eingabe('passwort'), PASSWORD_DEFAULT), $konto['id'], $konto['einladung_hash']]
+                    email_bestaetigt = ?, sitzungsversion = sitzungsversion + 1 WHERE id = ? AND einladung_hash = ?',
+            [password_hash(eingabe('passwort'), PASSWORD_DEFAULT), $bestaetigt, $konto['id'], $konto['einladung_hash']]
         )->rowCount() === 1;
         abmelden();
         if ($gesetzt) {
@@ -43,6 +46,7 @@ fehlermeldung($fehler);
 <form method="post" action="/admin/einladung.php" class="karte">
     <?= csrf_feld() ?>
     <input type="hidden" name="token" value="<?= e($token) ?>">
+    <input type="hidden" name="nachweis" value="<?= e(is_string($nachweis) ? $nachweis : '') ?>">
     <input type="text" name="email" value="<?= e($konto['email']) ?>" autocomplete="username" hidden>
 <?php
 formularfeld('passwort', 'Passwort', '', [

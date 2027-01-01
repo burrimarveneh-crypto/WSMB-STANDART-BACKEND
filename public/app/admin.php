@@ -10,6 +10,7 @@ require __DIR__ . '/protokoll.php';
 require __DIR__ . '/zwei_faktor.php';
 require __DIR__ . '/geraete.php';
 require __DIR__ . '/symbole.php';
+require __DIR__ . '/emailbestaetigung.php';
 
 const ADMIN_CSP = "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 const SITZUNG_MAX_PAUSE = 2 * 60 * 60;
@@ -162,9 +163,9 @@ function aus_gemerktem_geraet(): ?array
 
 /**
  * Lässt nur angemeldete Benutzer durch. Wer Konten verwaltet, braucht dafür
- * eine eingerichtete Zwei-Faktor-Anmeldung. $leitung: nur für Kundenadmins und Administratoren.
+ * eine eingerichtete Zwei-Faktor-Anmeldung. $email_pflicht: Die Adresse des Kontos muss bestätigt sein. $leitung: nur für Kundenadmins und Administratoren.
  */
-function anmeldung_verlangen(bool $nur_admin = false, bool $zwei_faktor_pflicht = true, string|array $bereich = [], bool $leitung = false): array
+function anmeldung_verlangen(bool $nur_admin = false, bool $zwei_faktor_pflicht = true, string|array $bereich = [], bool $leitung = false, bool $email_pflicht = true): array
 {
     if (!benutzer_vorhanden()) {
         weiterleiten('/admin/einrichten.php');
@@ -172,6 +173,9 @@ function anmeldung_verlangen(bool $nur_admin = false, bool $zwei_faktor_pflicht 
     $benutzer = benutzer() ?? weiterleiten('/admin/anmelden.php');
     if ($zwei_faktor_pflicht && leitet_team() && $benutzer['totp_geheimnis'] === null) {
         weiterleiten('/admin/zwei-faktor.php');
+    }
+    if ($email_pflicht) {
+        email_verlangen($benutzer);
     }
     if (ist_admin()) {
         backend_adresse_merken();

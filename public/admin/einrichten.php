@@ -17,6 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         !hash_equals($code, trim(eingabe('code'))) => 'Der Einrichtungscode ist falsch.',
         $name === '' || mb_strlen($name) > 100 => 'Bitte deinen Namen eingeben.',
         !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 200 => 'Bitte eine gültige E-Mail-Adresse eingeben.',
+        ($problem = mail_domain_fehler($email)) !== null => $problem,
         default => passwort_fehler(eingabe('passwort'), eingabe('wiederholung')),
     };
     if ($fehler === null) {

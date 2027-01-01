@@ -2,7 +2,11 @@
 declare(strict_types=1);
 require __DIR__ . '/../app/admin.php';
 admin_starten();
-$benutzer = anmeldung_verlangen();
+$benutzer = anmeldung_verlangen(email_pflicht: false);
+// Administratoren kommen auch ohne bestätigte Adresse hierher: Klappt der Versand nicht, käme sonst nie ein Code an.
+if (!ist_admin()) {
+    email_verlangen($benutzer);
+}
 
 // Einstellungen des Backends. Die Website selbst wird unter den anderen Menüpunkten eingestellt.
 $mailfelder = [
@@ -68,6 +72,7 @@ if ($aktion === 'aussehen') {
             mail_einstellungen_speichern($mail);
             protokollieren('E-Mail-Versand eingerichtet', $mail['benutzer'] . ' an ' . $mail['an']);
             hinweis_setzen('Gespeichert. Eine Testnachricht ist an ' . $mail['an'] . ' unterwegs.');
+            email_verlangen($benutzer);
             weiterleiten('/admin/einstellungen.php');
         } catch (MailFehler $problem) {
             $meldung = 'Noch nicht gespeichert. ' . $problem->getMessage();

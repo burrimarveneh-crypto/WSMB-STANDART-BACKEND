@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /*
- * Bausteine für Deutschland. Grundlagen: § 5 DDG, § 18 MStV, § 36 VSBG, Art. 13 und 21 DSGVO, § 25 TDDDG.
+ * Bausteine für Deutschland. Grundlagen: § 5 DDG, § 18 MStV, § 36 VSBG, Art. 13 und 21 DSGVO, § 25 TDDDG, § 14 und Anlage 3 BFSG.
  * Bei jeder Änderung an den Texten das Datum hochsetzen. Im Backend steht dann, dass neue Fassungen zu prüfen sind.
  */
 const BAUSTEINE_DEUTSCHLAND = '03.01.2027';
@@ -27,6 +27,16 @@ const STREITBEILEGUNG = [
     'klein' => 'Kein Hinweis nötig (höchstens 10 Beschäftigte)',
     'nein' => 'Wir nehmen nicht teil',
     'ja' => 'Wir nehmen teil',
+];
+
+const BARRIERE_PFLICHT = [
+    'ja' => 'Ja, Verbraucher können hier etwas kaufen, buchen oder Termine anfragen',
+    'klein' => 'Nein, wir sind ein Kleinstunternehmen und bieten Dienstleistungen an',
+    'nein' => 'Nein, die Website informiert nur oder richtet sich nur an Firmen',
+];
+const BARRIERE_ERGEBNIS = [
+    'ja' => 'Alle Anforderungen sind erfüllt',
+    'teilweise' => 'Einige Anforderungen sind noch nicht erfüllt',
 ];
 
 /** Eingaben für die Adminseite „Rechtliches“. Name, Anschrift und Kontakt stehen in den Firmendaten. */
@@ -63,6 +73,16 @@ function rechtliche_felder(): array
                 'hilfe' => 'Es zählt die Zahl der Beschäftigten am 31. Dezember des Vorjahres.'],
             'schlichtungsstelle' => ['Schlichtungsstelle', 'mehrzeilig', 'hilfe' => 'Nur bei Teilnahme: Name, Anschrift und Internetadresse.'],
         ],
+        'Barrierefreiheit' => [
+            'barriere_pflicht' => ['Muss die Website barrierefrei sein?', 'auswahl', 'optionen' => array_values(BARRIERE_PFLICHT),
+                'hilfe' => 'Kleinstunternehmen heißt: weniger als 10 Beschäftigte und höchstens 2 Millionen Euro Umsatz im Jahr oder Bilanzsumme. Im Zweifel einen Anwalt oder die Kammer fragen. Die nächsten vier Felder braucht es nur bei „Ja“.'],
+            'barriere_angebot' => ['Was Verbraucher auf der Website tun können', 'mehrzeilig',
+                'hilfe' => 'In einfachen Worten, mit Ablauf. Zum Beispiel: „Sie wählen eine Leistung und eine Zeit und schicken uns eine Anfrage. Wir bestätigen den Termin per E-Mail.“'],
+            'barriere_geprueft' => ['Wie die Barrierefreiheit geprüft und umgesetzt wurde', 'mehrzeilig',
+                'hilfe' => 'Wer hat wann was geprüft, und was wurde dafür getan? Nur eintragen, was stimmt. Der Text steht so auf der Website.'],
+            'barriere_ergebnis' => ['Ergebnis der Prüfung', 'auswahl', 'optionen' => array_values(BARRIERE_ERGEBNIS)],
+            'barriere_luecken' => ['Was noch nicht barrierefrei ist', 'mehrzeilig', 'hilfe' => 'Nur wenn noch nicht alles erfüllt ist. Diese Stellen müssen verbessert werden, der Hinweis allein reicht nicht.'],
+        ],
         'Datenschutz' => [
             'datenschutzbeauftragter' => ['Datenschutzbeauftragte Person', 'mehrzeilig', 'hilfe' => 'Nur wenn es eine gibt: Kontaktdaten.'],
             'hoster' => ['Anbieter des Webservers', 'mehrzeilig',
@@ -75,6 +95,46 @@ function rechtliche_felder(): array
             'datenschutz_zusatz' => ['Eigene Ergänzung', 'mehrzeilig', 'max' => 8000,
                 'hilfe' => 'Für alles, was hier fehlt. Eingebundene Dienste wie YouTube stehen schon im Text. Wird als eigener Abschnitt eingefügt.'],
         ],
+    ];
+}
+
+/* ---------- Barrierefreiheit ---------- */
+
+function barrierefreiheit_fehlt_deutschland(): array
+{
+    $pflicht = ['barriere_angebot' => 'Was Verbraucher auf der Website tun können', 'barriere_geprueft' => 'Wie die Barrierefreiheit geprüft und umgesetzt wurde', 'barriere_ergebnis' => 'Ergebnis der Prüfung'];
+    if (einstellung('barriere_ergebnis') === BARRIERE_ERGEBNIS['teilweise']) {
+        $pflicht['barriere_luecken'] = 'Was noch nicht barrierefrei ist';
+    }
+    return fehlende_grundangaben() + array_filter($pflicht, fn (string $schluessel): bool => einstellung($schluessel) === '', ARRAY_FILTER_USE_KEY);
+}
+
+/** Behauptet nichts, was nicht im Backend eingetragen ist. */
+function barrierefreiheit_deutschland(): array
+{
+    $teilweise = einstellung('barriere_ergebnis') === BARRIERE_ERGEBNIS['teilweise'];
+    return [
+        ['absatz', 'Hier informieren wir nach § 14 des Barrierefreiheitsstärkungsgesetzes (BFSG) darüber, wie barrierefrei unser Angebot auf dieser Website ist.'],
+        ['titel', 'Anbieter'],
+        ['absatz', anbieter_deutschland()],
+        ['titel', 'Unser Angebot und wie es abläuft'],
+        ['absatz', einstellung('barriere_angebot')],
+        ['titel', 'Welche Anforderungen gelten'],
+        ['absatz', 'Die Anforderungen stehen im BFSG und in der Verordnung dazu (BFSGV). Websites müssen danach wahrnehmbar, bedienbar, verständlich und robust sein. Das heißt zum Beispiel:'],
+        ['liste', [
+            'Inhalte lassen sich auch mit eingeschränktem Seh- oder Hörvermögen erfassen.',
+            'Die Website lässt sich auch ohne Maus bedienen.',
+            'Texte, Abläufe und Fehlermeldungen sind verständlich.',
+            'Hilfsmittel wie Vorleseprogramme kommen mit der Website zurecht.',
+        ]],
+        ['titel', 'Wie wir die Anforderungen umsetzen'],
+        ['absatz', einstellung('barriere_geprueft')],
+        ['absatz', $teilweise ? 'Ergebnis: Noch sind nicht alle Anforderungen erfüllt.' : 'Ergebnis: Die Anforderungen sind erfüllt.'],
+        ...($teilweise ? [['titel', 'Was noch nicht barrierefrei ist'], ['absatz', einstellung('barriere_luecken')]] : []),
+        ['titel', 'Barriere melden'],
+        ['absatz', "Kommen Sie an einer Stelle nicht weiter? Dann melden Sie sich bitte bei uns:\n" . kontakt_deutschland()],
+        ['titel', 'Zuständige Behörde'],
+        ['absatz', "Marktüberwachungsstelle der Länder für die Barrierefreiheit von Produkten und Dienstleistungen (MLBF)\nCarl-Miller-Straße 6\n39112 Magdeburg\nE-Mail: kontakt@mlbf-barrierefrei.de\nhttps://www.mlbf-barrierefrei.de"],
     ];
 }
 

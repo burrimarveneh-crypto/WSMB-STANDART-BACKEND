@@ -103,6 +103,7 @@ return [
 | `kundenbereich_aktiv()` | `true`, wenn der Kundenbereich eingeschaltet ist. Links darauf nur dann zeigen |
 | `rechtstext('impressum')`, `rechtstext('datenschutz')` | fertiger Rechtstext aus dem Backend, ohne `<h1>` |
 | `rechtstext('cookies')` | fertiger Text für die Cookie-Seite |
+| `rechtstext('barrierefreiheit')` | fertige Angaben zur Barrierefreiheit, nur wenn sie Pflicht sind, siehe „Rechtstexte“ |
 | `cookie_banner()`, `cookie_link()` | Cookie-Banner und Link „Cookie-Einstellungen“. Beide leer, solange kein Dienst eine Zustimmung braucht |
 | `dienst_inhalt('youtube', 'https://…', 'Titel')` | Video, Karte oder anderer eingebetteter Inhalt, vor der Zustimmung ein Platzhalter |
 | `dienst_erlaubt('buchung')` | `true`, wenn ein Dienst gerade geladen werden darf |
@@ -296,6 +297,8 @@ Impressum und Datenschutzerklärung entstehen im Backend unter „Rechtliches“
 - Von jeder Seite aus auf beide verlinken, üblicherweise im Fuß. Der Text der Links heißt „Impressum“ und „Datenschutz“.
 - Ausgabe: `<div class="rechtstext">` mit `<h2>`, `<p>`, `<ul>` und `<a>`. Lange Wörter umbrechen lassen (`overflow-wrap: anywhere`).
 - Vor der ersten Übernahme im Backend steht dort nur ein Platzhalter.
+
+**Barrierefreiheit:** Können Verbraucher auf der Website etwas kaufen, buchen oder Termine anfragen, den Nutzer fragen, ob sie barrierefrei sein muss. Ausgewählt wird das im Backend unter „Rechtliches“. Nur bei „Ja“ eine weitere Seite anlegen: Name „Barrierefreiheit“, Adresse `barrierefreiheit`, Inhalt `<h1>Barrierefreiheit</h1>` und `<?= rechtstext('barrierefreiheit') ?>`, dazu ein Link neben Impressum und Datenschutz. Ob die Website die Anforderungen wirklich erfüllt, muss jemand prüfen. `design-pruefen.php` reicht dafür nicht.
 
 ## Cookies, fremde Dienste und Plugins
 Alles, was fremde Server einbindet oder auf dem Gerät des Besuchers etwas speichert, steht in `public/design/dienste.php`. Daraus macht der Kern Banner, Cookie-Seite, Datenschutzerklärung und die Sperre im Browser.

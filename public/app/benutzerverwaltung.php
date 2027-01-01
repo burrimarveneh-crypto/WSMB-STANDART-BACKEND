@@ -22,11 +22,12 @@ function zugangslink_erstellen(int $id, int $stunden = EINLADUNG_STUNDEN): strin
  */
 function zugangslink_ausgeben(int $id, string $name, string $email, bool $neu): array
 {
-    $adresse = basis_adresse() . zugangslink_erstellen($id);
+    $link = zugangslink_erstellen($id);
+    $adresse = basis_adresse() . $link;
     $text = 'Hallo ' . $name . ",\n\n" . ($neu
         ? 'für dich gibt es jetzt einen Zugang zur Verwaltung der Website „' . einstellung('firmenname') . '“. Lege hier dein Passwort fest:'
         : 'hier kannst du ein neues Passwort für die Verwaltung der Website „' . einstellung('firmenname') . '“ festlegen:')
-        . "\n" . $adresse . "\n\nDer Link gilt " . EINLADUNG_STUNDEN . " Stunden und funktioniert einmal.\n";
+        . "\n" . $adresse . '&nachweis=' . email_nachweis(substr($link, -64), $email) . "\n\nDer Link gilt " . EINLADUNG_STUNDEN . " Stunden und funktioniert einmal.\n";
     return ['name' => $name, 'email' => $email, 'adresse' => $adresse, 'mail' => mail_an($email, $neu ? 'Dein Zugang zur Website' : 'Neues Passwort festlegen', $text)];
 }
 
@@ -56,7 +57,8 @@ function passwort_link_schicken(string $email): void
         return;
     }
     // Nie die Adresse aus dem Aufruf nehmen: Damit ließe sich ein Link auf eine fremde Website unterschieben.
-    $adresse = backend_adresse() . zugangslink_erstellen($konto['id'], PASSWORT_LINK_STUNDEN);
+    $link = zugangslink_erstellen($konto['id'], PASSWORT_LINK_STUNDEN);
+    $adresse = backend_adresse() . $link . '&nachweis=' . email_nachweis(substr($link, -64), $konto['email']);
     $ergebnis = mail_an(
         $email,
         'Neues Passwort festlegen',
@@ -94,7 +96,9 @@ function benutzerdaten_fehler(string $name, string $email, int $eigene_id = 0): 
         !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 200 => 'Bitte eine gültige E-Mail-Adresse eingeben.',
         (bool) abfrage('SELECT 1 FROM benutzer WHERE email = ? AND id <> ?', [$email, $eigene_id])->fetchColumn()
             => 'Zu dieser E-Mail gibt es schon ein Konto.',
-        default => null,
+        // Eine Adresse, die schon eingetragen ist, nicht noch einmal nachschlagen.
+        (bool) abfrage('SELECT 1 FROM benutzer WHERE email = ? AND id = ?', [$email, $eigene_id])->fetchColumn() => null,
+        default => mail_domain_fehler($email),
     };
 }
 
@@ -211,6 +215,9 @@ function zugangslink_anzeigen(): void
 <?php endif; ?>
     <p>Gib diesen Link nur an diese Person weiter. Darüber legt sie ihr eigenes Passwort fest.
         Er gilt <?= EINLADUNG_STUNDEN ?> Stunden, funktioniert einmal und wird nur jetzt angezeigt.</p>
+<?php if ($link['mail'] !== null): ?>
+    <p>Mit dem Link aus der E-Mail ist ihre Adresse gleich bestätigt. Gibst du ihn selbst weiter, braucht sie beim ersten Anmelden einen Code aus einer E-Mail.</p>
+<?php endif; ?>
     <label for="zugangslink">Link</label>
     <input id="zugangslink" type="text" readonly value="<?= e($link['adresse']) ?>">
 </section>
@@ -219,10 +226,11 @@ function zugangslink_anzeigen(): void
 
 function kontostatus(array $konto): string
 {
+    $offen = $konto['email_bestaetigt'] === 0 ? ', E-Mail noch nicht bestätigt' : '';
     return match (true) {
         $konto['aktiv'] === 0 => 'Gesperrt',
         $konto['passwort_hash'] === '' => 'Eingeladen',
-        $konto['totp_geheimnis'] === null => 'Ohne Zwei-Faktor-Anmeldung',
-        default => 'Aktiv mit Zwei-Faktor-Anmeldung',
+        $konto['totp_geheimnis'] === null => 'Ohne Zwei-Faktor-Anmeldung' . $offen,
+        default => 'Aktiv mit Zwei-Faktor-Anmeldung' . $offen,
     };
 }

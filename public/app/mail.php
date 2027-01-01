@@ -19,6 +19,49 @@ function mail_empfaenger(string $an): array
     return array_values(array_unique(preg_split('/[\s,;]+/', $an, flags: PREG_SPLIT_NO_EMPTY)));
 }
 
+/**
+ * Kann es dieses Postfach geben? Fragt im DNS nach, ob die Domain E-Mails annimmt. Gibt null oder einen Fehlertext zurück.
+ * Ob es das Postfach selbst gibt, zeigt erst eine E-Mail dorthin. Klappt die Abfrage nicht, gilt die Adresse.
+ * Zum Testen: WSMB_MX=aus oder eine Liste der Domains, die es gibt.
+ */
+function mail_domain_fehler(string $email): ?string
+{
+    $domain = strtolower(substr((string) strrchr($email, '@'), 1));
+    $test = ist_lokal() || PHP_SAPI === 'cli' ? getenv('WSMB_MX') : false;
+    if ($test === 'aus') {
+        return null;
+    }
+    if (is_string($test) && $test !== '') {
+        $da = in_array($domain, explode(',', $test), true);
+    } elseif (!function_exists('dns_get_record')) {
+        return null;
+    } else {
+        // Der Punkt am Ende: Sonst hängen manche Server ihre eigene Domain an.
+        $server = @dns_get_record($domain . '.', DNS_MX);
+        if ($server === []) {
+            // Ohne eigenen Eintrag nimmt der Server der Domain selbst die E-Mails an.
+            $server = @dns_get_record($domain . '.', DNS_A) ?: @dns_get_record($domain . '.', DNS_AAAA);
+        }
+        if ($server === false) {
+            return null;
+        }
+        // Ein einzelner Punkt heißt: Diese Domain nimmt keine E-Mails an.
+        $da = (bool) array_filter($server, fn (array $eintrag): bool => !in_array($eintrag['target'] ?? 'da', ['', '.'], true));
+    }
+    return $da ? null : 'An „' . $domain . '“ lassen sich keine E-Mails schicken. Bitte auf Tippfehler prüfen.';
+}
+
+/** Prüft nach felder_pruefen() die Domains in allen Feldern für E-Mail-Adressen. Gibt die Fehlertexte ergänzt zurück. */
+function mail_domains_pruefen(array $felder, array $werte, array $fehler): array
+{
+    foreach ($felder as $schluessel => $feld) {
+        if ($feld[1] === 'email' && !isset($fehler[$schluessel]) && $werte[$schluessel] !== '' && ($problem = mail_domain_fehler($werte[$schluessel])) !== null) {
+            $fehler[$schluessel] = $problem;
+        }
+    }
+    return $fehler;
+}
+
 /** ['an', 'server', 'port', 'benutzer', 'passwort'] oder null, wenn der Versand nicht eingerichtet ist. */
 function mail_einstellungen(): ?array
 {

@@ -2,19 +2,19 @@
 declare(strict_types=1);
 
 /*
- * Impressum, Datenschutzerklärung und Cookie-Text. Die Texte entstehen aus festen Bausteinen in rechtstexte/ und den Angaben
+ * Impressum, Datenschutzerklärung, Cookie-Text und Angaben zur Barrierefreiheit. Die Texte entstehen aus festen Bausteinen in rechtstexte/ und den Angaben
  * im Backend. Auf der Website erscheint immer nur die Fassung, die ein Administrator übernommen hat.
  *
  * Ein Text ist eine Liste von Blöcken: ['titel' | 'absatz' | 'wichtig', Text] oder ['liste', [Text, …]].
  */
 require __DIR__ . '/rechtstexte/deutschland.php';
 
-const RECHTSTEXTE = ['impressum' => 'Impressum', 'datenschutz' => 'Datenschutzerklärung', 'cookies' => 'Cookies'];
+const RECHTSTEXTE = ['impressum' => 'Impressum', 'datenschutz' => 'Datenschutzerklärung', 'cookies' => 'Cookies', 'barrierefreiheit' => 'Barrierefreiheit'];
 
-/** Texte, die diese Website braucht. Den Cookie-Text gibt es nur, wenn ein Dienst eingetragen ist. */
+/** Texte, die diese Website braucht. Den Cookie-Text gibt es nur, wenn ein Dienst eingetragen ist, den zur Barrierefreiheit nur, wenn sie Pflicht ist. */
 function rechtstexte(): array
 {
-    return array_diff_key(RECHTSTEXTE, dienste() ? [] : ['cookies' => 1]);
+    return array_diff_key(RECHTSTEXTE, dienste() ? [] : ['cookies' => 1], einstellung('barriere_pflicht') === BARRIERE_PFLICHT['ja'] ? [] : ['barrierefreiheit' => 1]);
 }
 
 /** Der Text, wie er mit den jetzigen Angaben aussehen würde. */
@@ -24,6 +24,7 @@ function rechtstext_entwurf(string $art): array
         'impressum' => impressum_deutschland(),
         'datenschutz' => datenschutz_deutschland(),
         'cookies' => cookies_deutschland(),
+        'barrierefreiheit' => barrierefreiheit_deutschland(),
     };
 }
 
@@ -38,7 +39,27 @@ function rechtstext_fehlt(string $art): array
         'impressum' => impressum_fehlt_deutschland(),
         'datenschutz' => datenschutz_fehlt_deutschland(),
         'cookies' => [],
+        'barrierefreiheit' => barrierefreiheit_fehlt_deutschland(),
     };
+}
+
+/** Was zur Barrierefreiheit noch zu entscheiden ist, oder null. */
+function barrierefreiheit_hinweis(): ?string
+{
+    $wahl = einstellung('barriere_pflicht');
+    $buchbar = array_filter(seiten(), fn (array $seite): bool => $seite['termine'] ?? false) !== [];
+    return match (true) {
+        $wahl === '' => 'Wer Verbrauchern auf der Website etwas verkauft oder Termine anbietet, muss sie oft barrierefrei gestalten und darüber informieren. Wähle unten aus, was für dieses Unternehmen gilt.'
+            . ($buchbar ? ' Auf dieser Website lassen sich Termine anfragen.' : ''),
+        $wahl === BARRIERE_PFLICHT['nein'] && $buchbar => 'Unten steht, dass die Website nur informiert. Auf ihr lassen sich aber Termine anfragen. Prüfe, ob die Auswahl noch stimmt.',
+        default => null,
+    };
+}
+
+/** Steht der Text auf einer Seite der Website? Die Seite zur Barrierefreiheit muss im Design erst angelegt werden. */
+function rechtstext_sichtbar(string $art): bool
+{
+    return $art !== 'barrierefreiheit' || seite_nach_adresse($art) !== null;
 }
 
 /** Die übernommene Fassung oder null. */
@@ -100,7 +121,7 @@ function rechtstext_zeilen(string $text): string
     return implode('', $teile);
 }
 
-/** Für das Design: rechtstext('impressum'), rechtstext('datenschutz') oder rechtstext('cookies'), ohne Hauptüberschrift. */
+/** Für das Design: rechtstext('impressum'), rechtstext('datenschutz'), rechtstext('cookies') oder rechtstext('barrierefreiheit'), ohne Hauptüberschrift. */
 function rechtstext(string $art): string
 {
     if (!isset(RECHTSTEXTE[$art])) {

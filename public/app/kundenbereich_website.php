@@ -304,6 +304,7 @@ function kundennachricht_annehmen(array $seite, array $sitzung, array $eingaben)
 function kontaktdaten_annehmen(array $seite, array $sitzung, array $eingaben): string
 {
     [$werte, $fehler] = felder_pruefen(kontaktdaten_felder(), $eingaben);
+    $fehler = mail_domains_pruefen(kontaktdaten_felder(), $werte, $fehler);
     kundenbereich_zustand(['werte' => $werte, 'fehler' => $fehler]);
     if ($fehler) {
         return 'Bitte die markierten Felder prüfen.';

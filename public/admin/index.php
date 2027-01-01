@@ -47,6 +47,12 @@ admin_kopf('Hallo ' . $benutzer['name'] . '!');
     <a class="knopf klein" href="/admin/kunde-einrichten.php">Kunden einrichten</a>
 </div>
 <?php endif; ?>
+<?php if (ist_admin() && mail_einstellungen() === null): ?>
+<div class="tipp">
+    <p><strong>E-Mail-Versand einrichten</strong><br>Ohne ihn lässt sich nicht prüfen, ob die E-Mail-Adressen der Konten echt sind, und niemand bekommt Nachrichten.</p>
+    <a class="knopf klein zweitrangig" href="/admin/einstellungen.php#mail">Einrichten</a>
+</div>
+<?php endif; ?>
 <?php if (ist_admin() && sicherung_fehlt()): ?>
 <div class="tipp">
     <p><strong>Es gibt keine aktuelle Sicherung</strong><br>Die automatische Sicherung hat nicht geklappt. Vielleicht ist der Speicherplatz voll.</p>
@@ -168,6 +174,9 @@ admin_kopf('Hallo ' . $benutzer['name'] . '!');
 <?php foreach (rechtstexte() as $art => $name): ?>
         <div><dt><?= $name ?></dt><dd><?= rechtstext_marker(rechtstext_zustand($art)) ?></dd></div>
 <?php endforeach; ?>
+<?php if (barrierefreiheit_hinweis()): ?>
+        <div><dt>Barrierefreiheit</dt><dd><?= rechtstext_marker('offen') ?></dd></div>
+<?php endif; ?>
         <div><dt>Cookies und Dienste</dt><dd><?= rechtstext_marker(dienste_zustand()) ?></dd></div>
     </dl>
     <a class="knopf zweitrangig" href="/admin/rechtliches.php">Rechtliches öffnen</a>

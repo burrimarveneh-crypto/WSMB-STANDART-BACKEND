@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/voraussetzungen.php';
 
 const PRODUKT = 'WSMB-Digital';
-const VERSION = '0.13.2';
+const VERSION = '0.14.0';
 
 date_default_timezone_set('Europe/Berlin');
 mb_internal_encoding('UTF-8');

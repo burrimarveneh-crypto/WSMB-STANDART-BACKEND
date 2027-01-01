@@ -14,7 +14,7 @@ if (eingabe('aktion') === 'uebernehmen' && !$fehlt) {
     if (hash_equals(rechtstext_kennung($entwurf), eingabe('kennung'))) {
         rechtstext_uebernehmen($art, $entwurf);
         protokollieren('Rechtstext übernommen', $name);
-        hinweis_setzen('Der Text ist übernommen und steht jetzt auf der Website.');
+        hinweis_setzen(rechtstext_sichtbar($art) ? 'Der Text ist übernommen und steht jetzt auf der Website.' : 'Der Text ist übernommen. Zu sehen ist er, sobald es im Design die Seite dafür gibt.');
         weiterleiten('/admin/rechtstext.php?art=' . $art);
     }
     $meldung = 'Der Text hat sich inzwischen geändert. Bitte prüfe die neue Vorschau.';
@@ -27,6 +27,11 @@ $firmendaten = array_merge(...array_values(einstellungs_gruppen()['firmendaten']
 admin_kopf($name, zurueck: ['/admin/rechtliches.php', 'Zurück zu Rechtliches'], aktion: rechtstext_marker($zustand));
 fehlermeldung($meldung);
 ?>
+<?php if (!rechtstext_sichtbar($art)): ?>
+<div class="tipp">
+    <p><strong>Im Design fehlt die Seite „<?= $name ?>“</strong><br>Erst wenn es sie gibt, sehen Besucher diesen Text. Wer das Design baut, findet die Anleitung in DESIGN.md unter „Rechtstexte“.</p>
+</div>
+<?php endif; ?>
 <?php if ($fehlt): ?>
 <section class="karte">
     <h2>Es fehlen noch Angaben</h2>
@@ -49,7 +54,7 @@ fehlermeldung($meldung);
 </form>
 <?php endif; ?>
 <section class="karte">
-    <h2><?= $zustand === 'aktuell' ? 'Text auf der Website' : 'Vorschau' ?></h2>
+    <h2><?= $zustand === 'aktuell' && rechtstext_sichtbar($art) ? 'Text auf der Website' : 'Vorschau' ?></h2>
     <div class="rechtsvorschau"><?= rechtstext_html($entwurf) ?></div>
     <p class="hilfe">Stand der Bausteine: <?= BAUSTEINE_DEUTSCHLAND ?></p>
 </section>

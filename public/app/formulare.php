@@ -84,6 +84,7 @@ function formular_annehmen(array $seite): void
     }
     $eingaben = is_array($_POST['feld'] ?? null) ? $_POST['feld'] : [];
     [$werte, $fehler] = felder_pruefen($formular['felder'], $eingaben);
+    $fehler = mail_domains_pruefen($formular['felder'], $werte, $fehler);
     $stempel = is_string($_POST['stempel'] ?? null) ? $_POST['stempel'] : '';
     $alter = formular_alter($schluessel, $stempel);
     $meldung = match (true) {

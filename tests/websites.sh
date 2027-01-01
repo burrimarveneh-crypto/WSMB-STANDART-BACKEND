@@ -61,7 +61,7 @@ ok "beschaedigte und fremde Antworten" "$(a "${P[@]}" -r 'require "public/app/bo
 $d=website_antwort_lesen(json_encode(["version"=>"1.2.3","php"=>["x"],"sicherung"=>PHP_INT_MAX,"fehler"=>-5,"offen"=>[["x"],str_repeat("a",500),"<b>"]])); echo $d["php"]==="",$d["sicherung"]<=time(),$d["fehler"],count($d["offen"]),mb_strlen($d["offen"][0]);')" "1111111102""60"
 
 # Meldungen
-a "${P[@]}" -r 'require "public/app/bootstrap.php"; mail_einstellungen_speichern(["an"=>"x@example.com","server"=>"127.0.0.1","port"=>2534,"benutzer"=>"web@example.com","passwort"=>"postfach-geheim"]);'
+a "${P[@]}" -r 'require "public/app/bootstrap.php"; abfrage("UPDATE benutzer SET email_bestaetigt=1"); mail_einstellungen_speichern(["an"=>"x@example.com","server"=>"127.0.0.1","port"=>2534,"benutzer"=>"web@example.com","passwort"=>"postfach-geheim"]);'
 ok "Adresse fuer Meldungen" "$(req ac /admin/websitemeldungen.php)$(hat 'zeitplan.php')$(hat 'Läuft nicht')$(req ac /admin/websitemeldungen.php -d "csrf=$t&websites_mail=chef@example.com")" "200 jaja303 /admin/websitemeldungen.php"
 lauf(){ echo x > a/letzter-lauf.txt; curl -s -o /dev/null "$A/"; sleep 1; curl -s -o /dev/null "$A/robots.txt"; }
 mails(){ [ -f "$T/mails.txt" ] && grep -c '^=====' "$T/mails.txt" || echo 0; }

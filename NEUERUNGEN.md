@@ -2,6 +2,16 @@
 
 Das Backend zeigt diese Punkte vor einem Update an. Pro Version ein Abschnitt, die neueste oben, jeder Punkt in einer Zeile.
 
+## 0.14.0
+- Jedes Konto im Backend gehört jetzt zu einem echten Postfach. Wer seine E-Mail-Adresse noch nicht bestätigt hat, bekommt beim nächsten Öffnen einmal einen Code per E-Mail. Das gilt auch für bestehende Konten.
+- Wer über den Link aus einer Einladung oder aus „Passwort vergessen“ kommt, hat seine Adresse damit schon bestätigt.
+- Änderst du deine E-Mail-Adresse, gilt die neue erst, wenn du den Code eingegeben hast. So sperrt dich kein Tippfehler aus.
+- Kontaktformulare, Terminanfragen und neue Konten lehnen Adressen ab, deren Domain keine E-Mails annimmt, zum Beispiel bei einem Tippfehler.
+- Das Bestätigen braucht den E-Mail-Versand. Ist er nicht eingerichtet, arbeiten alle weiter wie bisher, und Administratoren sehen auf der Übersicht einen Hinweis.
+- Ändert ein Administrator die Adresse eines eingeladenen Kontos, gilt der alte Zugangslink nicht mehr.
+- Unter „System“ siehst du jetzt, ob die Website verschlüsselt läuft (HTTPS) und ob http:// dorthin umleitet.
+- Neu unter „Rechtliches“: Barrierefreiheit. Du wählst aus, ob sie für die Website Pflicht ist. Wenn ja, entsteht aus deinen Angaben der vorgeschriebene Text. Bis du etwas auswählst, erinnert dich das Backend daran.
+
 ## 0.13.2
 - Sicherung: Fehlt auf dem Server ein Bild, eine Datei oder ein Beleg, warnt dich das Backend jetzt unter „System“, statt es zu verschweigen. Die ZIP-Datei enthält dann eine Liste, was fehlt.
 - Unter „System“ steht jetzt genau, was nicht in der ZIP-Datei ist und nach dem Zurückspielen neu eingerichtet wird, zum Beispiel Stripe.

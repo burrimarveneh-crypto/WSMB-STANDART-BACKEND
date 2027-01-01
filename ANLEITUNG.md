@@ -27,22 +27,23 @@ Backend und Design kommen getrennt auf den Server:
 1. `https://DOMAIN/admin/` öffnen.
 2. Den Einrichtungscode im Dateimanager aus `daten/einrichtungscode.txt` kopieren. Der Ordner `daten` liegt neben `public_html`.
 3. Dem Assistenten folgen: Konto, Zwei-Faktor-Anmeldung und Firma.
-4. In der Übersicht auf **Kunden einrichten** klicken: auswählen, was der Kunde sieht, und den Kundenadmin einladen. Er legt sein Passwort selbst fest, richtet die Zwei-Faktor-Anmeldung ein und lädt danach seine Mitarbeiter ein.
-5. Mit **Benutzer** → **Als Kunde ansehen** prüfen, ob beim Kunden alles richtig erscheint. Dort lässt sich die Freigabe auch später ändern.
+4. Den E-Mail-Versand unter **Einstellungen** einrichten. Dafür bei Hostinger ein Postfach anlegen, z. B. `website@DOMAIN`. Darüber laufen neue Anfragen, Einladungen und „Passwort vergessen“. Benachrichtigungen können an bis zu fünf Adressen gehen. Eine automatische Antwort an Besucher lässt sich unter **Anfragen** → **Eingangsbestätigung** einschalten. Danach bei Hostinger in den E-Mail-Einstellungen der Domain prüfen, ob SPF, DKIM und DMARC aktiv sind, sonst landen E-Mails im Spam. SPF und DMARC prüft das Backend auch unter **System**. Danach bestätigst du deine eigene E-Mail-Adresse mit einem Code. Ohne E-Mail-Versand lässt sich keine Adresse prüfen.
+5. In der Übersicht auf **Kunden einrichten** klicken: auswählen, was der Kunde sieht, und den Kundenadmin einladen. Er legt sein Passwort selbst fest, richtet die Zwei-Faktor-Anmeldung ein und lädt danach seine Mitarbeiter ein.
+6. Mit **Benutzer** → **Als Kunde ansehen** prüfen, ob beim Kunden alles richtig erscheint. Dort lässt sich die Freigabe auch später ändern.
 
 ## 4. Design bauen
 1. `PROJEKT.md` ausfüllen: Kunde, Branche, Wünsche, Domain. `Hauptprojekt` steht dort auf **nein**.
 2. Das Projekt in Claude Code öffnen und das Frontend beauftragen. Claude liest `CLAUDE.md`, `PROJEKT.md` und das Handbuch `DESIGN.md`.
 3. Zum Schluss prüfen lassen: `php werkzeuge/design-pruefen.php`
 4. Logo und Symbol für den Browser-Tab im Backend unter **Design** hochladen.
-5. Den E-Mail-Versand unter **Einstellungen** einrichten. Dafür bei Hostinger ein Postfach anlegen, z. B. `website@DOMAIN`. Darüber laufen neue Anfragen, Einladungen und „Passwort vergessen“. Benachrichtigungen können an bis zu fünf Adressen gehen. Eine automatische Antwort an Besucher lässt sich unter **Anfragen** → **Eingangsbestätigung** einschalten. Danach bei Hostinger in den E-Mail-Einstellungen der Domain prüfen, ob SPF, DKIM und DMARC aktiv sind, sonst landen E-Mails im Spam. SPF und DMARC prüft das Backend auch unter **System**.
 
 ## 5. Online gehen
-1. Die richtige Domain verbinden und sich einmal unter der neuen Adresse als Administrator anmelden. Erst dann führen Links aus „Passwort vergessen“ dorthin.
-2. Die Domain im Hosting mit und ohne „www“ einrichten. Dann das Backend unter der gewünschten Schreibweise öffnen und sie unter **SEO** → **Hauptadresse** festlegen.
-3. Unter **Rechtliches** die Angaben ausfüllen, Impressum, Datenschutzerklärung und, falls vorhanden, den Cookie-Text prüfen und übernehmen. Dort auch festlegen, wann alte Anfragen automatisch gelöscht werden. Danach angemeldet alle Seiten der Website einmal öffnen und unter **Cookies und Dienste** nachsehen, ob etwas blockiert wurde. Die Textbausteine einmal von einem Anwalt prüfen lassen, bevor der erste Kunde sie nutzt.
-4. Ersetzt die Website eine alte: unter **SEO** → **Weiterleitungen** die alten Adressen auf die neuen Seiten leiten.
-5. Unter **SEO** die offenen Punkte im SEO-Check erledigen und die Website für Google freigeben.
+1. Mit dem Kunden einen **Vertrag zur Auftragsverarbeitung** (Art. 28 DSGVO) abschließen, bevor echte Daten ins Backend kommen. Als Administrator siehst du Anfragen, Termine und Akten seiner Kunden. Der Vertrag regelt, was du damit tun darfst, wie du sie schützt und welche weiteren Anbieter beteiligt sind, zum Beispiel Hostinger, wenn das Hosting über dich läuft. Den Vertragstext einmal von einem Anwalt erstellen oder prüfen lassen, dann passt er für alle Kunden. Endet die Zusammenarbeit, dein Konto dort löschen.
+2. Die richtige Domain verbinden und sich einmal unter der neuen Adresse als Administrator anmelden. Erst dann führen Links aus „Passwort vergessen“ dorthin.
+3. Die Domain im Hosting mit und ohne „www“ einrichten, mit SSL-Zertifikat. Unter **System** muss „Verschlüsselung (HTTPS)“ in Ordnung sein. Dann das Backend unter der gewünschten Schreibweise öffnen und sie unter **SEO** → **Hauptadresse** festlegen.
+4. Unter **Rechtliches** die Angaben ausfüllen, auswählen, ob die Website barrierefrei sein muss, Impressum, Datenschutzerklärung und, falls vorhanden, den Cookie-Text prüfen und übernehmen. Dort auch festlegen, wann alte Anfragen automatisch gelöscht werden. Danach angemeldet alle Seiten der Website einmal öffnen und unter **Cookies und Dienste** nachsehen, ob etwas blockiert wurde. Die Textbausteine einmal von einem Anwalt prüfen lassen, bevor der erste Kunde sie nutzt.
+5. Ersetzt die Website eine alte: unter **SEO** → **Weiterleitungen** die alten Adressen auf die neuen Seiten leiten.
+6. Unter **SEO** die offenen Punkte im SEO-Check erledigen und die Website für Google freigeben.
 
 ## Updates
 Jedes Backend sieht einmal am Tag im offiziellen Repository nach, ob es eine neue Version gibt, und zeigt sie Administratoren in der Übersicht. Eingespielt wird nie etwas von selbst.

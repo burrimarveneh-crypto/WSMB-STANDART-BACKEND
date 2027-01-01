@@ -66,6 +66,28 @@ function absender_pruefen(string $domain): array
     ];
 }
 
+/** Ob die Website verschlüsselt läuft und http:// dorthin umleitet. Ohne HTTPS gelten die Cookies nicht, und niemand kann sich anmelden. */
+function https_pruefen(string $host): array
+{
+    try {
+        // robots.txt ist klein und zählt nicht als Besuch.
+        [$offen, , $kopf] = adresse_abrufen('http://' . $host . '/robots.txt', sekunden: 3);
+        [$sicher] = adresse_abrufen('https://' . $host . '/robots.txt', sekunden: 3);
+    } catch (UpdateFehler) {
+        $offen = $sicher = 0;
+        $kopf = [];
+    }
+    $umgeleitet = in_array($offen, [301, 302, 307, 308], true) && preg_grep('~^Location:\s*https://~i', $kopf);
+    $wo = ' Schalte beim Hosting unter „SSL“ das Zertifikat und „HTTPS erzwingen“ ein.';
+    return [$sicher !== 0 && ($umgeleitet || $offen === 0), 'Verschlüsselung (HTTPS)', match (true) {
+        $sicher === 0 && $offen === 0 => 'Ließ sich nicht prüfen, weil der Server die eigene Website nicht aufrufen kann. Öffne sie selbst mit http:// am Anfang: Im Browser muss danach https:// stehen.',
+        $sicher === 0 => 'https://' . $host . ' ist nicht erreichbar, oder das Zertifikat ist ungültig.' . $wo,
+        $umgeleitet => 'Aktiv. Wer http:// aufruft, kommt von selbst auf die verschlüsselte Website.',
+        $offen === 0 => 'Aktiv. Unverschlüsselt antwortet die Website nicht.',
+        default => 'Wer http:// aufruft, bleibt auf der unverschlüsselten Website. Dort können andere mitlesen, und die Anmeldung klappt nicht.' . $wo,
+    }];
+}
+
 /** Alle Prüfungen: [in Ordnung, Name, Erklärung]. PHP-Version und Sicherungen haben auf der Seite eigene Karten. */
 function system_pruefen(): array
 {
@@ -73,6 +95,10 @@ function system_pruefen(): array
     foreach (PHP_ERWEITERUNGEN as $name => $wofuer) {
         $da = extension_loaded($name);
         $punkte[] = [$da, 'Erweiterung ' . $name, $da ? $wofuer : 'Fehlt. Ohne sie geht nicht: ' . $wofuer . '. Einschalten in der Verwaltung des Hostings.'];
+    }
+    // Auf dem eigenen PC gibt es kein HTTPS.
+    if (!ist_lokal()) {
+        $punkte[] = https_pruefen(aktueller_host());
     }
     $schreibbar = is_writable(daten_pfad());
     $punkte[] = [$schreibbar, 'Datenordner', $schreibbar ? 'Beschreibbar, belegt sind ' . groesse(belegter_speicher()) . '.' : 'Nicht beschreibbar. Neue Inhalte lassen sich nicht speichern.'];

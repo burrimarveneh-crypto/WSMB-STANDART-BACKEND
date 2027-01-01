@@ -11,33 +11,29 @@ $ip = $_SERVER['REMOTE_ADDR'] ?? '';
 if (eingabe('aktion') === 'daten') {
     $daten = ['name' => trim(eingabe('name')), 'email' => strtolower(trim(eingabe('neue_email')))];
     $neue_email = $daten['email'] !== $benutzer['email'];
-    $fehler = benutzerdaten_fehler($daten['name'], $daten['email'], $benutzer['id']) ?? match (true) {
-        !$neue_email => null,
-        !anmeldeversuch_erlaubt($benutzer['email'], $ip) => ZU_VIELE_VERSUCHE,
-        !password_verify(eingabe('daten_passwort'), $benutzer['passwort_hash']) => 'Für eine neue E-Mail-Adresse ist dein richtiges Passwort nötig.',
-        default => null,
-    };
+    $fehler = benutzerdaten_fehler($daten['name'], $daten['email'], $benutzer['id'])
+        ?? ($neue_email ? neue_email_fehler($benutzer, eingabe('daten_passwort')) : null);
     if ($fehler === null) {
-        // Links für vergessene Passwörter, die noch im alten Postfach liegen, gelten nicht mehr.
-        abfrage(
-            'UPDATE benutzer SET name = ?, email = ?, einladung_hash = CASE WHEN email = ? THEN einladung_hash END WHERE id = ?',
-            [$daten['name'], $daten['email'], $daten['email'], $benutzer['id']]
-        );
-        if ($neue_email) {
-            versuche_vergessen($benutzer['email'], $ip);
-            geraet_bekannt_machen($daten['email']);
-            protokollieren('Eigene E-Mail-Adresse geändert', $benutzer['email'] . ' → ' . $daten['email'], $daten['email']);
-            mail_an(
-                $benutzer['email'],
-                'Deine E-Mail-Adresse wurde geändert',
-                'Hallo ' . $daten['name'] . ",\n\nab jetzt meldest du dich bei der Verwaltung der Website „" . einstellung('firmenname') . '“ mit '
-                . $daten['email'] . " an.\n\nDu warst das nicht? Dann sag sofort einem Administrator Bescheid.\n"
-            );
-        } elseif ($daten['name'] !== $benutzer['name']) {
+        if ($daten['name'] !== $benutzer['name']) {
+            abfrage('UPDATE benutzer SET name = ? WHERE id = ?', [$daten['name'], $benutzer['id']]);
             protokollieren('Eigener Name geändert', $daten['name'], $benutzer['email']);
         }
-        hinweis_setzen($neue_email ? 'Gespeichert. Ab jetzt meldest du dich mit ' . $daten['email'] . ' an.' : 'Deine Angaben sind gespeichert.');
-        weiterleiten('/admin/konto.php');
+        if (!$neue_email) {
+            hinweis_setzen('Deine Angaben sind gespeichert.');
+            weiterleiten('/admin/konto.php');
+        }
+        if (mail_einstellungen() === null) {
+            // Ohne E-Mail-Versand lässt sich die Adresse erst später bestätigen.
+            email_eintragen($benutzer['id'], $daten['email'], false);
+            email_wechsel_melden($benutzer, $daten['name'], $daten['email']);
+            hinweis_setzen('Gespeichert. Ab jetzt meldest du dich mit ' . $daten['email'] . ' an.');
+            weiterleiten('/admin/konto.php');
+        }
+        $fehler = emailcode_schicken(['name' => $daten['name']] + $benutzer, $daten['email']);
+        if ($fehler === null) {
+            hinweis_setzen('Der Code ist unterwegs. Sieh auch im Spam-Ordner nach.');
+            weiterleiten('/admin/email-bestaetigen.php');
+        }
     }
 } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $fehler = match (true) {
@@ -61,15 +57,22 @@ if (eingabe('aktion') === 'daten') {
     }
 }
 
+$wartend = emailcode_wartend($benutzer['id']);
 admin_kopf('Konto');
 fehlermeldung($fehler);
 ?>
+<?php if ($wartend !== null && mail_einstellungen() !== null): ?>
+<div class="tipp">
+    <p><strong>Neue E-Mail-Adresse bestätigen</strong><br>Gib den Code ein, den wir an <?= e($wartend['email']) ?> geschickt haben. Bis dahin gilt deine alte Adresse.</p>
+    <a class="knopf klein" href="/admin/email-bestaetigen.php">Code eingeben</a>
+</div>
+<?php endif; ?>
 <form method="post" class="karte">
     <h2>Name und E-Mail<span class="marker"><?= e(KONTOARTEN[kontoart($benutzer)][0]) ?></span></h2>
     <?= csrf_feld() ?>
 <?php
 formularfeld('name', 'Name', $daten['name'], ['pflicht' => true, 'autocomplete' => 'name']);
-formularfeld('neue_email', 'E-Mail', $daten['email'], ['typ' => 'email', 'pflicht' => true, 'autocomplete' => 'email', 'hilfe' => 'Damit meldest du dich an.']);
+formularfeld('neue_email', 'E-Mail', $daten['email'], ['typ' => 'email', 'pflicht' => true, 'autocomplete' => 'email', 'hilfe' => 'Damit meldest du dich an.' . (mail_einstellungen() === null ? '' : ' Eine neue Adresse gilt erst, wenn du sie mit einem Code aus einer E-Mail bestätigt hast.')]);
 formularfeld('daten_passwort', 'Aktuelles Passwort', '', [
     'typ' => 'password', 'autocomplete' => 'current-password', 'hilfe' => 'Nur nötig, wenn du die E-Mail-Adresse änderst.',
 ]);

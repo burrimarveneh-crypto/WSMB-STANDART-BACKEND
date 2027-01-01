@@ -44,7 +44,7 @@ ok "Rechtstexte" "$(php '$d=json_encode(datenschutz_deutschland(),JSON_UNESCAPED
 # Einladen
 ok "nur Adressen aus der Akte" "$(akte -d 'aktion=einladen&email=eva@example.com' | cut -c1-3)$(sql 'select count(*) from kundenzugaenge')" 3030
 ok "einladen ohne E-Mail-Versand" "$(akte -d 'aktion=einladen&email=max@example.com' | cut -c1-3)$(req r "$AKTE")$(hat 'nicht eingerichtet')$(sql 'select email from kundenzugaenge')" "303200 jamax@example.com"
-"${P[@]}" -r 'require "public/app/bootstrap.php"; mail_einstellungen_speichern(["an"=>"info@example.com","server"=>"127.0.0.1","port"=>"2531","benutzer"=>"web@example.com","passwort"=>"postfach-geheim"]);'
+"${P[@]}" -r 'require "public/app/bootstrap.php"; abfrage("UPDATE benutzer SET email_bestaetigt=1"); mail_einstellungen_speichern(["an"=>"info@example.com","server"=>"127.0.0.1","port"=>"2531","benutzer"=>"web@example.com","passwort"=>"postfach-geheim"]);'
 akte -d 'aktion=einladen&email=max@example.com' >/dev/null
 ok "Einladung" "$(req r "$AKTE")$(hat 'Einladung verschickt')$(in_post max@example.com '/kundenbereich')$(sql 'select count(*) from kundenzugaenge')" "200 jaja1"
 # Anmelden

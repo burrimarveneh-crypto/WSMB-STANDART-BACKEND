@@ -19,6 +19,7 @@ fall "Datenbank im Design" "gehört nicht ins Design" "sed -i 's#</main>#<?php a
 fall "PHP-Warnung" "Undefined variable" "sed -i 's#</main>#<?= \$gibtsnicht ?></main>#' seiten/kontakt.php" &
 wait
 fall "Link aufs Impressum fehlt" "Der Link auf /impressum fehlt" "sed -i /impressum/d fuss.php" &
+fall "Barrierefreiheit ohne Link" "Der Link auf /barrierefreiheit fehlt" "sed -i \"s#    'datenschutz' => \[#    'barrierefreiheit' => ['name' => 'B', 'adresse' => 'barrierefreiheit'],\n&#\" seiten.php; sed \"s#'datenschutz'#'barrierefreiheit'#\" seiten/datenschutz.php > seiten/barrierefreiheit.php" &
 fall "eigener Rechtstext" "Der Text kommt nicht aus dem Backend" "sed -i s/.*rechtstext.*/x/ seiten/impressum.php" 0 &
 wait
 Y="printf '<?php return [\\x27youtube\\x27=>[]];' > dienste.php"

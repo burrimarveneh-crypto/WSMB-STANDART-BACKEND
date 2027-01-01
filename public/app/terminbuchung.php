@@ -98,7 +98,9 @@ function terminanfrage_annehmen(array $seite): string
     if ($art === null) {
         return 'Diese Terminart gibt es nicht mehr.';
     }
-    [$werte, $fehler] = felder_pruefen(buchung_felder($art['ort']), is_array($_POST['feld'] ?? null) ? $_POST['feld'] : []);
+    $felder = buchung_felder($art['ort']);
+    [$werte, $fehler] = felder_pruefen($felder, is_array($_POST['feld'] ?? null) ? $_POST['feld'] : []);
+    $fehler = mail_domains_pruefen($felder, $werte, $fehler);
     $stempel = is_string($_POST['stempel'] ?? null) ? $_POST['stempel'] : '';
     $alter = formular_alter('terminbuchung', $stempel);
     buchung_zustand(['werte' => $werte, 'fehler' => $fehler, 'stempel' => formular_stempel('terminbuchung', time() - FORMULAR_MIN_SEKUNDEN)]);

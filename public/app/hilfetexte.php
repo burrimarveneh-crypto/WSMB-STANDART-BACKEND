@@ -32,8 +32,14 @@ const HILFETEXTE = [
     'eigene-email' => ['Wie ändere ich meinen Namen oder meine E-Mail-Adresse?', [], ['konto'], [
         'Öffne oben rechts „Mein Konto“.',
         'Ändere Name oder E-Mail. Für eine neue E-Mail-Adresse brauchst du dein aktuelles Passwort.',
-        'Klicke auf „Speichern“. Ab dann meldest du dich mit der neuen Adresse an.',
-    ], 'mail adresse login konto profil'],
+        'Klicke auf „Speichern“. An die neue Adresse geht ein Code.',
+        'Gib den Code ein. Ab dann meldest du dich mit der neuen Adresse an.',
+    ], 'mail adresse login konto profil', 'Bis du den Code eingibst, gilt die alte Adresse. So sperrt dich kein Tippfehler aus.'],
+    'email-bestaetigen' => ['Warum soll ich meine E-Mail-Adresse bestätigen?', [], ['konto', 'email-bestaetigen'], [
+        'Klicke auf „Code schicken“ und sieh in dein Postfach, auch in den Spam-Ordner.',
+        'Gib die 6 Ziffern aus der neuesten E-Mail ein und klicke auf „Bestätigen“.',
+        'Ist die Adresse falsch, klappe „Die Adresse stimmt nicht“ auf und trage die richtige ein.',
+    ], 'mail code verifizieren verifikation bestätigung echt prüfen', 'Das ist nur einmal nötig. Ohne echtes Postfach kämst du nicht mehr hinein, wenn du dein Passwort vergisst.'],
     'zwei-faktor' => ['Wie richte ich die Zwei-Faktor-Anmeldung oder ein neues Handy ein?', [], ['zwei-faktor', 'konto'], [
         'Installiere auf dem Handy eine Authenticator-App, zum Beispiel Google Authenticator oder Aegis.',
         'Öffne oben rechts „Mein Konto“ und dort den Punkt zur Zwei-Faktor-Anmeldung.',
@@ -486,6 +492,18 @@ const HILFETEXTE = [
         'Öffne oben „Impressum“ oder „Datenschutzerklärung“ und lies die Vorschau durch.',
         'Klicke auf „Auf die Website übernehmen“.',
     ], 'dsgvo recht gesetz veraltet cookie banner', 'Steht dort „Veraltet“, hat sich etwas geändert. Übernimm den Text dann neu. Die Texte ersetzen keine Rechtsberatung.'],
+    'barrierefreiheit' => ['Muss meine Website barrierefrei sein?', 'rechtliches', ['rechtliches', 'rechtstext'], [
+        'Öffne links „Rechtliches“ und gehe zu „Barrierefreiheit“.',
+        'Wähle aus, was für dein Unternehmen gilt, und klicke auf „Speichern“.',
+        'Bei „Ja“: Fülle die vier Felder darunter aus. Trage nur ein, was wirklich geprüft wurde.',
+        'Öffne oben „Barrierefreiheit“, lies die Vorschau durch und klicke auf „Auf die Website übernehmen“.',
+    ], 'bfsg behinderung gesetz pflicht erklärung kleinstunternehmen vorlesen', 'Oft Pflicht ist sie, wenn Verbraucher auf der Website etwas kaufen, buchen oder Termine anfragen können. Im Zweifel frage einen Anwalt oder deine Kammer.'],
+    'https' => ['Was bedeutet „Verschlüsselung (HTTPS)“ unter „System“?', 'admin', ['system'], [
+        'Steht dort „Aktiv“, musst du nichts tun.',
+        'Sonst öffne die Verwaltung deines Hostings und dort die Einstellungen für SSL.',
+        'Installiere das Zertifikat und schalte die Umleitung auf HTTPS ein. Bei Hostinger heißt sie Force HTTPS.',
+        'Lade „System“ nach ein paar Minuten neu.',
+    ], 'ssl zertifikat sicher schloss http anmeldung klappt nicht', 'Ohne Verschlüsselung können andere mitlesen, und die Anmeldung funktioniert nicht.'],
     'bilder-hochladen' => ['Wie lade ich Bilder hoch?', ['medien', 'hochladen'], ['medien'], [
         'Öffne links „Uploads“.',
         'Wähle unter „Bilder hochladen“ bis zu 20 Bilder aus. Erlaubt sind JPG, PNG und WebP bis 15 MB.',
@@ -538,7 +556,7 @@ const HILFETEXTE = [
         'Öffne oben rechts „Mitarbeiter“, als Administrator „Benutzer“.',
         'Trage Name und E-Mail ein und kreuze an, was die Person sehen darf.',
         'Klicke auf „Einladen“. Mit dem Zugangslink legt sie ihr Passwort selbst fest.',
-    ], 'neuer mitarbeiter benutzer einladen hinzufügen kollege konto account anlegen rechte'],
+    ], 'neuer mitarbeiter benutzer einladen hinzufügen kollege konto account anlegen rechte', 'Mit dem Link aus der E-Mail ist die Adresse gleich bestätigt. Gibst du den Link selbst weiter, bestätigt die Person sie beim ersten Anmelden mit einem Code.'],
     'rechte-aendern' => ['Wie ändere ich, was jemand sehen darf, oder sperre ein Konto?', 'leitung', ['benutzer', 'benutzer-bearbeiten'], [
         'Öffne oben rechts „Mitarbeiter“, als Administrator „Benutzer“, und klicke auf die Person.',
         'Ändere unter „Daten und Rechte“ die Häkchen und klicke auf „Speichern“.',

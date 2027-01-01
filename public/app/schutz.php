@@ -11,7 +11,7 @@ const SCHUTZ_MAX_VERSUCHE = 20;
 const SCHUTZ_FENSTER = 15 * 60;
 const SCHUTZ_MINDESTLAENGE = 8;
 /** Diese Seiten müssen immer für alle da sein. */
-const NIE_GESCHUETZT = ['', 'impressum', 'datenschutz', 'cookies'];
+const NIE_GESCHUETZT = ['', 'impressum', 'datenschutz', 'cookies', 'barrierefreiheit'];
 
 /** [Schlüssel der Seite => Passwort-Hash]. */
 function geschuetzte_seiten(bool $neu = false): array

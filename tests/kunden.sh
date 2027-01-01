@@ -76,7 +76,7 @@ sql "insert into vertraege(kunde,titel,beginn,mindestlaufzeit,danach) values(1,'
 ok "Uebersicht zeigt Fristen, nur mit Recht" "$(req r /admin/)$(hat 'Bald zu Ende')$(hat 'Laengst vorbei')$(req k /admin/)$(hat 'Bald zu Ende')$(req r /admin/vertraege.php)$(hat 'Laengst vorbei')$(req r '/admin/vertraege.php?zeigen=beendet')$(hat 'Laengst vorbei')" "200 janein200 nein200 nein200 ja"
 er(){ php 'try { vertraege_erinnern(); echo "gut"; } catch (Throwable $f) { echo "Fehler"; }'; }
 ok "ohne Adresse keine E-Mail" "$(er)$(ls "$T/mails.txt" 2>/dev/null | wc -l | tr -d ' ')" gut0
-"${P[@]}" -r 'require "public/app/bootstrap.php"; mail_einstellungen_speichern(["an"=>"alle@example.com","server"=>"127.0.0.1","port"=>"2529","benutzer"=>"web@example.com","passwort"=>"postfach-geheim"]); einstellungen_speichern(["vertrag_mail"=>"frist@example.com"]);'
+"${P[@]}" -r 'require "public/app/bootstrap.php"; abfrage("UPDATE benutzer SET email_bestaetigt=1"); mail_einstellungen_speichern(["an"=>"alle@example.com","server"=>"127.0.0.1","port"=>"2529","benutzer"=>"web@example.com","passwort"=>"postfach-geheim"]); einstellungen_speichern(["vertrag_mail"=>"frist@example.com"]);'
 # Erst hier starten: Ohne Verbindung beendet sich der Testserver nach einer Weile.
 "$D/php.exe" tests/mailserver.php "$T/mails.txt" 2529 >/dev/null 2>&1 & SM=$!
 trap 'kill $SV $SM' EXIT; sleep 1
